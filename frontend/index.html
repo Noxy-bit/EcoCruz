@@ -73,7 +73,7 @@
 <div class="app">
   <header>
     <div class="brand"><img src="logo-header.png" alt="EcoCruz – Una iniciativa para una SCZ más verde"></div>
-    <button id="btnLogin">Instituciones</button>
+    <button id="btnLogin">Iniciar sesión</button>
   </header>
   <div class="profile" id="profile"></div>
   <main id="main"></main>
@@ -122,11 +122,13 @@ const ROLES = {
   COOPERATIVA_AGUA:     { label: 'Cooperativa de agua',             sections: ['desague'] },
   COOPERATIVA_RESIDUOS: { label: 'Cooperativa de residuos',         sections: ['basura'] },
 };
-let tab = 'reportar', cat = 'incendio', session = null, sb = null, map = null, me = null; // me = perfil institucional (null = perfil libre)
+let citizen = null, tab = 'reportar', cat = 'incendio', session = null, sb = null, map = null, me = null; // me = perfil institucional (null = perfil libre)
 const draft = {}; // por sección: { photo, stream }
 
 try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
-sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; await loadMe(); render(); } });
+const PANEL = { BOMBEROS: 'incendios.html', COOPERATIVA_AGUA: 'desagues.html', COOPERATIVA_RESIDUOS: 'basura.html', ADMIN: 'admin.html' };
+function setCitizen(user) { const m = user?.user_metadata || {}; citizen = user ? { name: m.full_name || m.name || (user.email || 'ciudadano').split('@')[0], email: user.email } : null; }
+sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -137,8 +139,9 @@ const canManage = (key) => !!me && me.sections.includes(key);   // cambiar estad
 function refreshProfile() {
   const el = $('#profile');
   el.className = 'profile' + (me ? ' inst' : '');
-  el.textContent = me ? `Perfil institucional: ${ROLES[me.role]?.label || me.role} · gestiona ${me.sections.join(', ')}` : 'Cualquier persona puede reportar y consultar el mapa';
-  $('#btnLogin').textContent = me ? 'Salir' : 'Instituciones';
+  el.textContent = me ? `Perfil institucional: ${ROLES[me.role]?.label || me.role} · gestiona ${me.sections.join(', ')}`
+    : citizen ? `Hola, ${citizen.name}` : 'Inicia sesión para crear tu perfil y seguir tus reportes';
+  $('#btnLogin').textContent = (me || citizen) ? 'Salir' : 'Iniciar sesión';
 }
 async function loadMe() {
   try { const r = await (await api('/reports/me')).json(); me = { role: r.role, sections: r.sections, email: r.email }; }
@@ -205,7 +208,7 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
   stopCamera(); tab = b.dataset.tab; syncNav(); render();
 }));
 $('#btnLogin').addEventListener('click', async () => {
-  if (isInstitution()) { await sb?.auth.signOut(); session = null; me = null; refreshProfile(); tab = 'reportar'; syncNav(); return render(); }
+  if (me || citizen) { await sb?.auth.signOut(); session = null; me = null; citizen = null; refreshProfile(); tab = 'reportar'; syncNav(); return render(); }
   tab = 'login'; render();
 });
 function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
@@ -363,17 +366,32 @@ async function exportDoc(fmt) {
   } catch (e) { toast(e.message); }
 }
 
-/* ---------- Login de administrador (Supabase Auth) ---------- */
+/* ---------- Inicio de sesión: ciudadanos con Google; instituciones con correo ---------- */
 function renderLogin(main) {
-  main.innerHTML = `<div class="panel"><b>Acceso institucional</b><span class="gps" style="text-align:left">Bomberos · Cooperativas de agua · Cooperativas de residuos. Cada perfil gestiona solo su sección.</span>
-    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña">
-    <button class="send" id="go">Entrar</button></div>`;
+  main.innerHTML = `<div class="lbl" style="margin-top:14px">Crea tu perfil o inicia sesión</div>
+    <div class="box" style="flex-direction:column;align-items:stretch;gap:12px">
+      <span class="gps" style="text-align:left">Con tu cuenta de Google puedes crear tu perfil y llevar el seguimiento de tus reportes.</span>
+      <button class="send" id="google" style="display:flex;align-items:center;justify-content:center;gap:10px"><b style="background:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:14px">G</b>Continuar con Google</button>
+    </div>
+    <button class="tile" id="showInst" style="padding:12px">Soy una institución</button>
+    <div id="instForm" class="hidden" style="display:none;flex-direction:column;gap:10px">
+      <span class="gps" style="text-align:left">Bomberos · Cooperativas de agua y de residuos · Administración. Te llevaremos a tu panel.</span>
+      <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña">
+      <button class="send" id="go">Entrar</button></div>`;
+  $('#google').addEventListener('click', async () => {
+    if (DEMO) { setCitizen({ email: 'ciudadano@demo.bo', user_metadata: { full_name: 'Ciudadano demo' } }); refreshProfile(); tab = 'reportar'; syncNav(); toast('Sesión iniciada (demo)'); return render(); }
+    if (!sb) return toast('Falta configurar Supabase en config.js');
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    if (error) toast(error.message);
+  });
+  $('#showInst').addEventListener('click', () => { const f = $('#instForm'); f.style.display = f.style.display === 'none' ? 'flex' : 'none'; });
   $('#go').addEventListener('click', async () => {
+    if (!sb) return toast('Falta configurar Supabase en config.js');
     const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
     if (error) return toast(error.message);
     session = data.session; await loadMe();
-    if (!me) { await sb.auth.signOut(); session = null; return toast('Tu cuenta no tiene un perfil institucional'); }
-    tab = 'reportar'; cat = me.sections[0]; syncNav(); render();
+    if (!me) { citizen = null; setCitizen(data.session.user); refreshProfile(); tab = 'reportar'; syncNav(); return render(); }
+    location.href = PANEL[me.role] || 'index.html'; // cada institución entra a su panel
   });
 }
 

@@ -133,7 +133,7 @@ function paint() {
   document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => confirmChange(b.dataset.id, b.dataset.act)));
 }
 function dialog(html) { $('#dlg').innerHTML = html; $('#dlgBox').classList.remove('hidden'); }
-function closeDialog() { $('#dlgBox').classList.add('hidden'); }
+function closeDialog() { clearInterval(redirTimer); $('#dlgBox').classList.add('hidden'); }
 function confirmChange(id, act) {
   const i = items.find((x) => x.id === id);
   dialog(`<h3>${act === 'baja' ? 'Dar de baja' : 'Reactivar'} a ${esc(i.name)}</h3>
@@ -144,6 +144,21 @@ function confirmChange(id, act) {
     try { await api(`/institutions/${id}/${act === 'baja' ? 'deactivate' : 'activate'}`, { method: 'PATCH' }); closeDialog(); toast(act === 'baja' ? 'Institución dada de baja' : 'Institución reactivada'); await loadList(); }
     catch (e) { toast(`${e.message}`); }
   };
+}
+const PANELS = { BOMBEROS: ['incendios.html', 'Bomberos'], COOPERATIVA_AGUA: ['desagues.html', 'Cooperativa de agua'], COOPERATIVA_RESIDUOS: ['basura.html', 'Cooperativa de residuos'] };
+let redirTimer = null;
+/* Tras crear la cuenta: muestra las credenciales y lleva al panel de su categoría. */
+function goToPanel(r) {
+  const [page, who] = PANELS[r.role], url = page + (DEMO ? '?demo=1' : ''); let n = 10;
+  dialog(`<h3>${IC.check} Cuenta creada: ${esc(r.name)}</h3>
+    <p>Anota estas credenciales: la contraseña solo se muestra ahora.</p>
+    <div class="cred">Correo<code>${esc(r.email)}</code>Contraseña temporal<code>${esc(r.temporaryPassword)}</code></div>
+    <p>Te llevaremos al panel de <b>${esc(who)}</b>, donde recibirá los reportes y verá el mapa, en <b id="cd">${n}</b> s.</p>
+    <div class="row"><button class="btn" id="stay">Quedarme aquí</button><button class="btn pri" id="goNow" style="background:var(--mint) !important;box-shadow:none">Ir al panel ahora</button></div>`);
+  const go = () => { clearInterval(redirTimer); location.href = url; };
+  redirTimer = setInterval(() => { n--; const c = $('#cd'); if (c) c.textContent = n; if (n <= 0) go(); }, 1000);
+  $('#goNow').onclick = go;
+  $('#stay').onclick = () => { clearInterval(redirTimer); closeDialog(); };
 }
 function showPanel() {
   $('#who').textContent = `${me.email} · Administrador`; $('#btnOut').classList.remove('hidden');
@@ -158,7 +173,7 @@ function showPanel() {
         <label>Contraseña temporal<input id="pass" minlength="8" maxlength="72" placeholder="Vacía = se genera una automáticamente"></label>
         <button class="btn pri" id="create" type="submit">Crear cuenta</button>
         <div class="hint">La cuenta solo gestiona la categoría elegida. Entrega la contraseña por un canal seguro; la institución debería cambiarla al entrar.</div>
-        <div id="cred"></div>
+        
       </form></div>
     <div class="col"><h2>Instituciones <span class="hint" id="count" style="margin-left:auto"></span></h2>
       <div class="filters">${[['ALL', 'Todas'], ...Object.entries(CATS).map(([k, c]) => [k, `${c.icon} ${c.label}`])].map(([k, v]) => `<button class="btn" data-f="${k}">${v}</button>`).join('')}</div>
@@ -172,8 +187,7 @@ function showPanel() {
     try {
       const body = { name: $('#name').value.trim(), email: $('#email').value.trim(), role }; if ($('#pass').value) body.password = $('#pass').value;
       const r = await (await api('/institutions', { method: 'POST', body: JSON.stringify(body) })).json();
-      $('#cred').innerHTML = `<div class="cred"><b>${IC.check} Cuenta creada: ${esc(r.name)}</b>Correo<code>${esc(r.email)}</code>Contraseña temporal (se muestra solo ahora)<code>${esc(r.temporaryPassword)}</code></div>`;
-      $('#form').querySelectorAll('input').forEach((x) => (x.value = '')); await loadList();
+      $('#form').querySelectorAll('input').forEach((x) => (x.value = '')); await loadList(); goToPanel(r);
     } catch (err) { toast(`${err.message}`); } finally { btn.disabled = false; }
   });
   loadList();
