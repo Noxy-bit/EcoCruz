@@ -1,7 +1,7 @@
 /* Tema EcoCruz para los paneles de PC: mismo lenguaje que la app del teléfono
    (tipografía Ubuntu, marfil + verde bosque + menta, tarjetas redondeadas, iconos de línea). */
-:root { --bg:#F4F1EA; --ink:#1F4F30; --mint:#5ACD5A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF;
-  --marfil:#F4F1EA; --marfil2:#E3DECF; --verde-osc:#1F4F30; --verde:#5ACD5A; }
+:root { --bg:#F4F1EA; --ink:#102A1E; --mint:#33D49A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF;
+  --marfil:#F4F1EA; --marfil2:#E3DECF; --verde-osc:#102A1E; --verde:#33D49A; }
 * { font-family:'Ubuntu','Segoe UI',system-ui,Arial,sans-serif !important; }
 html, body { background:var(--bg); color:var(--ink); }
 svg { vertical-align:-0.14em; }
@@ -20,7 +20,7 @@ header .tag { background:var(--sand) !important; color:var(--ink) !important; }
 .btn.pri, .btn.on { background:#fff !important; box-shadow:inset 0 0 0 1.5px var(--mint); }
 header .btn.on { background:var(--mint) !important; box-shadow:none; }
 .btn.baja { background:#f8e3dc !important; color:#8a3b25 !important; }
-.btn.alta { background:#DDF5DB !important; color:#1f6b2a !important; }
+.btn.alta { background:#D6F5E8 !important; color:#0d6b4a !important; }
 .filters .btn { padding:7px 14px !important; font-size:13px !important; }
 
 /* Tarjetas y contenedores redondeados */
@@ -45,9 +45,9 @@ td, th { border-color:var(--line) !important; }
 .cat { border-radius:18px !important; border-width:1.5px !important; background:var(--sand) !important; border-color:transparent !important; font-weight:400 !important; padding:16px 4px 12px !important; }
 .cat span { font-size:26px !important; color:var(--ink); }
 .cat.on { background:#fff !important; border-color:var(--mint) !important; }
-.cat.on span { color:#2e9e3a; }
-.cred { background:#DDF5DB !important; border-color:var(--mint) !important; border-radius:16px !important; }
-.modal { background:rgba(31,79,48,.55) !important; }
+.cat.on span { color:#0f9d6c; }
+.cred { background:#D6F5E8 !important; border-color:var(--mint) !important; border-radius:16px !important; }
+.modal { background:rgba(16,42,30,.55) !important; }
 #toast { background:var(--ink) !important; border-radius:14px !important; }
 
 /* Avisos funcionales (se conservan rojo/ámbar para urgencia) */

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoCruz v2 – Portal del Trabajador / Operador</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap">
+<style>
+  :root { --marfil:#F4F1EA; --marfil2:#E3DECF; --verde-osc:#102A1E; --verde:#33D49A; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { min-height:100%; background:var(--marfil); color:var(--verde-osc); }
+  header { background:var(--marfil); padding:12px 24px; display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--marfil2); flex-wrap:wrap; }
+  header .logo img { height:32px; display:block; }
+  header h1 { font-size:17px; font-weight:500; }
+  header .sp { flex:1; }
+  .wrap { display:grid; grid-template-columns:1fr 390px; gap:16px; padding:18px 24px; align-items:start; }
+  .col { background:#fff; border:1px solid var(--marfil2); border-radius:20px; overflow:hidden; }
+  .col h2 { font-size:15px; font-weight:500; padding:14px 16px; border-bottom:1px solid var(--marfil2); display:flex; align-items:center; justify-content:space-between; }
+  .tasks { padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .task-card { border:1px solid var(--marfil2); border-left:5px solid #dc2626; border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .task-card.closed { border-left-color:#16a34a; opacity:.8; }
+  .badge { font-size:10px; padding:3px 8px; border-radius:8px; background:var(--verde-osc); color:#fff; text-transform:uppercase; }
+  .btn { border:0; border-radius:10px; padding:8px 12px; font-size:12px; cursor:pointer; background:#E8E3D6; color:var(--verde-osc); }
+  .btn.mint { background:var(--verde); font-weight:500; }
+  input, select, textarea { width:100%; padding:10px 12px; border:1px solid var(--marfil2); border-radius:12px; font-size:13px; background:#fff; color:var(--verde-osc); }
+  form { padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .hidden { display:none !important; }
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--verde-osc); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
+  @media (max-width:980px) { .wrap { grid-template-columns:1fr; } }
+</style>
+<link rel="stylesheet" href="eco-theme.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="logo-header.png" alt="EcoCruz"></div>
+  <h1>Mis Tareas en Planta (Operador)</h1>
+  <span class="sp"></span>
+  <div id="authBar"></div>
+</header>
+
+<div id="needAuth" class="hidden" style="max-width:440px;margin:60px auto;background:#fff;border:1px solid var(--marfil2);border-radius:20px;padding:24px;text-align:center">
+  <h2 style="margin-bottom:8px">Iniciá sesión como Trabajador</h2>
+  <p style="font-size:13px;color:#6b7a70;margin-bottom:14px">Ingresá con <code>operador@agroindustrial.bo</code> para ver tus incidentes asignados.</p>
+  <a class="btn mint" href="login.html" style="text-decoration:none;display:inline-block">Ir a Iniciar Sesión</a>
+</div>
+
+<div class="wrap hidden" id="opRoot">
+  <div class="col">
+    <h2><span>🛠 Mis Incidentes Asignados</span><button class="btn" id="btnRefresh">↻ Actualizar</button></h2>
+    <div class="tasks" id="tasksList"></div>
+  </div>
+
+  <div class="col">
+    <h2>⚠️ Reportar Nuevo Riesgo en Planta</h2>
+    <form id="riskForm">
+      <select id="zoneSelect" required></select>
+      <input type="text" id="riskDesc" required placeholder="Ej. Cableado expuesto o falta de EPP en línea 2">
+      <input type="file" id="riskFile" accept="image/*">
+      <button type="submit" class="btn mint" id="btnReport" style="padding:12px">Enviar y Analizar con IA</button>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="auth-bar.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3500); }
+const SAMPLE_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+
+let currentUser = null, fileBase64 = SAMPLE_PNG;
+
+async function init() {
+  currentUser = await window.ECO_AUTH.refreshMe();
+  window.ECO_AUTH.renderNavBar('authBar', 'operator.html');
+
+  if (!currentUser || currentUser.role === 'reporter') {
+    if (currentUser?.role === 'reporter') {
+      $('#needAuth h2').textContent = 'Acceso solo para Trabajadores / Supervisores';
+      $('#needAuth p').textContent = 'Tu cuenta actual tiene rol Ciudadano. Iniciá sesión con un perfil de Operador o Supervisor para ver tus tareas asignadas.';
+    }
+    $('#needAuth').classList.remove('hidden');
+    return;
+  }
+  $('#opRoot').classList.remove('hidden');
+
+  await Promise.all([loadTasks(), loadZones()]);
+}
+
+async function loadZones() {
+  const orgRef = currentUser.organizationId || window.ECO_CONFIG.DEMO_ORG_CODE;
+  const org = await (await window.ECO_AUTH.authFetch(`/api/organizations/${orgRef}`)).json();
+  $('#zoneSelect').innerHTML = (org.zones || []).map((z) => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('');
+}
+
+async function loadTasks() {
+  const tasks = await (await window.ECO_AUTH.authFetch('/api/incidents/my-tasks')).json();
+  const box = $('#tasksList');
+  if (!tasks.length) {
+    box.innerHTML = '<div style="padding:20px;text-align:center;color:#6b7a70;font-size:13px">No tenés incidentes asignados en este momento.</div>';
+    return;
+  }
+
+  box.innerHTML = tasks.map((t) => {
+    const isClosed = t.status === 'verified_closed';
+    return `
+      <div class="task-card ${isClosed ? 'closed' : ''}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <b>${esc(t.title)}</b>
+          <span class="badge">${esc(t.status)} · ${esc(t.severity)}</span>
+        </div>
+        <div style="font-size:12px;color:#6b7a70">Zona: <b>${esc(t.zone?.name || '')}</b> · Norma: ${esc(t.legalFramework?.code || 'HSE')}</div>
+        <div style="font-size:12px">${esc(t.description || '')}</div>
+        ${!isClosed ? `
+          <input type="text" id="note-${esc(t.id)}" placeholder="Nota de cierre o avance..." value="${esc(t.closureNotes || '')}">
+          <div style="display:flex;gap:8px">
+            ${t.status !== 'in_progress' ? `<button class="btn" data-st="in_progress" data-id="${esc(t.id)}">▶ En progreso</button>` : ''}
+            <button class="btn mint" data-st="verified_closed" data-id="${esc(t.id)}">✓ Marcar Cerrado</button>
+          </div>
+        ` : `<div style="font-size:12px;color:#0d6b4a">✓ Cerrado: ${esc(t.closureNotes || 'Verificado')}</div>`}
+      </div>`;
+  }).join('');
+
+  box.querySelectorAll('[data-st]').forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.dataset.id;
+      const notes = document.getElementById(`note-${id}`)?.value || '';
+      try {
+        await window.ECO_AUTH.authFetch(`/api/incidents/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: btn.dataset.st, closureNotes: notes || undefined }),
+        });
+        toast('Estado actualizado');
+        await loadTasks();
+      } catch (e) { toast(e.message); }
+    };
+  });
+}
+
+$('#riskFile').onchange = (ev) => {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { fileBase64 = r.result; };
+  r.readAsDataURL(f);
+};
+
+$('#riskForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $('#btnReport');
+  btn.disabled = true;
+  try {
+    const orgId = currentUser.organizationId || window.ECO_CONFIG.DEMO_ORG_CODE;
+    const res = await (await window.ECO_AUTH.authFetch('/api/vision/analyze', {
+      method: 'POST',
+      body: JSON.stringify({
+        organization_id: orgId,
+        zone_id: $('#zoneSelect').value,
+        description: $('#riskDesc').value,
+        image_base64: fileBase64,
+        source: 'operator_portal',
+      }),
+    })).json();
+    toast(`Riesgo reportado (${res.ai_analysis.severity}) · +${res.automation.points_awarded} pts`);
+    $('#riskForm').reset();
+    fileBase64 = SAMPLE_PNG;
+    await loadTasks();
+  } catch (err) { toast(err.message); }
+  finally { btn.disabled = false; }
+};
+
+$('#btnRefresh').onclick = loadTasks;
+init();
+</script>
+</body>
+</html>
