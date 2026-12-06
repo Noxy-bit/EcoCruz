@@ -1,0 +1,79 @@
+# EcoCruz — capa de infraestructura
+
+Todo lo necesario para pasar de "código en la laptop" a "demo viva en HTTPS en
+un celular", sin tocar `backend/`, `frontend/`, `data/` ni `_refs/`.
+
+```
+infra/
+├── setup-env.sh           Asistente seguro -> backend/.env (secretos ocultos)
+├── bootstrap-supabase.sh  schema.sql + prisma generate/db push + seed + PASS/FAIL
+├── start-live-demo.sh     Backend 3001 + frontend 8080 + 2 túneles Cloudflare
+├── stop-live-demo.sh      Apaga todo si se cerró la terminal a la fuerza
+├── logs/                  backend.log, frontend.log, tunnel-*.log
+├── .runtime/              pids y URLs de la última ejecución
+└── deploy/
+    ├── Dockerfile.backend      Imagen multi-stage Node 22 + Prisma + NestJS
+    ├── backend.dockerignore    Copiar a backend/.dockerignore antes de buildear
+    ├── render.yaml             Blueprint para Render (Railway/Fly usan el Dockerfile)
+    ├── cloudflare-pages-vercel.md  Frontend permanente en ~30 s
+    └── MERGE_CHECKLIST.md      Merge seguro a volumedweb/EcoCruz
+```
+
+## Puesta en marcha (3 comandos)
+
+```bash
+cd ~/ecocruz/infra
+./setup-env.sh          # pide las credenciales (no se muestran en pantalla)
+./bootstrap-supabase.sh # crea el esquema, genera Prisma, siembra y verifica
+./start-live-demo.sh    # backend + frontend + túneles HTTPS
+```
+
+`Ctrl+C` apaga todo. Si la terminal murió de golpe: `./stop-live-demo.sh`.
+
+## Qué credenciales tener a mano
+
+| Variable | Dónde se obtiene |
+|---|---|
+| `DATABASE_URL` | Supabase → Project Settings → Database → Connection string (Prisma / pooler 6543) |
+| `DIRECT_URL` | Misma pantalla → Direct connection (5432). Recomendado |
+| `SUPABASE_URL` | Project Settings → API → Project URL |
+| `SUPABASE_ANON_KEY` | Project Settings → API → `anon` / publishable |
+| `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → `service_role` (¡solo servidor!) |
+| `GEMINI_API_KEY` | https://aistudio.google.com/apikey |
+
+Opcionales: `ALERT_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+
+> `setup-env.sh` valida el rol del JWT: si pegás la `service_role` en el campo
+> del `anon`, lo rechaza. Ese error es el que más veces termina en una clave
+> secreta publicada en el frontend.
+
+## Flags útiles
+
+```bash
+./setup-env.sh --check                 # valida backend/.env sin escribir nada
+./bootstrap-supabase.sh --count-only    # solo verifica conteos (PASS/FAIL)
+./bootstrap-supabase.sh --skip-seed     # esquema + Prisma, sin seed
+./start-live-demo.sh --no-tunnel        # demo local sin URLs públicas
+./start-live-demo.sh --rebuild          # fuerza nest build
+./start-live-demo.sh --patch-config     # reescribe API_URL en frontend/config.js
+TUNNEL_PROTOCOL=http2 ./start-live-demo.sh   # si la red bloquea QUIC/UDP 7844
+```
+
+## Cómo funciona el túnel
+
+`cloudflared tunnel --url http://localhost:PORT` crea un *Quick Tunnel*: HTTPS
+público, sin cuenta ni dominio, con una URL `https://<aleatoria>.trycloudflare.com`.
+Es efímera a propósito: cada arranque genera una URL nueva. Para producción
+permanente usá Render (backend) + Cloudflare Pages/Vercel (frontend), ver
+`deploy/`.
+
+La cámara y el GPS del celular **exigen HTTPS**; por eso el frontend se sirve a
+través del túnel y no por `http://192.168.x.x`.
+
+## Notas
+
+- Los scripts resuelven la raíz del proyecto desde su propia ubicación. Podés
+  sobreescribirla con `ECO_ROOT=/ruta/al/repo`.
+- Nada de esto escribe en `backend/` salvo `setup-env.sh` (crea `.env`) y
+  `bootstrap-supabase.sh` (Prisma escribe en `node_modules/.prisma`).
+- `.env` nunca se imprime, nunca se loguea y debe quedar fuera de git.

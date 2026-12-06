@@ -1,0 +1,186 @@
+{
+  "city": "Santa Cruz de la Sierra, Bolivia",
+  "source": "saguapac_app_visual_sample_2026_12",
+  "app_package": "bo.com.saguapac.appsag",
+  "total_hydrants": 16,
+  "note": "Real hydrants visually sampled from SAGUAPAC RL mobile app (no complaints or forms submitted). Operational status is unverified in SAGUAPAC app (only type & address are shown).",
+  "reference_screenshot": "docs/ref_hidrantes_saguapac_3er_anillo.png",
+  "hydrants": [
+    {
+      "code": "SAG-COL-001",
+      "hydrant_type": "columna",
+      "zone_name": "3er Anillo / Av. Roca y Coronado",
+      "address_ref": "3er Anillo Externo de Circunvalación y Av. Roca y Coronado (lado Oeste)",
+      "latitude": -17.7859,
+      "longitude": -63.2022,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. Roque Coronado Pasando 3r Anillo Int",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-002",
+      "hydrant_type": "columna",
+      "zone_name": "3er Anillo / Av. Roca y Coronado",
+      "address_ref": "Av. Roca y Coronado y 3er Anillo Interno (Av. Roque Aguilera / San Javier)",
+      "latitude": -17.7859,
+      "longitude": -63.2010,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. Roca y Coronado 3RAnillo interno (Junto al Surtidor)",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-003",
+      "hydrant_type": "columna",
+      "zone_name": "3er Anillo / Av. Roca y Coronado",
+      "address_ref": "Av. Roca y Coronado esq. Calle Tucabaca",
+      "latitude": -17.7859,
+      "longitude": -63.1972,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. ROCA y CORONADO (Servicios de Caminos)",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-004",
+      "hydrant_type": "columna",
+      "zone_name": "3er Anillo / Av. Roca y Coronado",
+      "address_ref": "Av. Piraí y 3er Anillo Interno (Av. Roque Aguilera), junto al canal",
+      "latitude": -17.7942,
+      "longitude": -63.1998,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — AV. Pirai casi 3 Anillo Interno (En la jardinera junto al canal)",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-005",
+      "hydrant_type": "columna",
+      "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+      "address_ref": "Av. Germán Busch esq. Calle 4 Oeste (entrada Campus Universitario UAGRM)",
+      "latitude": -17.7755,
+      "longitude": -63.1924,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. German Busch entrada al Campus Universitario",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-006",
+      "hydrant_type": "columna",
+      "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+      "address_ref": "Av. Hernando Sanabria y Calle Tucabaca / Plazuela 3 de Mayo",
+      "latitude": -17.7809,
+      "longitude": -63.1950,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. Hernando Sanabria Plazuela 3 de Mayo (frente Taller Daytona)",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-007",
+      "hydrant_type": "columna",
+      "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+      "address_ref": "Av. Centenario (Hernando Sanabria) esq. 2do Anillo (Av. 26 de Febrero)",
+      "latitude": -17.7817,
+      "longitude": -63.1904,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. Centenario - Segundo Anillo",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-008",
+      "hydrant_type": "columna",
+      "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+      "address_ref": "Av. Hernando Sanabria y 3er Anillo Interno (Av. Noel Kempff Mercado)",
+      "latitude": -17.7789,
+      "longitude": -63.1996,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. Hernando Sanabria 3°Anillo Int. l Mercado 4 de Nov(ZONA PARQUE)",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-SUB-009",
+      "hydrant_type": "subterraneo",
+      "zone_name": "Centro / Plaza 24 de Septiembre",
+      "address_ref": "Calle Charcas esq. Calle 24 de Septiembre (1er Anillo Centro)",
+      "latitude": -17.7804,
+      "longitude": -63.1818,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Subterraneo — CALLE CHARCAS ESQ 24 DE SEPTIEMBRE",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-010",
+      "hydrant_type": "columna",
+      "zone_name": "Centro / Plaza 24 de Septiembre",
+      "address_ref": "Calle Sucre esq. Calle Chuquisaca (a 1 cuadra de Plaza 24 de Septiembre)",
+      "latitude": -17.7834,
+      "longitude": -63.1806,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — C/ SUCRE ESQ. CHUQUISACA",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-SUB-011",
+      "hydrant_type": "subterraneo",
+      "zone_name": "Centro / Plaza 24 de Septiembre",
+      "address_ref": "Calle Ballivián esq. Calle Chuquisaca (Casco Viejo)",
+      "latitude": -17.7845,
+      "longitude": -63.1803,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Subterraneo — CALLE BALLIVIAN ESQ. CHUQUISACA",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-SUB-012",
+      "hydrant_type": "subterraneo",
+      "zone_name": "Centro / Plaza 24 de Septiembre",
+      "address_ref": "Calle Pari esq. Calle Independencia (Casco Viejo)",
+      "latitude": -17.7867,
+      "longitude": -63.1825,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Subterraneo — Calle Pari Esq. Independencia",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-SUB-013",
+      "hydrant_type": "subterraneo",
+      "zone_name": "Equipetrol / Norte Interno",
+      "address_ref": "Calle Las Dalias esq. Los Flamboyanes, Equipetrol",
+      "latitude": -17.7646,
+      "longitude": -63.1948,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Subterraneo — Calle Las Dalias B\\ Guapay",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-014",
+      "hydrant_type": "columna",
+      "zone_name": "Equipetrol / Norte Interno",
+      "address_ref": "Calle La Plata (8 Oeste) / Enrique Finot, Equipetrol",
+      "latitude": -17.7686,
+      "longitude": -63.1932,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Equipetrol C/Enrique Finot Esq. Cordova",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-015",
+      "hydrant_type": "columna",
+      "zone_name": "Equipetrol / Norte Interno",
+      "address_ref": "Av. Marcelo Terceros Bánzer (3er Anillo Externo) y Las Azucenas",
+      "latitude": -17.7660,
+      "longitude": -63.1940,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Tercer Anillo Externo y Pasaje Hnas Chalot",
+      "source": "saguapac_app_visual_sample_2026_12"
+    },
+    {
+      "code": "SAG-COL-016",
+      "hydrant_type": "columna",
+      "zone_name": "Equipetrol / Norte Interno",
+      "address_ref": "Rotonda Av. San Martín y Av. Marcelo Terceros Bánzer (Normal Enrique Finot)",
+      "latitude": -17.7655,
+      "longitude": -63.1924,
+      "water_utility": "SAGUAPAC",
+      "raw_popup_text": "Hidrante Columna — Av. San Martin y entrada a la Normal Enrique F",
+      "source": "saguapac_app_visual_sample_2026_12"
+    }
+  ]
+}

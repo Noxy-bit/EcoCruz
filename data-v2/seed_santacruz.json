@@ -1,0 +1,635 @@
+{
+  "city": "Santa Cruz de la Sierra, Bolivia",
+  "hackathon": "IEEE UPB 4.0 - Equipo CambaTech 4.0",
+  "version": "2.0",
+  "updated": "2026-12-05",
+  "organizations": [
+    {
+      "org_id": "ORG-AGRO-01",
+      "name": "Agroindustrial del Oriente S.A. (AGROTRINIDAD)",
+      "type": "agroindustrial",
+      "location": {
+        "address": "Parque Industrial PI-2, Manzana 14, Santa Cruz de la Sierra",
+        "lat": -17.7834,
+        "lng": -63.1521
+      },
+      "zones": [
+        {"zone_id": "Z-AGRO-01", "name": "Almacén Químico e Insumos", "risk_level": "alto"},
+        {"zone_id": "Z-AGRO-02", "name": "Línea de Empaque y Envasado", "risk_level": "medio"},
+        {"zone_id": "Z-AGRO-03", "name": "Patio de Carga y Logística", "risk_level": "medio"}
+      ],
+      "rewards_catalog": [
+        {"item_id": "R-AGRO-1", "name": "Bono de Producción Verde (Bs. 150)", "points_cost": 500},
+        {"item_id": "R-AGRO-2", "name": "Día libre compensatorio por cumplimiento HSE", "points_cost": 1200}
+      ]
+    },
+    {
+      "org_id": "ORG-UNIV-02",
+      "name": "Universidad Autónoma Gabriel René Moreno (UAGRM - Campus Central)",
+      "type": "universidad",
+      "location": {
+        "address": "Avenida Centenario / 24 de Septiembre, Santa Cruz de la Sierra",
+        "lat": -17.7812,
+        "lng": -63.1822
+      },
+      "zones": [
+        {"zone_id": "Z-UNIV-01", "name": "Facultad de Ciencias Exactas y Tecnología (Laboratorios)", "risk_level": "alto"},
+        {"zone_id": "Z-UNIV-02", "name": "Plazuela Central y Áreas Comunes", "risk_level": "bajo"},
+        {"zone_id": "Z-UNIV-03", "name": "Comedor Universitario y Cafeterías", "risk_level": "medio"}
+      ],
+      "rewards_catalog": [
+        {"item_id": "R-UNIV-1", "name": "Exoneración de matrícula semestral (parcial)", "points_cost": 2500},
+        {"item_id": "R-UNIV-2", "name": "Kit ecológico institucional (Mochila solar + Termo)", "points_cost": 600}
+      ]
+    },
+    {
+      "org_id": "ORG-SCH-03",
+      "name": "Colegio Particular Alemán Santa Cruz",
+      "type": "colegio",
+      "location": {
+        "address": "Av. San Martín / Equipetrol Norte, Santa Cruz de la Sierra",
+        "lat": -17.7654,
+        "lng": -63.1933
+      },
+      "zones": [
+        {"zone_id": "Z-SCH-01", "name": "Laboratorio de Química y Física", "risk_level": "alto"},
+        {"zone_id": "Z-SCH-02", "name": "Patio Principal y Puntos de Reciclaje", "risk_level": "bajo"},
+        {"zone_id": "Z-SCH-03", "name": "Comedor Escolar", "risk_level": "medio"}
+      ],
+      "rewards_catalog": [
+        {"item_id": "R-SCH-1", "name": "Puntos extra en Feria de Ciencias Anual", "points_cost": 300},
+        {"item_id": "R-SCH-2", "name": "Vale de librería escolar (Bs. 100)", "points_cost": 450}
+      ]
+    },
+    {
+      "org_id": "ORG-MUNI-04",
+      "name": "Distrito Municipal N° 1 / Plan Tres Mil (Zona Piloto GAMSC)",
+      "type": "municipal",
+      "location": {
+        "address": "Av. Che Guevara, Plan 3 Mil, Santa Cruz de la Sierra",
+        "lat": -17.8321,
+        "lng": -63.1412
+      },
+      "zones": [
+        {"zone_id": "Z-MUNI-01", "name": "Mercado Minorista Plan 3 Mil", "risk_level": "alto"},
+        {"zone_id": "Z-MUNI-02", "name": "Canal de Drenaje Principal", "risk_level": "critico"},
+        {"zone_id": "Z-MUNI-03", "name": "Plaza Principal del Distrito", "risk_level": "bajo"}
+      ],
+      "rewards_catalog": [
+        {"item_id": "R-MUNI-1", "name": "Descuento en tasa de aseo urbano municipal (Anual)", "points_cost": 800},
+        {"item_id": "R-MUNI-2", "name": "Certificado de Ciudadano Ambiental Destacado", "points_cost": 400}
+      ]
+    },
+    {
+      "org_id": "ORG-COM-05",
+      "name": "Comercial 3er Anillo (escenario demo China Cruz)",
+      "type": "comercial",
+      "location": {
+        "address": "3er Anillo, Av. Roca y Coronado, Santa Cruz de la Sierra",
+        "lat": -17.7760,
+        "lng": -63.1950
+      },
+      "zones": [
+        {"zone_id": "Z-COM-01", "name": "Cocina y depósito de alimentos", "risk_level": "alto"},
+        {"zone_id": "Z-COM-02", "name": "Sala de ventas", "risk_level": "medio"},
+        {"zone_id": "Z-COM-03", "name": "Patio de carga", "risk_level": "medio"}
+      ],
+      "rewards_catalog": [
+        {"item_id": "R-COM-1", "name": "Descuento en comercios aliados (Bs. 100)", "points_cost": 500},
+        {"item_id": "R-COM-2", "name": "Kit de seguridad y prevención de incendios", "points_cost": 2200}
+      ]
+    }
+  ],
+  "historical_incidents": [
+    {
+      "incident_id": "INC-2026-001",
+      "org_id": "ORG-AGRO-01",
+      "zone_id": "Z-AGRO-01",
+      "timestamp": "2026-03-01T08:30:00Z",
+      "category": "residuos_peligrosos",
+      "severity": "alta",
+      "norm_code": "LEY-755-ART23",
+      "description": "Tambores de solventes químicos sin etiquetado ni cubeto de contención en Almacén Químico.",
+      "status": "resuelto",
+      "reported_by": "IA Agent EcoCruz Vision v2.1"
+    },
+    {
+      "incident_id": "INC-2026-002",
+      "org_id": "ORG-AGRO-01",
+      "zone_id": "Z-AGRO-02",
+      "timestamp": "2026-03-02T10:15:00Z",
+      "category": "seguridad_industrial_epp",
+      "severity": "alta",
+      "norm_code": "DL-16998-ART75",
+      "description": "Operarios sin gafas de protección ni mascarillas en línea de empaque con polvo químico.",
+      "status": "en_proceso",
+      "reported_by": "Supervisor HSE"
+    },
+    {
+      "incident_id": "INC-2026-003",
+      "org_id": "ORG-UNIV-02",
+      "zone_id": "Z-UNIV-01",
+      "timestamp": "2026-03-03T14:20:00Z",
+      "category": "residuos_peligrosos",
+      "severity": "critica",
+      "norm_code": "LEY-755-ART23",
+      "description": "Desechos de reactivos ácidos mezclados con residuos comunes en basurero de pasillo tecnológico.",
+      "status": "resuelto",
+      "reported_by": "Sensor IoT SmartBin #4"
+    },
+    {
+      "incident_id": "INC-2026-004",
+      "org_id": "ORG-UNIV-02",
+      "zone_id": "Z-UNIV-02",
+      "timestamp": "2026-03-04T09:00:00Z",
+      "category": "reciclaje_aprovechamiento",
+      "severity": "media",
+      "norm_code": "LEY-755-ART35",
+      "description": "Acumulación desbordada de botellas PET en plazuela central sin separación previa.",
+      "status": "resuelto",
+      "reported_by": "Brigada Ecológica Estudiantil"
+    },
+    {
+      "incident_id": "INC-2026-005",
+      "org_id": "ORG-SCH-03",
+      "zone_id": "Z-SCH-01",
+      "timestamp": "2026-03-05T11:45:00Z",
+      "category": "seguridad_industrial_epp",
+      "severity": "alta",
+      "norm_code": "DL-16998-ART75",
+      "description": "Extintor vencido y obstruido en acceso principal al laboratorio de física.",
+      "status": "pendiente",
+      "reported_by": "Auditoría Interna EcoCruz"
+    },
+    {
+      "incident_id": "INC-2026-006",
+      "org_id": "ORG-SCH-03",
+      "zone_id": "Z-SCH-02",
+      "timestamp": "2026-03-06T12:30:00Z",
+      "category": "reciclaje_aprovechamiento",
+      "severity": "media",
+      "norm_code": "LEY-755-ART35",
+      "description": "Contenedores de orgánicos y plásticos invertidos en patio principal durante recreo.",
+      "status": "resuelto",
+      "reported_by": "IA Agent EcoCruz Vision"
+    },
+    {
+      "incident_id": "INC-2026-007",
+      "org_id": "ORG-MUNI-04",
+      "zone_id": "Z-MUNI-02",
+      "timestamp": "2026-03-07T16:00:00Z",
+      "category": "aseo_urbano_espacio_publico",
+      "severity": "critica",
+      "norm_code": "GAMSC-ORD-045",
+      "description": "Botadero clandestino de escombros de construcción y plásticos obstruyendo cauce de canal de drenaje.",
+      "status": "pendiente",
+      "reported_by": "Vecino / App Móvil Ciudadana"
+    },
+    {
+      "incident_id": "INC-2026-008",
+      "org_id": "ORG-MUNI-04",
+      "zone_id": "Z-MUNI-01",
+      "timestamp": "2026-03-08T07:30:00Z",
+      "category": "aseo_urbano_espacio_publico",
+      "severity": "alta",
+      "norm_code": "GAMSC-ORD-045",
+      "description": "Residuos orgánicos de puestos de mercado acumulados sin recolección en pasillo 3.",
+      "status": "en_proceso",
+      "reported_by": "Inspector Municipal"
+    },
+    {
+      "incident_id": "INC-2026-009",
+      "org_id": "ORG-AGRO-01",
+      "zone_id": "Z-AGRO-03",
+      "timestamp": "2026-03-09T15:10:00Z",
+      "category": "emisiones_efluyentes_industriales",
+      "severity": "critica",
+      "norm_code": "LEY-1333-RASIM",
+      "description": "Filtración leve de aceite lubricante en zona de transferencia de carga pesada.",
+      "status": "resuelto",
+      "reported_by": "Sensor de Suelo IoT"
+    },
+    {
+      "incident_id": "INC-2026-010",
+      "org_id": "ORG-UNIV-02",
+      "zone_id": "Z-UNIV-03",
+      "timestamp": "2026-03-10T13:05:00Z",
+      "category": "reciclaje_aprovechamiento",
+      "severity": "media",
+      "norm_code": "LEY-755-ART35",
+      "description": "Falta de segregación de cartón en zona de kioscos y cafetería central.",
+      "status": "en_proceso",
+      "reported_by": "Comité Ambiental Estudiantil"
+    }
+  ],
+  "institutions": [
+    {
+      "institution_id": "INST-BOMBEROS-POL",
+      "name": "Bomberos de la Policía Boliviana",
+      "type": "bomberos_policia",
+      "module": "eco_incendios",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Santa Cruz de la Sierra",
+      "contact_channel": "CAP + central de emergencias",
+      "response_role": "Respuesta primaria y mando operativo en incendios; control, extinción y investigación de causa."
+    },
+    {
+      "institution_id": "INST-BOMBEROS-VOL",
+      "name": "Bomberos Voluntarios",
+      "type": "bomberos_voluntarios",
+      "module": "eco_incendios",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Santa Cruz de la Sierra",
+      "contact_channel": "CAP + radio",
+      "response_role": "Apoyo operativo, búsqueda y rescate, abastecimiento de agua y relevo de personal."
+    },
+    {
+      "institution_id": "INST-DEFENSA-CIVIL",
+      "name": "Defensa Civil",
+      "type": "defensa_civil",
+      "module": "transversal",
+      "escalation_levels": [3],
+      "jurisdiction": "Departamento de Santa Cruz",
+      "contact_channel": "CAP + mesa de crisis",
+      "response_role": "Coordinación de desastres, evaluación de daños, albergue y asistencia humanitaria."
+    },
+    {
+      "institution_id": "INST-DEM",
+      "name": "Dirección de Emergencias Municipal (DEM)",
+      "type": "dem",
+      "module": "transversal",
+      "escalation_levels": [1, 2, 3],
+      "jurisdiction": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+      "contact_channel": "CAP + centro de operaciones municipal",
+      "response_role": "Coordinación municipal de emergencias, despacho y enlace con bomberos y cooperativas."
+    },
+    {
+      "institution_id": "INST-SDCAM",
+      "name": "SDCAM",
+      "type": "sdcam",
+      "module": "transversal",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+      "contact_channel": "CAP + mesa técnica",
+      "response_role": "Gestión social y ambiental municipal; articulación con juntas vecinales y programas de educación."
+    },
+    {
+      "institution_id": "INST-GAMSCS",
+      "name": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra (GAMSCS)",
+      "type": "gamscs",
+      "module": "transversal",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Santa Cruz de la Sierra",
+      "contact_channel": "CAP + despacho de la autoridad",
+      "response_role": "Autoridad municipal de fiscalización, ordenamiento y respuesta; activa protocolos y sanciones."
+    },
+    {
+      "institution_id": "INST-EMACRUZ",
+      "name": "EMACRUZ",
+      "type": "emacruz",
+      "module": "eco_basura",
+      "escalation_levels": [1, 2, 3],
+      "jurisdiction": "Santa Cruz de la Sierra",
+      "contact_channel": "CAP + centro de despacho de aseo urbano",
+      "response_role": "Recolección y disposición de residuos sólidos, limpieza de botaderos y operación de puntos de acopio."
+    },
+    {
+      "institution_id": "INST-SAGUAPAC",
+      "name": "SAGUAPAC",
+      "type": "cooperativa_agua",
+      "module": "eco_alcantarillado",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Área de cobertura SAGUAPAC",
+      "contact_channel": "CAP + centro de operaciones de red",
+      "response_role": "Operación de red de agua e hidrantes; verificación de presión, caudal y reparación de fallas."
+    },
+    {
+      "institution_id": "INST-COOPLAN",
+      "name": "Cooplan LTDA",
+      "type": "cooperativa_agua",
+      "module": "eco_alcantarillado",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Área de cobertura Cooplan",
+      "contact_channel": "CAP + centro de operaciones de red",
+      "response_role": "Operación de red e hidrantes en su área de cobertura; mantenimiento preventivo y correctivo."
+    },
+    {
+      "institution_id": "INST-COOPAPPI",
+      "name": "Coopappi RL",
+      "type": "cooperativa_agua",
+      "module": "eco_alcantarillado",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Área de cobertura Coopappi",
+      "contact_channel": "CAP + centro de operaciones de red",
+      "response_role": "Operación de red e hidrantes en su área de cobertura; atención de obstrucciones y fugas."
+    },
+    {
+      "institution_id": "INST-COSPAIL",
+      "name": "Cospail RL",
+      "type": "cooperativa_agua",
+      "module": "eco_alcantarillado",
+      "escalation_levels": [2, 3],
+      "jurisdiction": "Área de cobertura Cospail",
+      "contact_channel": "CAP + centro de operaciones de red",
+      "response_role": "Operación de red e hidrantes en su área de cobertura; mantenimiento y reporte de estado."
+    }
+  ],
+  "escalation_rules": {
+    "level_1": {
+      "name": "Nivel 1 — Control local",
+      "criteria": "Severidad baja o media contenida; sin víctimas; sin riesgo inmediato de propagación; la brigada HSE puede controlar con recursos del tenant.",
+      "notify": ["INST-DEM"],
+      "internal_notify": ["Brigada HSE", "Responsable de zona", "Gerencia de operaciones"],
+      "module_overrides": {
+        "eco_basura": ["INST-EMACRUZ", "INST-DEM"],
+        "eco_alcantarillado": ["INST-SAGUAPAC", "INST-DEM"]
+      },
+      "sla_minutes": 5,
+      "cap_required": false
+    },
+    "level_2": {
+      "name": "Nivel 2 — Respuesta de emergencia",
+      "criteria": "Severidad alta o propagación probable; se requiere bomberos y coordinación municipal; hidrante comprometido o carga de fuego media/alta.",
+      "notify": ["INST-DEM", "INST-BOMBEROS-POL", "INST-BOMBEROS-VOL", "INST-SDCAM", "INST-GAMSCS"],
+      "internal_notify": ["Brigada HSE", "Jefe de emergencias", "Gerencia general"],
+      "module_overrides": {
+        "eco_basura": ["INST-EMACRUZ", "INST-DEM", "INST-SDCAM", "INST-GAMSCS"],
+        "eco_alcantarillado": ["INST-SAGUAPAC", "INST-GAMSCS", "INST-DEM"]
+      },
+      "sla_minutes": 10,
+      "cap_required": true
+    },
+    "level_3": {
+      "name": "Nivel 3 — Emergencia mayor",
+      "criteria": "Severidad crítica; víctimas, riesgo de explosión o propagación a múltiples instalaciones; requiere mando unificado, evacuación y apoyo interinstitucional.",
+      "notify": ["INST-DEM", "INST-BOMBEROS-POL", "INST-BOMBEROS-VOL", "INST-DEFENSA-CIVIL", "INST-SDCAM", "INST-GAMSCS"],
+      "internal_notify": ["Brigada HSE", "Comité de crisis", "Gerencia general", "Responsable legal"],
+      "module_overrides": {
+        "eco_basura": ["INST-EMACRUZ", "INST-DEM", "INST-SDCAM", "INST-GAMSCS", "INST-DEFENSA-CIVIL"],
+        "eco_alcantarillado": ["INST-SAGUAPAC", "INST-GAMSCS", "INST-DEM", "INST-DEFENSA-CIVIL"]
+      },
+      "sla_minutes": 5,
+      "cap_required": true
+    }
+  },
+  "hydrants": [
+    {
+      "hydrant_id": "HYD-001",
+      "code": "SCZ-PI-001",
+      "address": "Parque Industrial PI-2, Manzana 14",
+      "zone_hint": "Parque Industrial",
+      "lat": -17.7500,
+      "lng": -63.1700,
+      "cooperative": "SAGUAPAC",
+      "status": "operational",
+      "flow_lps": 32,
+      "last_inspection": "2026-10-15",
+      "notes": "Inspección visual y de flujo OK; acceso despejado."
+    },
+    {
+      "hydrant_id": "HYD-002",
+      "code": "SCZ-PI-002",
+      "address": "Parque Industrial, Calle 7",
+      "zone_hint": "Parque Industrial",
+      "lat": -17.7555,
+      "lng": -63.1650,
+      "cooperative": "COSPAIL",
+      "status": "low_pressure",
+      "flow_lps": 12,
+      "last_inspection": "2026-09-28",
+      "notes": "Presión por debajo del mínimo operativo; requiere ajuste de red."
+    },
+    {
+      "hydrant_id": "HYD-003",
+      "code": "SCZ-3A-001",
+      "address": "3er Anillo, Av. Roca y Coronado",
+      "zone_hint": "3er Anillo",
+      "lat": -17.7760,
+      "lng": -63.1950,
+      "cooperative": "SAGUAPAC",
+      "status": "damaged",
+      "flow_lps": 0,
+      "last_inspection": "2026-11-21",
+      "notes": "Válvula dañada y tapa fracturada; reportado tras el incendio de China Cruz."
+    },
+    {
+      "hydrant_id": "HYD-004",
+      "code": "SCZ-3A-002",
+      "address": "3er Anillo, Radial 27",
+      "zone_hint": "3er Anillo",
+      "lat": -17.7805,
+      "lng": -63.1900,
+      "cooperative": "COSPAIL",
+      "status": "operational",
+      "flow_lps": 28,
+      "last_inspection": "2026-10-02",
+      "notes": "Operativo; señalización visible y acceso vehicular OK."
+    },
+    {
+      "hydrant_id": "HYD-005",
+      "code": "SCZ-UAGRM-001",
+      "address": "Campus UAGRM, Av. Centenario",
+      "zone_hint": "Campus UAGRM",
+      "lat": -17.7812,
+      "lng": -63.1822,
+      "cooperative": "SAGUAPAC",
+      "status": "low_pressure",
+      "flow_lps": 14,
+      "last_inspection": "2026-08-30",
+      "notes": "Caudal insuficiente para abastecer dos líneas simultáneas."
+    },
+    {
+      "hydrant_id": "HYD-006",
+      "code": "SCZ-UAGRM-002",
+      "address": "Campus UAGRM, Facultad FICCT",
+      "zone_hint": "Campus UAGRM",
+      "lat": -17.7795,
+      "lng": -63.1850,
+      "cooperative": "SAGUAPAC",
+      "status": "operational",
+      "flow_lps": 30,
+      "last_inspection": "2026-10-18",
+      "notes": "Operativo; punto recomendado para abastecimiento de bomberos."
+    },
+    {
+      "hydrant_id": "HYD-007",
+      "code": "SCZ-8A-001",
+      "address": "8vo Anillo, Av. Santos Dumont",
+      "zone_hint": "8vo Anillo",
+      "lat": -17.7400,
+      "lng": -63.2100,
+      "cooperative": "COOPAPPI",
+      "status": "damaged",
+      "flow_lps": 0,
+      "last_inspection": "2026-11-10",
+      "notes": "Cuerpo fisurado y sin presión; requiere reemplazo."
+    },
+    {
+      "hydrant_id": "HYD-008",
+      "code": "SCZ-8A-002",
+      "address": "8vo Anillo, Km 5",
+      "zone_hint": "8vo Anillo",
+      "lat": -17.7350,
+      "lng": -63.2050,
+      "cooperative": "COOPAPPI",
+      "status": "obstructed",
+      "flow_lps": 0,
+      "last_inspection": "2026-09-12",
+      "notes": "Obstruido por escombros y vehículos estacionados; no accesible."
+    },
+    {
+      "hydrant_id": "HYD-009",
+      "code": "SCZ-CTR-001",
+      "address": "Centro, Av. Monseñor Rivero",
+      "zone_hint": "Centro",
+      "lat": -17.7833,
+      "lng": -63.1821,
+      "cooperative": "SAGUAPAC",
+      "status": "operational",
+      "flow_lps": 26,
+      "last_inspection": "2026-10-22",
+      "notes": "Operativo; acceso peatonal y vehicular despejado."
+    },
+    {
+      "hydrant_id": "HYD-010",
+      "code": "SCZ-CTR-002",
+      "address": "Centro, Calle 24 de Septiembre",
+      "zone_hint": "Centro",
+      "lat": -17.7860,
+      "lng": -63.1790,
+      "cooperative": "SAGUAPAC",
+      "status": "obstructed",
+      "flow_lps": 0,
+      "last_inspection": "2026-09-05",
+      "notes": "Obstruido por mobiliario urbano y basura; reportado a SAGUAPAC."
+    },
+    {
+      "hydrant_id": "HYD-011",
+      "code": "SCZ-P3M-001",
+      "address": "Plan 3000, Av. Che Guevara",
+      "zone_hint": "Plan 3000",
+      "lat": -17.8321,
+      "lng": -63.1412,
+      "cooperative": "COOPLAN",
+      "status": "operational",
+      "flow_lps": 22,
+      "last_inspection": "2026-10-08",
+      "notes": "Operativo; presión estable en la última prueba."
+    },
+    {
+      "hydrant_id": "HYD-012",
+      "code": "SCZ-P3M-002",
+      "address": "Plan 3000, Mercado",
+      "zone_hint": "Plan 3000",
+      "lat": -17.8350,
+      "lng": -63.1450,
+      "cooperative": "COOPLAN",
+      "status": "obstructed",
+      "flow_lps": 0,
+      "last_inspection": "2026-08-18",
+      "notes": "Obstruido por puestos de venta y residuos; requiere coordinación municipal."
+    }
+  ],
+  "rewards_catalog": [
+    {
+      "item_id": "R-EDU-01",
+      "name": "Media beca en curso de extensión UAGRM",
+      "partner_type": "universidad",
+      "sponsor": "UAGRM (alianza académica)",
+      "description": "Descuento parcial en curso de extensión o diplomado relacionado con HSE, IA o gestión ambiental.",
+      "points_cost": 2500,
+      "ecocruz_module": "transversal",
+      "redeemable_at": "UAGRM — Facultad de Ciencias Exactas y Tecnología"
+    },
+    {
+      "item_id": "R-EDU-02",
+      "name": "Curso certificado HSE/SIPPCI",
+      "partner_type": "empresa",
+      "sponsor": "Instituto de capacitación aliado",
+      "description": "Curso de prevención y protección contra incendios con certificado de participación.",
+      "points_cost": 1800,
+      "ecocruz_module": "eco_incendios",
+      "redeemable_at": "Instituto aliado"
+    },
+    {
+      "item_id": "R-EDU-03",
+      "name": "Kit escolar ecológico",
+      "partner_type": "colegio",
+      "sponsor": "Librería aliada",
+      "description": "Mochila, cuadernos reciclados y termo reutilizable para estudiantes.",
+      "points_cost": 600,
+      "ecocruz_module": "eco_basura",
+      "redeemable_at": "Librería aliada"
+    },
+    {
+      "item_id": "R-EDU-04",
+      "name": "Puntos para Feria de Ciencias",
+      "partner_type": "colegio",
+      "sponsor": "Colegio aliado",
+      "description": "Puntaje adicional en la feria de ciencias y mención de participación.",
+      "points_cost": 300,
+      "ecocruz_module": "transversal",
+      "redeemable_at": "Colegio aliado"
+    },
+    {
+      "item_id": "R-EDU-05",
+      "name": "Taller de robótica e IA",
+      "partner_type": "universidad",
+      "sponsor": "UAGRM / empresa tech",
+      "description": "Cupo en taller de robótica, visión artificial o desarrollo full-stack.",
+      "points_cost": 1500,
+      "ecocruz_module": "transversal",
+      "redeemable_at": "UAGRM / empresa tech"
+    },
+    {
+      "item_id": "R-EMP-01",
+      "name": "Descuento en comercios aliados",
+      "partner_type": "empresa",
+      "sponsor": "Cámara de comercio aliada",
+      "description": "Descuento en comercios participantes del programa EcoCruz.",
+      "points_cost": 500,
+      "ecocruz_module": "eco_basura",
+      "redeemable_at": "Comercios aliados"
+    },
+    {
+      "item_id": "R-EMP-02",
+      "name": "Auditoría express SIPPCI",
+      "partner_type": "empresa",
+      "sponsor": "Consultora HSE aliada",
+      "description": "Diagnóstico inicial de cumplimiento SIPPCI con informe de brechas.",
+      "points_cost": 2000,
+      "ecocruz_module": "eco_incendios",
+      "redeemable_at": "Consultora HSE aliada"
+    },
+    {
+      "item_id": "R-EMP-03",
+      "name": "Descuento en prima de seguro",
+      "partner_type": "aseguradora",
+      "sponsor": "Aseguradora aliada",
+      "description": "Beneficio potencial sujeto a evaluación de siniestralidad y póliza; no es una oferta garantizada.",
+      "points_cost": 3000,
+      "ecocruz_module": "transversal",
+      "redeemable_at": "Aseguradora aliada"
+    },
+    {
+      "item_id": "R-COM-01",
+      "name": "Kit de seguridad y prevención de incendios",
+      "partner_type": "empresa",
+      "sponsor": "Ferretería/empresa aliada",
+      "description": "Matafuego, detector de humo y guía de emergencia familiar.",
+      "points_cost": 2200,
+      "ecocruz_module": "eco_incendios",
+      "redeemable_at": "Ferretería aliada"
+    },
+    {
+      "item_id": "R-COM-02",
+      "name": "Certificado de Ciudadano Ambiental",
+      "partner_type": "municipio",
+      "sponsor": "GAMSCS",
+      "description": "Reconocimiento municipal por reportes verificados y participación comunitaria.",
+      "points_cost": 400,
+      "ecocruz_module": "transversal",
+      "redeemable_at": "GAMSCS"
+    }
+  ]
+}

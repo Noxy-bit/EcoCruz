@@ -1,0 +1,78 @@
+# =============================================================================
+# EcoCruz v2 backend — Render Blueprint
+# =============================================================================
+# Deploy:
+#   1. Push the merged repository to GitHub (see MERGE_CHECKLIST.md).
+#   2. Render Dashboard -> New -> Blueprint -> pick the repo.
+#   3. Render reads this file. Fill the `sync: false` secrets when prompted.
+#   4. First boot: leave RUN_DB_PUSH_ON_BOOT=true so Prisma creates the schema.
+#
+# Railway / Fly.io: they build the same Dockerfile. Point them at
+#   infra/deploy/Dockerfile.backend   (build context: backend/)
+# and set the same environment variables.
+#
+# Notes
+#   * plan: free spins the service down after ~15 min idle; the first request
+#     afterwards takes ~30-60 s. Upgrade for the judging window if you can.
+#   * DIRECT_URL is optional here: Prisma reads only DATABASE_URL at runtime.
+#     Set DATABASE_URL to the direct 5432 string so the first boot can run DDL.
+# =============================================================================
+
+services:
+  - type: web
+    name: ecocruz-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    autoDeploy: true
+
+    dockerfilePath: ./infra/deploy/Dockerfile.backend
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+
+    envVars:
+      # --- non-secret runtime configuration -----------------------------------
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3001"
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: DEMO_BYPASS_AUTH
+        value: "true"
+      - key: DEMO_DEFAULT_ROLE
+        value: org_admin
+      - key: VISION_PROVIDER
+        value: gemini
+      - key: VISION_FALLBACK_ON_ERROR
+        value: "true"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: SUPABASE_EVIDENCE_BUCKET
+        value: evidences
+
+      # Creates/migrates the schema on boot. Set to "false" after the first
+      # successful deploy to shave a few seconds off cold starts.
+      - key: RUN_DB_PUSH_ON_BOOT
+        value: "true"
+
+      # --- secrets: filled in the Render dashboard, never committed -----------
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ALERT_WEBHOOK_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
