@@ -14,6 +14,12 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { WindService } from '../wind/wind.service';
 import { GeminiVisionProvider } from './providers/gemini-vision.provider';
 import { MockVisionProvider } from './providers/mock-vision.provider';
+import {
+  defaultAgentForFireClass,
+  prohibitedAgentsForFireClass,
+  resolveFireClass,
+  toPrismaFireClass,
+} from './fire-class.util';
 import { AnalyzeVisionDto } from './vision.dto';
 import { VisionAnalysisInput, VisionAnalysisOutput } from './vision-provider.interface';
 
@@ -84,6 +90,34 @@ export class VisionService {
     };
 
     const analysis = await this.runVisionWithFallback(visionInput);
+    const resolvedFire = resolveFireClass({
+      module: analysis.ecocruz_module,
+      explicitFireClass: dto.fireClass ?? dto.fire_class,
+      aiFireClass: analysis.fire_class,
+      textParts: [
+        analysis.title,
+        dto.description,
+        analysis.recommended_action,
+        ...(analysis.detected_items ?? []),
+      ],
+    });
+    const finalFireClass = resolvedFire.fireClass
+      ? toPrismaFireClass(resolvedFire.fireClass)
+      : analysis.fire_class;
+    const finalRecommendedAgent =
+      resolvedFire.fireClass &&
+      (dto.fireClass || dto.fire_class || finalFireClass !== analysis.fire_class)
+        ? defaultAgentForFireClass(resolvedFire.fireClass)
+        : analysis.recommended_extinguishing_agent;
+    const finalProhibitedAgents = resolvedFire.fireClass
+      ? Array.from(
+          new Set([
+            ...(analysis.prohibited_agents ?? []),
+            ...prohibitedAgentsForFireClass(resolvedFire.fireClass),
+          ]),
+        )
+      : analysis.prohibited_agents;
+
     const matchedLaw = await this.legalService.matchRegulation(
       analysis.category,
       organization.id,
@@ -95,7 +129,7 @@ export class VisionService {
       : analysis.matched_regulation;
 
     const matchedLessons = await this.fireIntelligenceService.matchLessons(
-      analysis.fire_class,
+      finalFireClass,
       analysis.category,
       `${analysis.title} ${dto.description ?? ''} ${zone.name}`,
     );
@@ -138,9 +172,9 @@ export class VisionService {
         matchedRegulation: matchedRegulationText,
         recommendedAction: analysis.recommended_action,
         estimatedRiskImpact: analysis.estimated_risk_impact,
-        fireClass: analysis.fire_class,
-        recommendedExtinguishingAgent: analysis.recommended_extinguishing_agent,
-        prohibitedAgents: analysis.prohibited_agents,
+        fireClass: finalFireClass,
+        recommendedExtinguishingAgent: finalRecommendedAgent,
+        prohibitedAgents: finalProhibitedAgents,
         smokeColorIndicator: analysis.smoke_color_indicator,
         hazardScenarios: analysis.hazard_scenarios,
         decisionTreeRationale: analysis.decision_tree_rationale,
@@ -153,15 +187,15 @@ export class VisionService {
     let fireAssessment: any = null;
     if (
       analysis.ecocruz_module === EcoCruzModule.eco_incendios ||
-      analysis.fire_class !== FireClass.none
+      finalFireClass !== FireClass.none
     ) {
       fireAssessment = await this.prisma.fireAssessment.create({
         data: {
           incidentId: incident.id,
           organizationId: organization.id,
-          fireClass: analysis.fire_class,
-          recommendedExtinguishingAgent: analysis.recommended_extinguishing_agent,
-          prohibitedAgents: analysis.prohibited_agents,
+          fireClass: finalFireClass,
+          recommendedExtinguishingAgent: finalRecommendedAgent,
+          prohibitedAgents: finalProhibitedAgents,
           smokeColorIndicator: analysis.smoke_color_indicator,
           hazardScenarios: analysis.hazard_scenarios,
           decisionTreeRationale: analysis.decision_tree_rationale,
@@ -201,9 +235,11 @@ export class VisionService {
         matched_regulation: matchedRegulationText,
         recommended_action: analysis.recommended_action,
         estimated_risk_impact: analysis.estimated_risk_impact,
-        fire_class: analysis.fire_class,
-        recommended_extinguishing_agent: analysis.recommended_extinguishing_agent,
-        prohibited_agents: analysis.prohibited_agents,
+        fire_class: finalFireClass,
+        fireClass: resolvedFire.fireClass,
+        fireClassMeta: resolvedFire.fireClassMeta,
+        recommended_extinguishing_agent: finalRecommendedAgent,
+        prohibited_agents: finalProhibitedAgents,
         smoke_color_indicator: analysis.smoke_color_indicator,
         hazard_scenarios: analysis.hazard_scenarios,
         decision_tree_rationale: analysis.decision_tree_rationale,

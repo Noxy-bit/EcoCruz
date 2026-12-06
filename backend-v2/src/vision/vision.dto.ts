@@ -79,4 +79,14 @@ export class AnalyzeVisionDto {
   @IsOptional()
   @IsString()
   reported_by_label?: string;
+
+  @ApiPropertyOptional({ enum: ['A', 'B', 'C', 'D', 'K'], description: 'Optional NFPA 10 / SIPPCI fire class override' })
+  @IsOptional()
+  @IsString()
+  fireClass?: string;
+
+  @ApiPropertyOptional({ enum: ['A', 'B', 'C', 'D', 'K'], description: 'Snake_case alias for fireClass' })
+  @IsOptional()
+  @IsString()
+  fire_class?: string;
 }

@@ -67,7 +67,7 @@ export class GeminiVisionProvider implements VisionProvider {
       'Return STRICT JSON matching the schema:',
       '- category: structural_fire | electrical_fire | industrial_fire | interface_fire | hazardous_waste | critical_accumulation | chemical_spill | route_obstruction | missing_ppe | operational_failure | recycling_segregation | urban_sanitation | sewer_overflow | water_leak | drain_obstruction | hydrant_failure | other',
       '- severity: low | medium | high | critical',
-      '- fire_class: A | B | C | D | K | mixed | none (mandatory technical classification whenever fire, smoke, electrical panel, fuel, oil, chemical spill, or warehouse fire load is present; otherwise "none").',
+      '- fire_class: A | B | C | D | K | mixed | none (mandatory NFPA 10 / SIPPCI Ley 449 classification whenever fire, smoke, electrical panel, fuel, oil, chemical spill, or warehouse fire load is present: A=solids/wood/paper/trash/grass, B=flammable liquids/gases, C=energized electrical equipment, D=combustible metals, K=cooking oils/greases; otherwise "none").',
       '- recommended_extinguishing_agent: water_fog | afff_foam | co2 | dry_chemical_pqs | wet_chemical_k | class_d_powder | containment_only',
       '- prohibited_agents: JSON array (e.g., ["water_jet"] for Class C electrical, Class B flammable liquids, or Class K cooking/vegetable oils to prevent boilover/electrocution/spread).',
       '- smoke_color_indicator: e.g., "Blanco/gris (celulosa Clase A)", "Negro denso (hidrocarburos/plásticos Clase B)", "Amarillento/tóxico (químicos)", or null if no smoke.',

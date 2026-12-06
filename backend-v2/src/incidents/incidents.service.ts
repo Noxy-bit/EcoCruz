@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { IncidentStatus, Prisma } from '@prisma/client';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveFireClass } from '../vision/fire-class.util';
 import { ListIncidentsQueryDto, UpdateIncidentStatusDto } from './incidents.dto';
 
 const ALLOWED_TRANSITIONS: Record<IncidentStatus, IncidentStatus[]> = {
@@ -27,7 +28,7 @@ export class IncidentsService {
 
     const limit = query.limit ? Math.min(Math.max(Number(query.limit) || 50, 1), 200) : 50;
 
-    return this.prisma.incident.findMany({
+    const rows = await this.prisma.incident.findMany({
       where: {
         ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
         ...(query.module ? { module: query.module } : {}),
@@ -51,6 +52,26 @@ export class IncidentsService {
       orderBy: { detectedAt: 'desc' },
       take: limit,
     });
+    return rows.map((inc) => this.enrichIncident(inc));
+  }
+
+  private enrichIncident<T extends Record<string, any>>(incident: T) {
+    const latestAi = incident.aiAnalyses?.[0];
+    const resolved = resolveFireClass({
+      module: incident.module,
+      aiFireClass: incident.fireAssessment?.fireClass ?? latestAi?.fireClass,
+      textParts: [
+        incident.title,
+        incident.description,
+        latestAi?.recommendedAction,
+        ...(Array.isArray(latestAi?.detectedItems) ? latestAi.detectedItems : []),
+      ],
+    });
+    return {
+      ...incident,
+      fireClass: resolved.fireClass,
+      fireClassMeta: resolved.fireClassMeta,
+    };
   }
 
   async findOne(id: string) {
@@ -72,7 +93,7 @@ export class IncidentsService {
     if (!incident) {
       throw new NotFoundException(`Incident '${id}' not found`);
     }
-    return incident;
+    return this.enrichIncident(incident);
   }
 
   async updateStatus(id: string, dto: UpdateIncidentStatusDto) {

@@ -19,6 +19,7 @@ import type { Response } from 'express';
 import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
 import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveFireClass } from '../vision/fire-class.util';
 import { VisionService } from '../vision/vision.service';
 import { ExportFormat, ExportPeriod, LegacySection, ReportsExportService } from './reports-export.service';
 
@@ -79,6 +80,14 @@ class LegacyCreateReportDto {
   @IsOptional()
   @IsString()
   reportedBy?: string;
+
+  @IsOptional()
+  @IsString()
+  fireClass?: string;
+
+  @IsOptional()
+  @IsString()
+  fire_class?: string;
 }
 
 class LegacyUpdateStatusDto {
@@ -131,12 +140,13 @@ export class ReportsCompatController {
         longitude: dto.longitude,
         source: 'volumedweb_frontend',
         reported_by_label: reportedByLabel,
+        fireClass: dto.fireClass ?? dto.fire_class,
       },
       undefined,
       user,
     );
 
-    return this.toLegacyReport(result.incident, result.ai_analysis);
+    return this.toLegacyReport(result.incident, result.ai_analysis, result.fire_assessment);
   }
 
   @ApiBearerAuth()
@@ -162,12 +172,17 @@ export class ReportsCompatController {
 
     const incidents = await this.prisma.incident.findMany({
       where,
-      include: { aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      include: {
+        aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
+        fireAssessment: true,
+      },
       orderBy: { detectedAt: 'desc' },
       take: 100,
     });
 
-    return incidents.map((inc) => this.toLegacyReport(inc, inc.aiAnalyses[0]));
+    return incidents.map((inc) =>
+      this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
+    );
   }
 
   @Public()
@@ -175,13 +190,16 @@ export class ReportsCompatController {
   @ApiOperation({ summary: 'Compatibility map endpoint returning all 3 verticals with color coding' })
   async map() {
     const incidents = await this.prisma.incident.findMany({
-      include: { aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      include: {
+        aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
+        fireAssessment: true,
+      },
       orderBy: { detectedAt: 'desc' },
       take: 200,
     });
 
     return incidents.map((inc) => ({
-      ...this.toLegacyReport(inc, inc.aiAnalyses[0]),
+      ...this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
       ...MODULE_TO_COLOR[inc.module],
     }));
   }
@@ -236,12 +254,17 @@ export class ReportsCompatController {
 
     const incidents = await this.prisma.incident.findMany({
       where: { module: mod },
-      include: { aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      include: {
+        aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
+        fireAssessment: true,
+      },
       orderBy: { detectedAt: 'desc' },
       take: 100,
     });
 
-    return incidents.map((inc) => this.toLegacyReport(inc, inc.aiAnalyses[0]));
+    return incidents.map((inc) =>
+      this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
+    );
   }
 
   @ApiBearerAuth()
@@ -259,7 +282,7 @@ export class ReportsCompatController {
     const updated = await this.incidentsService.updateStatus(id, {
       status: LEGACY_TO_STATUS[dto.status],
     });
-    return this.toLegacyReport(updated, updated.aiAnalyses?.[0]);
+    return this.toLegacyReport(updated, updated.aiAnalyses?.[0], updated.fireAssessment);
   }
 
   private resolveInstitutionalProfile(user?: AuthUserContext): {
@@ -297,11 +320,21 @@ export class ReportsCompatController {
     return { legacyRole, sections };
   }
 
-  private toLegacyReport(inc: any, ai?: any) {
+  private toLegacyReport(inc: any, ai?: any, fireAssessment?: any) {
     const detectedItems = Array.isArray(ai?.detectedItems ?? ai?.detected_items)
       ? (ai?.detectedItems ?? ai?.detected_items)
       : [];
     const mapping = MODULE_TO_COLOR[inc.module as EcoCruzModule];
+    const resolved = resolveFireClass({
+      module: inc.module,
+      aiFireClass: fireAssessment?.fireClass ?? ai?.fireClass ?? ai?.fire_class,
+      textParts: [
+        inc.title,
+        inc.description,
+        ai?.recommendedAction ?? ai?.recommended_action,
+        ...detectedItems,
+      ],
+    });
 
     return {
       id: inc.id,
@@ -314,7 +347,9 @@ export class ReportsCompatController {
       created_at: inc.detectedAt,
       module: inc.module,
       severity: inc.severity,
-      fire_class: ai?.fireClass ?? ai?.fire_class ?? null,
+      fireClass: resolved.fireClass,
+      fireClassMeta: resolved.fireClassMeta,
+      fire_class: resolved.fireClass,
       aiSummary: ai?.recommendedAction ?? ai?.recommended_action ?? inc.title,
       items: detectedItems,
       recyclableCount: inc.module === EcoCruzModule.eco_basura ? detectedItems.length : 0,

@@ -46,4 +46,26 @@ button:not(:disabled):active { transform:scale(.98); }
 /* Aviso (toast) */
 #toast { border-left:5px solid var(--mint); box-shadow:var(--shadow-md); max-width:min(92vw,520px); line-height:1.4; }
 
+/* Badges y chips NFPA 10 / SIPPCI (Ley 449) */
+.nfpa-badge { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; padding:3px 9px; border-radius:999px; letter-spacing:.2px; white-space:nowrap; line-height:1.25; }
+.nfpa-A { background:#DCFCE7; color:#15803D; border:1px solid #BBF7D0; }
+.nfpa-B { background:#FEE2E2; color:#B91C1C; border:1px solid #FECACA; }
+.nfpa-C { background:#DBEAFE; color:#1D4ED8; border:1px solid #BFDBFE; }
+.nfpa-D { background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; }
+.nfpa-K { background:#E5E7EB; color:#1F2937; border:1px solid #D1D5DB; }
+
+.nfpa-wrap { display:flex; flex-direction:column; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:11px 13px; box-shadow:var(--shadow-sm); }
+.nfpa-wrap-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); }
+.nfpa-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.nfpa-chip { border:1.5px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 11px; font-size:12px; font-weight:500; cursor:pointer; line-height:1.2; }
+.nfpa-chip:hover { border-color:var(--mint); }
+.nfpa-chip.on.nfpa-A { background:#DCFCE7; color:#15803D; border-color:#15803D; }
+.nfpa-chip.on.nfpa-B { background:#FEE2E2; color:#B91C1C; border-color:#B91C1C; }
+.nfpa-chip.on.nfpa-C { background:#DBEAFE; color:#1D4ED8; border-color:#1D4ED8; }
+.nfpa-chip.on.nfpa-D { background:#FEF3C7; color:#B45309; border-color:#B45309; }
+.nfpa-chip.on.nfpa-K { background:#E5E7EB; color:#1F2937; border-color:#1F2937; }
+.nfpa-ext { font-size:11.5px; color:var(--ink); margin-top:4px; line-height:1.35; }
+.nfpa-warn { display:inline-block; background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5; border-radius:6px; padding:1px 6px; font-size:10.5px; font-weight:700; margin-left:4px; }
+.nfpa-note { font-size:11px; color:var(--muted); }
+
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }

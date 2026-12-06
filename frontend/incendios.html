@@ -126,7 +126,38 @@
 const CFG = window.ECO_CONFIG;
 const DEMO = new URLSearchParams(location.search).has('demo');
 const STATUS = { PENDING:'Pendiente', IN_PROGRESS:'En atención', RESOLVED:'Resuelto' };
-let sb = null, session = null, me = null, rows = [], filter = 'ALL', selected = null, map = null, markers = {}, known = new Set(), timer = null;
+const NFPA = {
+  A: { code:'A', shortName:'Sólidos', label:'Clase A — Sólidos combustibles', extinguisher:'Agua / PQS ABC', warning:'' },
+  B: { code:'B', shortName:'Líquidos', label:'Clase B — Líquidos inflamables y gases', extinguisher:'Espuma AFFF / CO2 / PQS BC', warning:'NO usar agua a chorro' },
+  C: { code:'C', shortName:'Eléctrico', label:'Clase C — Equipos eléctricos energizados', extinguisher:'CO2 / PQS (NO usar agua)', warning:'NO usar agua' },
+  D: { code:'D', shortName:'Metales', label:'Clase D — Metales combustibles', extinguisher:'Polvo seco especial Clase D', warning:'NO usar agua' },
+  K: { code:'K', shortName:'Cocina', label:'Clase K — Aceites y grasas de cocina', extinguisher:'Químico húmedo (Acetato de potasio)', warning:'NO usar agua' },
+};
+let sb = null, session = null, me = null, rows = [], filter = 'ALL', nfpaFilter = 'ALL', selected = null, map = null, markers = {}, known = new Set(), timer = null;
+function fireInfo(r) {
+  const raw = String(r?.fireClass || r?.fire_class || '').toUpperCase();
+  const code = NFPA[raw] ? raw : 'A';
+  const base = NFPA[code];
+  const m = r?.fireClassMeta || {};
+  return {
+    code,
+    shortName: m.shortName || base.shortName,
+    label: m.label || base.label,
+    extinguisher: m.extinguisher || base.extinguisher,
+    warning: m.warning !== undefined ? m.warning : base.warning,
+  };
+}
+function nfpaBadgeHtml(r) {
+  const f = fireInfo(r);
+  return `<span class="nfpa-badge nfpa-${f.code}" title="${esc(f.label)}">NFPA Clase ${f.code} · ${esc(f.shortName)}</span>`;
+}
+function nfpaExtHtml(r) {
+  const f = fireInfo(r);
+  const warn = f.code === 'C'
+    ? '<span class="nfpa-warn">⚠ NO usar agua</span>'
+    : (f.warning ? `<span class="nfpa-warn">${esc(f.warning)}</span>` : '');
+  return `<div class="nfpa-ext"><b>Agente:</b> ${esc(f.extinguisher)}${warn}</div>`;
+}
 try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -140,8 +171,8 @@ const pic = () => picFor('incendio');
 const DB = [];
 if (DEMO) {
   const [la, ln] = CFG.MAP_CENTER, mins = (m) => new Date(Date.now() - m * 60000).toISOString();
-  [['Quema de pastizal', .008, .022, 4, 'PENDING'], ['Incendio en lote baldío', -.015, -.025, 35, 'IN_PROGRESS'], ['Humo en depósito', .025, -.005, 300, 'RESOLVED'], ['Quema de llantas', -.028, .03, 1500, 'RESOLVED']]
-    .forEach(([d, a, b, m, s], i) => DB.push({ id: 'i' + i, description: d, latitude: la + a, longitude: ln + b, created_at: mins(m), status: s, imageUrl: pic() }));
+  [['Quema de pastizal', .008, .022, 4, 'PENDING', 'A'], ['Incendio en lote baldío', -.015, -.025, 35, 'IN_PROGRESS', 'A'], ['Cortocircuito en tablero eléctrico', .025, -.005, 300, 'RESOLVED', 'C'], ['Derrame de combustible en taller', -.028, .03, 1500, 'RESOLVED', 'B']]
+    .forEach(([d, a, b, m, s, fc], i) => DB.push({ id: 'i' + i, description: d, latitude: la + a, longitude: ln + b, created_at: mins(m), status: s, fireClass: fc, imageUrl: pic() }));
 }
 const DEMO_HY = [];
 if (DEMO) {
@@ -212,15 +243,23 @@ async function load(first = false) {
 }
 
 function paint() {
-  const c = { PENDING: 0, IN_PROGRESS: 0, RESOLVED: 0 }; rows.forEach((r) => c[r.status]++);
+  const c = { PENDING: 0, IN_PROGRESS: 0, RESOLVED: 0 };
+  const nc = { A: 0, B: 0, C: 0, D: 0, K: 0 };
+  rows.forEach((r) => { c[r.status]++; nc[fireInfo(r).code]++; });
   $('#stP').textContent = c.PENDING; $('#stA').textContent = c.IN_PROGRESS; $('#stR').textContent = c.RESOLVED;
-  const vis = rows.filter((r) => filter === 'ALL' || r.status === filter);
+  document.querySelectorAll('[data-nfpa]').forEach((b) => {
+    const k = b.dataset.nfpa;
+    b.textContent = k === 'ALL' ? `Todas (${rows.length})` : `${k} (${nc[k] || 0})`;
+  });
+  const vis = rows.filter((r) => (filter === 'ALL' || r.status === filter) && (nfpaFilter === 'ALL' || fireInfo(r).code === nfpaFilter));
   const list = $('#list');
   list.innerHTML = vis.length ? vis.map((r) => `
     <div class="card${selected === r.id ? ' sel' : ''}${r._new ? ' new' : ''}" data-id="${esc(r.id)}">
       <img src="${safeUrl(r.imageUrl)}" alt="">
       <div class="info"><b>${esc(r.description || 'Incendio')}</b>
-        <div>${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
+        <div style="margin:4px 0 2px">${nfpaBadgeHtml(r)}</div>
+        ${nfpaExtHtml(r)}
+        <div style="margin-top:3px">${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
         <div class="acts">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" data-id="${esc(r.id)}" class="${r.status === k ? 'cur' : ''}">${v}</button>`).join('')}</div>
       </div><span class="badge st-${esc(r.status)}">${esc(STATUS[r.status])}</span>
     </div>`).join('') : '<div class="empty">No hay incendios con este filtro.</div>';
@@ -239,7 +278,7 @@ function drawMarkers() {
   for (const r of rows.filter((x) => Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude))) {
     const done = r.status === 'RESOLVED';
     const m = L.circleMarker([r.latitude, r.longitude], { radius: r.status === 'PENDING' ? 12 : 9, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: done ? 0.35 : 0.95 }).addTo(map);
-    m.bindPopup(`<b>${esc(r.description || 'Incendio')}</b><br>${esc(STATUS[r.status])} · ${esc(ago(r.created_at))}`);
+    m.bindPopup(`<b>${esc(r.description || 'Incendio')}</b><div style="margin:4px 0">${nfpaBadgeHtml(r)}</div>${nfpaExtHtml(r)}<div style="margin-top:4px;font-size:11px;opacity:.75">${esc(STATUS[r.status])} · ${esc(ago(r.created_at))}</div>`);
     m.on('click', () => { selected = r.id; showNearest(r); paint(); });
     markers[r.id] = m;
   }
@@ -354,6 +393,7 @@ function showPanel() {
     <div class="grid">
       <div class="col listcol"><h2>${IC.flame} Alertas de incendio</h2>
         <div class="filters">${[['ALL', 'Todos'], ...Object.entries(STATUS)].map(([k, v]) => `<button class="btn${k === filter ? ' pri' : ''}" data-f="${k}">${v}</button>`).join('')}</div>
+        <div class="nfpa-bar" id="nfpaBar"><button class="nfpa-fbtn pri" data-nfpa="ALL">Todas</button>${Object.keys(NFPA).map((k) => `<button class="nfpa-fbtn nfpa-${k}" data-nfpa="${k}">${k}</button>`).join('')}<span class="nfpa-note">Clasificación NFPA 10 · SIPPCI (Ley 449)</span></div>
         <div id="list"></div>
         <div class="exp"><b>${IC.doc} Documento de incendios</b><select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
           <button class="btn" data-fmt="xlsx">Excel</button><button class="btn" data-fmt="pdf">PDF</button></div></div>
@@ -364,6 +404,7 @@ function showPanel() {
         <div class="legend"><span><i style="background:#dc2626;border-radius:50%"></i>Incendio</span><span><i style="background:#0284c7;border-radius:50%"></i>Hidrante de columna operativo</span><span><i style="background:#0284c7;border-radius:3px;outline:1px dashed #0284c7;outline-offset:1px"></i>Subterráneo (cuadrado)</span><span><i style="background:#b45309"></i>Con falla</span><span><i style="background:#64748b"></i>Sin verificar</span></div></div>
     </div>`;
   document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('pri', x === b)); paint(); }));
+  document.querySelectorAll('[data-nfpa]').forEach((b) => b.addEventListener('click', () => { nfpaFilter = b.dataset.nfpa; document.querySelectorAll('[data-nfpa]').forEach((x) => x.classList.toggle('pri', x === b)); paint(); }));
   document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
   map = L.map('map', { preferCanvas: true }).setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
@@ -511,7 +552,7 @@ $('#btnScanSend').onclick = async () => {
 };
 $('#btnSim').onclick = () => {
   const [la, ln] = CFG.MAP_CENTER, n = DB.length;
-  DB.push({ id: 'i' + n, description: ['Humo denso en vivienda', 'Incendio de vehículo', 'Quema cerca de gasolinera'][n % 3], latitude: la + (Math.random() - .5) * .05, longitude: ln + (Math.random() - .5) * .05, created_at: new Date().toISOString(), status: 'PENDING', imageUrl: pic() });
+  DB.push({ id: 'i' + n, description: ['Humo denso en vivienda', 'Cortocircuito en tablero eléctrico', 'Quema cerca de gasolinera'][n % 3], fireClass: ['A', 'C', 'B'][n % 3], latitude: la + (Math.random() - .5) * .05, longitude: ln + (Math.random() - .5) * .05, created_at: new Date().toISOString(), status: 'PENDING', imageUrl: pic() });
   load(false);
 };
 

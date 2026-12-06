@@ -87,7 +87,14 @@ const CATS = {
   COOPERATIVA_AGUA:     { label:'Desagüe',  who:'Cooperativa de agua',     icon:IC.drop, color:'#0ea5e9', hint:'Recibe reportes de desagües y alcantarillado.' },
   COOPERATIVA_RESIDUOS: { label:'Basura',   who:'Cooperativa de residuos', icon:IC.trash, color:'#16a34a', hint:'Recibe reportes de basura acumulada.' },
 };
-let sb = null, session = null, me = null, items = [], filter = 'ALL', role = 'BOMBEROS';
+const NFPA_ADMIN = {
+  A: { shortName:'Sólidos', extinguisher:'Agua / PQS ABC', warning:'' },
+  B: { shortName:'Líquidos', extinguisher:'Espuma AFFF / CO2 / PQS BC', warning:'NO usar agua a chorro' },
+  C: { shortName:'Eléctrico', extinguisher:'CO2 / PQS (NO usar agua)', warning:'NO usar agua' },
+  D: { shortName:'Metales', extinguisher:'Polvo seco especial Clase D', warning:'NO usar agua' },
+  K: { shortName:'Cocina', extinguisher:'Químico húmedo (Acetato de potasio)', warning:'NO usar agua' },
+};
+let sb = null, session = null, me = null, items = [], filter = 'ALL', role = 'BOMBEROS', adminReports = [], admNfpaFilter = 'ALL';
 try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -139,18 +146,49 @@ async function loadRecentReports() {
   if (DEMO) { box.innerHTML = '<tr><td colspan="4" class="empty">Modo demo activo.</td></tr>'; return; }
   try {
     const rows = await (await api('/reports/map')).json();
-    const list = Array.isArray(rows) ? rows.slice(0, 25) : [];
-    $('#repCount').textContent = `${rows.length || 0} en base de datos`;
-    box.innerHTML = list.length ? list.map((r) => `
-      <tr>
-        <td><b>${esc((r.type || '').toUpperCase())}</b><div class="hint">${esc(new Date(r.created_at).toLocaleString('es'))}</div></td>
-        <td>${esc(r.description || 'Sin descripción')}<div class="hint">${esc(r.reportedBy || 'Anónimo')}</div></td>
-        <td><span class="state ${r.status === 'RESOLVED' ? 'ok' : 'no'}">${esc(r.status || 'PENDING')}</span></td>
-        <td class="hint">${Number.isFinite(Number(r.latitude)) ? `${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}` : '—'}</td>
-      </tr>`).join('') : '<tr><td colspan="4" class="empty">No hay reportes registrados todavía.</td></tr>';
+    adminReports = Array.isArray(rows) ? rows : [];
+    $('#repCount').textContent = `${adminReports.length || 0} en base de datos`;
+    paintAdminReports();
   } catch (e) {
     box.innerHTML = `<tr><td colspan="4" class="empty">${esc(e.message || 'No se pudieron cargar los reportes')}</td></tr>`;
   }
+}
+function fireBadgeForRow(r) {
+  if (r.type !== 'incendio') return '';
+  const raw = String(r.fireClass || r.fire_class || 'A').toUpperCase();
+  const code = NFPA_ADMIN[raw] ? raw : 'A';
+  const base = NFPA_ADMIN[code];
+  const m = r.fireClassMeta || {};
+  const shortName = m.shortName || base.shortName;
+  const extinguisher = m.extinguisher || base.extinguisher;
+  const warning = m.warning !== undefined ? m.warning : base.warning;
+  const warn = code === 'C' ? '<span class="nfpa-warn">⚠ NO usar agua</span>' : (warning ? `<span class="nfpa-warn">${esc(warning)}</span>` : '');
+  return `<div style="margin-top:5px"><span class="nfpa-badge nfpa-${code}">NFPA Clase ${code} · ${esc(shortName)}</span></div><div class="nfpa-ext"><b>Agente:</b> ${esc(extinguisher)}${warn}</div>`;
+}
+function paintAdminReports() {
+  const box = $('#admReports');
+  if (!box) return;
+  const nc = { A: 0, B: 0, C: 0, D: 0, K: 0 };
+  adminReports.filter((r) => r.type === 'incendio').forEach((r) => {
+    const k = String(r.fireClass || r.fire_class || 'A').toUpperCase();
+    nc[NFPA_ADMIN[k] ? k : 'A']++;
+  });
+  document.querySelectorAll('[data-adm-nfpa]').forEach((b) => {
+    const k = b.dataset.admNfpa;
+    b.textContent = k === 'ALL' ? `Todas (${adminReports.length})` : `${k} (${nc[k] || 0})`;
+    b.classList.toggle('pri', k === admNfpaFilter);
+  });
+  const baseList = admNfpaFilter === 'ALL'
+    ? adminReports
+    : adminReports.filter((r) => r.type === 'incendio' && (NFPA_ADMIN[String(r.fireClass || r.fire_class || 'A').toUpperCase()] ? String(r.fireClass || r.fire_class || 'A').toUpperCase() : 'A') === admNfpaFilter);
+  const list = baseList.slice(0, 25);
+  box.innerHTML = list.length ? list.map((r) => `
+    <tr>
+      <td><b>${esc((r.type || '').toUpperCase())}</b>${fireBadgeForRow(r)}<div class="hint">${esc(new Date(r.created_at).toLocaleString('es'))}</div></td>
+      <td>${esc(r.description || 'Sin descripción')}<div class="hint">${esc(r.reportedBy || 'Anónimo')}</div></td>
+      <td><span class="state ${r.status === 'RESOLVED' ? 'ok' : 'no'}">${esc(r.status || 'PENDING')}</span></td>
+      <td class="hint">${Number.isFinite(Number(r.latitude)) ? `${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}` : '—'}</td>
+    </tr>`).join('') : '<tr><td colspan="4" class="empty">No hay reportes registrados con este filtro.</td></tr>';
 }
 function paint() {
   const vis = items.filter((i) => filter === 'ALL' || i.role === filter);
@@ -215,9 +253,11 @@ function showPanel() {
   </div>
   <div style="padding:0 24px 24px">
     <div class="col"><h2>Reportes reales en base de datos <span class="hint" id="repCount" style="margin-left:auto"></span></h2>
+      <div class="nfpa-bar" id="admNfpaBar"><button class="nfpa-fbtn pri" data-adm-nfpa="ALL">Todas</button>${Object.keys(NFPA_ADMIN).map((k) => `<button class="nfpa-fbtn nfpa-${k}" data-adm-nfpa="${k}">${k}</button>`).join('')}<span class="nfpa-note">Clasificación NFPA 10 · SIPPCI (Ley 449)</span></div>
       <table><thead><tr><th>Tipo / Fecha</th><th>Descripción / Reportante</th><th>Estado</th><th>Coordenadas</th></tr></thead><tbody id="admReports"></tbody></table>
     </div>
   </div>`;
+  document.querySelectorAll('[data-adm-nfpa]').forEach((b) => b.addEventListener('click', () => { admNfpaFilter = b.dataset.admNfpa; paintAdminReports(); }));
   const setHint = () => ($('#catHint').textContent = `${CATS[role].who}: ${CATS[role].hint}`); setHint();
   document.querySelectorAll('.cat').forEach((b) => b.addEventListener('click', () => { role = b.dataset.role; document.querySelectorAll('.cat').forEach((x) => x.classList.toggle('on', x === b)); setHint(); }));
   document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; paint(); }));

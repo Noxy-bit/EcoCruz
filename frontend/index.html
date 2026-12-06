@@ -258,8 +258,8 @@ if (DEMO) {
     .map(([r, n, a, b], i) => mk('basura', i + 1, a, b, { color: 'verde', description: ['Bolsas en la esquina','Escombros','Botellas y cartón','Basural improvisado','Plásticos junto al canal','Residuos mixtos'][i],
       imageUrl: pic('🗑️', '#bbf7d0'), recyclableCount: r, nonRecyclableCount: n, level: lv(r) }));
   const st = ['PENDING','IN_PROGRESS','RESOLVED'];
-  const incendio = [[.008,.022],[-.015,-.025],[.025,-.005],[-.028,.03]].map(([a, b], i) => mk('incendio', i + 1, a, b, { color: 'rojo',
-    description: ['Quema de pastizal','Incendio en lote baldío','Humo en depósito','Quema de llantas'][i], imageUrl: pic('🔥', '#fecaca'), status: st[i % 3] }));
+  const incendio = [[.008,.022,'A'],[-.015,-.025,'A'],[.025,-.005,'C'],[-.028,.03,'B']].map(([a, b, fc], i) => mk('incendio', i + 1, a, b, { color: 'rojo',
+    description: ['Quema de pastizal','Incendio en lote baldío','Cortocircuito en tablero','Fuga inflamable'][i], imageUrl: pic('🔥', '#fecaca'), status: st[i % 3], fireClass: fc }));
   const desague = [[-.01,.015],[.02,-.028],[.005,.04],[-.022,-.02]].map(([a, b], i) => mk('desague', i + 1, a, b, { color: 'celeste',
     description: ['Alcantarilla rebosando','Aguas servidas en la calle','Tapón en colector','Desagüe roto'][i], imageUrl: pic('💧', '#bae6fd'), status: st[(i + 1) % 3] }));
   const DB = { basura, incendio, desague };
@@ -273,7 +273,7 @@ if (DEMO) {
     if (seg === 'mine') { if (!citizen) throw new Error('Inicia sesión para ver tu historial'); return json(JSON.parse(localStorage.getItem(mineKey()) || '[]')); }
     if (opts.method === 'POST' && DB[seg]) {
       const b = JSON.parse(opts.body), n = DB[seg].length + 1;
-      const rec = { id: `${seg}-${Date.now()}`, type: seg, color: { basura: 'verde', incendio: 'rojo', desague: 'celeste' }[seg], description: b.description || '', imageUrl: b.image, latitude: b.latitude, longitude: b.longitude, created_at: new Date().toISOString(), ...(seg === 'basura' ? { recyclableCount: 0, nonRecyclableCount: 0, level: 'NONE' } : { status: 'PENDING' }) };
+      const rec = { id: `${seg}-${Date.now()}`, type: seg, color: { basura: 'verde', incendio: 'rojo', desague: 'celeste' }[seg], description: b.description || '', imageUrl: b.image, latitude: b.latitude, longitude: b.longitude, created_at: new Date().toISOString(), ...(seg === 'basura' ? { recyclableCount: 0, nonRecyclableCount: 0, level: 'NONE' } : { status: 'PENDING' }), ...(seg === 'incendio' ? { fireClass: b.fireClass || 'A' } : {}) };
       DB[seg].unshift(rec);
       if (citizen) { const k = mineKey(), l = JSON.parse(localStorage.getItem(k) || '[]'); l.unshift(rec); try { localStorage.setItem(k, JSON.stringify(l.slice(0, 50))); } catch {} }
       return json(rec);
@@ -328,20 +328,31 @@ function refreshGps() {
   getPosition().then((p) => { gps = { latitude: p.latitude, longitude: p.longitude }; gpsChip(); })
     .catch(() => { gps = null; gpsChip(); const t = $('#gpsTxt'); if (t) t.textContent = 'Ubicación desactivada. Actívala para que sepan dónde acudir.'; });
 }
+const NFPA_SHORT = { A:'Sólidos', B:'Líquidos', C:'Eléctrico', D:'Metales', K:'Cocina' };
 function renderReportar(main) {
   const S = SECTIONS[cat];
   const d = draft[cat] ||= {};
+  const nfpaHtml = cat === 'incendio' ? `
+    <div class="nfpa-wrap" id="nfpaBox">
+      <div class="nfpa-wrap-head"><span>Tipo de fuego (opcional · NFPA)</span><span>NFPA 10 · SIPPCI</span></div>
+      <div class="nfpa-chips">${Object.entries(NFPA_SHORT).map(([k, lbl]) => `<button type="button" class="nfpa-chip nfpa-${k}${d.fireClass === k ? ' on' : ''}" data-nfpa="${k}">${k} · ${lbl}</button>`).join('')}</div>
+    </div>` : '';
   main.innerHTML = `
     <div class="lbl">Ubicación GPS actual</div>
     <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span><button type="button" class="retry" id="gpsRetry">Reintentar</button></div>
     <div class="lbl">Categoría del incidente</div>
     <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
     <div class="dest"><small>Destino automático</small><b>${esc(S.dest)}</b><span>${esc(S.dest)} · ${esc(S.how)}</span></div>
+    ${nfpaHtml}
     <input type="text" id="desc" placeholder="Descripción (opcional)" maxlength="500" value="${esc(d.description || '')}">
     <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small>Incluye GPS y hora</small></div><span id="thumb"></span>
       <button type="button" id="pick">${d.photo ? 'Repetir<br>foto' : '+<br>Foto'}</button></div>
     <button class="send" id="send">Enviar reporte ahora</button>`;
   main.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => { cat = t.dataset.cat; renderReportar(main); }));
+  main.querySelectorAll('[data-nfpa]').forEach((b) => b.addEventListener('click', () => {
+    d.fireClass = d.fireClass === b.dataset.nfpa ? '' : b.dataset.nfpa;
+    main.querySelectorAll('[data-nfpa]').forEach((x) => x.classList.toggle('on', x.dataset.nfpa === d.fireClass));
+  }));
   if (d.photo) $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
   $('#desc').addEventListener('input', (e) => { d.description = e.target.value; });
   $('#pick').addEventListener('click', openCamera);
@@ -406,6 +417,7 @@ async function send(key) {
       latitude: lat,
       longitude: lng,
       ...(manualDesc ? { description: manualDesc } : {}),
+      ...(key === 'incendio' && d.fireClass ? { fireClass: d.fireClass } : {}),
     };
     try {
       await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify(payload) });
@@ -448,9 +460,13 @@ function mineCard(r) {
   const S = SECTIONS[r.type]; if (!S) return '';
   const when = new Date(r.created_at).toLocaleString('es');
   const badge = S.hasStatus ? `<span class="badge st-${esc(r.status)}">${esc(STATUS_LABEL[r.status] || r.status)}</span>` : '<span class="badge">Enviado</span>';
+  const rawFc = String(r.fireClass || r.fire_class || '').toUpperCase();
+  const fc = r.type === 'incendio' && NFPA_SHORT[rawFc] ? rawFc : '';
+  const fcName = fc ? (r.fireClassMeta?.shortName || NFPA_SHORT[fc] || '') : '';
+  const nfpa = fc ? `<div style="margin:4px 0 2px"><span class="nfpa-badge nfpa-${esc(fc)}">NFPA Clase ${esc(fc)}${fcName ? ' · ' + esc(fcName) : ''}</span></div>` : '';
   return `<div class="card" style="border-left:5px solid ${S.color}">
     <img src="${safeUrl(r.imageUrl)}" alt="">
-    <div class="info"><b>${S.icon} ${esc(S.label)}${r.description ? ' · ' + esc(r.description) : ''}</b><div>${esc(when)}</div>
+    <div class="info"><b>${S.icon} ${esc(S.label)}${r.description ? ' · ' + esc(r.description) : ''}</b>${nfpa}<div>${esc(when)}</div>
       <div>Enviado a ${esc(S.dest)}</div></div>${badge}</div>`;
 }
 

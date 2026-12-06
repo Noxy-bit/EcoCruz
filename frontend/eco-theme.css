@@ -80,6 +80,15 @@ tbody tr:hover td { background:var(--surface) !important; }
 .exp b { display:inline-flex; align-items:center; gap:6px; font-weight:500; margin-right:auto; }
 .exp select { border-radius:10px; border:1px solid var(--line); padding:8px 10px; background:var(--card); color:var(--ink); }
 .empty { padding:34px 18px !important; text-align:center; font-size:13px; color:var(--muted); opacity:1 !important; border:1.5px dashed var(--line); border-radius:var(--r-md); margin:6px; background:var(--surface); }
+.nfpa-bar { display:flex; align-items:center; gap:6px; padding:7px 14px; border-bottom:1px solid var(--line); flex-wrap:wrap; background:var(--surface); }
+.nfpa-bar .nfpa-note { margin-left:auto; }
+.nfpa-bar .nfpa-fbtn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; cursor:pointer; }
+.nfpa-bar .nfpa-fbtn.nfpa-A { background:#DCFCE7; color:#15803D; border-color:#BBF7D0; }
+.nfpa-bar .nfpa-fbtn.nfpa-B { background:#FEE2E2; color:#B91C1C; border-color:#FECACA; }
+.nfpa-bar .nfpa-fbtn.nfpa-C { background:#DBEAFE; color:#1D4ED8; border-color:#BFDBFE; }
+.nfpa-bar .nfpa-fbtn.nfpa-D { background:#FEF3C7; color:#B45309; border-color:#FDE68A; }
+.nfpa-bar .nfpa-fbtn.nfpa-K { background:#E5E7EB; color:#1F2937; border-color:#D1D5DB; }
+.nfpa-bar .nfpa-fbtn.pri { box-shadow:inset 0 0 0 1.5px currentColor, 0 1px 3px rgba(18,59,36,.12); }
 #hydInfo { background:var(--surface) !important; color:var(--ink) !important; border-color:var(--line) !important; }
 #hydInfo.warn { background:#fdf0d5 !important; color:#8a4f0a !important; }
 .leaflet-container { font-family:inherit; }

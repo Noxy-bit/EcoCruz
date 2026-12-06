@@ -95,9 +95,90 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
       id: 'inc-1',
       type: 'incendio',
       status: 'PENDING',
+      fireClass: 'A',
+      fireClassMeta: expect.objectContaining({
+        code: 'A',
+        normRef: 'NFPA 10 · SIPPCI',
+      }),
       reporterId: 'user-citizen-1',
       reportedBy: 'maria@gmail.com',
     });
+  });
+
+  it('forwards explicit fireClass on POST /reports/incendio and returns null fireClass for basura/desague', async () => {
+    const prisma = makePrismaMock();
+    const visionService = {
+      analyzeAndPersist: jest.fn().mockResolvedValue({
+        incident: {
+          id: 'inc-c',
+          module: EcoCruzModule.eco_incendios,
+          title: 'Fuego eléctrico',
+          description: 'Chispas en medidor',
+          evidenceUrl: 'https://cdn.local/c.jpg',
+          latitude: -17.78,
+          longitude: -63.18,
+          status: IncidentStatus.detected,
+          detectedAt: new Date('2026-12-06T03:00:00Z'),
+          severity: 'high',
+          reporterId: citizenUser.userId,
+          reportedByLabel: citizenUser.email,
+        },
+        ai_analysis: {
+          fire_class: 'C',
+          recommended_action: 'Desenergizar tablero y usar CO2',
+          detected_items: ['tablero'],
+        },
+      }),
+    };
+
+    const controller = new ReportsCompatController(
+      prisma as any,
+      visionService as any,
+      { updateStatus: jest.fn() } as any,
+      { generate: jest.fn() } as any,
+    );
+
+    const createdFire = await controller.create(
+      'incendio',
+      {
+        image: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+        latitude: -17.78,
+        longitude: -63.18,
+        description: 'Chispas en medidor',
+        fireClass: 'C',
+      },
+      citizenUser,
+    );
+
+    expect(visionService.analyzeAndPersist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fireClass: 'C',
+      }),
+      undefined,
+      citizenUser,
+    );
+    expect(createdFire.fireClass).toBe('C');
+    expect(createdFire.fireClassMeta?.extinguisher).toContain('NO usar agua');
+
+    prisma.incident.findMany.mockResolvedValueOnce([
+      {
+        id: 'inc-basura',
+        module: EcoCruzModule.eco_basura,
+        title: 'Basural',
+        description: 'Residuos',
+        evidenceUrl: 'https://cdn.local/b.jpg',
+        latitude: -17.78,
+        longitude: -63.18,
+        status: IncidentStatus.detected,
+        detectedAt: new Date('2026-12-06T03:00:00Z'),
+        severity: 'medium',
+        aiAnalyses: [],
+        fireAssessment: null,
+      },
+    ]);
+    const listBasura = await controller.list('basura');
+    expect(listBasura[0].fireClass).toBeNull();
+    expect(listBasura[0].fireClassMeta).toBeNull();
   });
 
   it('filters GET /reports/mine strictly to authenticated user and orders newest first', async () => {
