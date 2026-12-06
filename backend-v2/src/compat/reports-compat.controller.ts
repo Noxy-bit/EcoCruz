@@ -1,15 +1,35 @@
-import { Body, Controller, Get, NotFoundException, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
-import { AuthUserContext, CurrentUser, Public } from '../auth/auth.decorators';
+import type { Response } from 'express';
+import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
 import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VisionService } from '../vision/vision.service';
+import { ExportFormat, ExportPeriod, LegacySection, ReportsExportService } from './reports-export.service';
 
-type LegacySection = 'basura' | 'incendio' | 'desague';
 type LegacyStatus = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
+
+const INSTITUTION_ROLES: UserRole[] = [
+  UserRole.super_admin,
+  UserRole.org_admin,
+  UserRole.hse_supervisor,
+  UserRole.operator,
+];
 
 const SECTION_TO_MODULE: Record<LegacySection, EcoCruzModule> = {
   basura: EcoCruzModule.eco_basura,
@@ -51,6 +71,14 @@ class LegacyCreateReportDto {
   @Type(() => Number)
   @IsNumber()
   longitude: number;
+
+  @IsOptional()
+  @IsString()
+  reported_by_label?: string;
+
+  @IsOptional()
+  @IsString()
+  reportedBy?: string;
 }
 
 class LegacyUpdateStatusDto {
@@ -65,12 +93,18 @@ export class ReportsCompatController {
     private readonly prisma: PrismaService,
     private readonly visionService: VisionService,
     private readonly incidentsService: IncidentsService,
+    private readonly exportService: ReportsExportService,
   ) {}
 
   @Public()
   @Post(':section')
   @ApiOperation({ summary: 'Compatibility endpoint for volumedweb/EcoCruz frontend (basura | incendio | desague)' })
-  async create(@Param('section') section: string, @Body() dto: LegacyCreateReportDto) {
+  async create(
+    @Param('section') section: string,
+    @Body() dto: LegacyCreateReportDto,
+    @CurrentUser() user?: AuthUserContext,
+    @Headers('x-reporter-email') reporterHeader?: string,
+  ) {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
 
@@ -83,18 +117,57 @@ export class ReportsCompatController {
       throw new NotFoundException('No default organization/zone seeded yet');
     }
 
-    const result = await this.visionService.analyzeAndPersist({
-      organization_id: defaultOrg.id,
-      zone_id: defaultOrg.zones[0].id,
-      module: mod,
-      description: dto.description,
-      image_base64: dto.image,
-      latitude: dto.latitude,
-      longitude: dto.longitude,
-      source: 'volumedweb_frontend',
-    });
+    const reportedByLabel =
+      dto.reported_by_label || dto.reportedBy || reporterHeader?.trim() || user?.email;
+
+    const result = await this.visionService.analyzeAndPersist(
+      {
+        organization_id: defaultOrg.id,
+        zone_id: defaultOrg.zones[0].id,
+        module: mod,
+        description: dto.description,
+        image_base64: dto.image,
+        latitude: dto.latitude,
+        longitude: dto.longitude,
+        source: 'volumedweb_frontend',
+        reported_by_label: reportedByLabel,
+      },
+      undefined,
+      user,
+    );
 
     return this.toLegacyReport(result.incident, result.ai_analysis);
+  }
+
+  @ApiBearerAuth()
+  @Get('mine')
+  @ApiOperation({ summary: 'Return authenticated user reports ordered newest first (volumedweb/EcoCruz Mis reportes)' })
+  async mine(
+    @CurrentUser() user?: AuthUserContext,
+    @Headers('x-reporter-email') reporterHeader?: string,
+  ) {
+    if (!user) {
+      throw new UnauthorizedException('Debes iniciar sesión para ver tus reportes');
+    }
+
+    const demoEmail = reporterHeader?.trim() || user.email;
+    const where = user.userId
+      ? {
+          OR: [
+            { reporterId: user.userId },
+            ...(user.email ? [{ reportedByLabel: user.email }] : []),
+          ],
+        }
+      : { reportedByLabel: demoEmail };
+
+    const incidents = await this.prisma.incident.findMany({
+      where,
+      include: { aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      orderBy: { detectedAt: 'desc' },
+      take: 100,
+    });
+
+    return incidents.map((inc) => this.toLegacyReport(inc, inc.aiAnalyses[0]));
   }
 
   @Public()
@@ -114,28 +187,11 @@ export class ReportsCompatController {
   }
 
   @ApiBearerAuth()
+  @Roles(...INSTITUTION_ROLES)
   @Get('me')
   @ApiOperation({ summary: 'Compatibility institutional profile endpoint for volumedweb/EcoCruz' })
   me(@CurrentUser() user?: AuthUserContext) {
-    const profile = (user?.institutionProfile ?? '').toUpperCase();
-    const roleMap: Record<UserRole, string> = {
-      super_admin: 'ADMIN',
-      org_admin: 'ADMIN',
-      hse_supervisor: profile === 'BOMBEROS' ? 'BOMBEROS' : profile === 'SAGUAPAC' ? 'COOPERATIVA_AGUA' : profile === 'EMACRUZ' ? 'COOPERATIVA_RESIDUOS' : 'ADMIN',
-      operator: 'OPERADOR',
-      reporter: 'USER',
-    };
-    const legacyRole = user ? roleMap[user.role] ?? 'ADMIN' : 'ADMIN';
-    const sections: LegacySection[] =
-      legacyRole === 'BOMBEROS'
-        ? ['incendio']
-        : legacyRole === 'COOPERATIVA_AGUA'
-          ? ['desague']
-          : legacyRole === 'COOPERATIVA_RESIDUOS'
-            ? ['basura']
-            : legacyRole === 'USER'
-              ? []
-              : ['basura', 'incendio', 'desague'];
+    const { legacyRole, sections } = this.resolveInstitutionalProfile(user);
 
     return {
       email: user?.email ?? 'demo@ecocruz.bo',
@@ -145,6 +201,30 @@ export class ReportsCompatController {
       institutionProfile: user?.institutionProfile ?? null,
       sections,
     };
+  }
+
+  @ApiBearerAuth()
+  @Roles(...INSTITUTION_ROLES)
+  @Get('export')
+  @ApiOperation({ summary: 'Export environmental reports as XLSX or PDF filtered by institutional permissions' })
+  async exportReports(
+    @Query('period') period: ExportPeriod,
+    @Query('format') format: ExportFormat,
+    @Res() res: Response,
+    @CurrentUser() user?: AuthUserContext,
+  ) {
+    const { sections } = this.resolveInstitutionalProfile(user);
+    const buffer = await this.exportService.generate(period, format, sections);
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    res.set({
+      'Content-Type':
+        format === 'xlsx'
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'application/pdf',
+      'Content-Disposition': `attachment; filename="reporte-${period}-${stamp}.${format}"`,
+    });
+    res.send(buffer);
   }
 
   @Public()
@@ -165,6 +245,7 @@ export class ReportsCompatController {
   }
 
   @ApiBearerAuth()
+  @Roles(...INSTITUTION_ROLES)
   @Patch(':section/:id/status')
   @ApiOperation({ summary: 'Compatibility status update endpoint for volumedweb/EcoCruz' })
   async updateStatus(
@@ -181,13 +262,50 @@ export class ReportsCompatController {
     return this.toLegacyReport(updated, updated.aiAnalyses?.[0]);
   }
 
+  private resolveInstitutionalProfile(user?: AuthUserContext): {
+    legacyRole: string;
+    sections: LegacySection[];
+  } {
+    const profile = (user?.institutionProfile ?? '').toUpperCase();
+    const roleMap: Record<UserRole, string> = {
+      super_admin: 'ADMIN',
+      org_admin: 'ADMIN',
+      hse_supervisor:
+        profile === 'BOMBEROS'
+          ? 'BOMBEROS'
+          : profile === 'SAGUAPAC' || profile === 'COOPERATIVA_AGUA'
+            ? 'COOPERATIVA_AGUA'
+            : profile === 'EMACRUZ' || profile === 'COOPERATIVA_RESIDUOS'
+              ? 'COOPERATIVA_RESIDUOS'
+              : 'ADMIN',
+      operator: 'OPERADOR',
+      reporter: 'USER',
+    };
+
+    const legacyRole = user ? roleMap[user.role] ?? 'ADMIN' : 'ADMIN';
+    const sections: LegacySection[] =
+      legacyRole === 'BOMBEROS'
+        ? ['incendio']
+        : legacyRole === 'COOPERATIVA_AGUA'
+          ? ['desague']
+          : legacyRole === 'COOPERATIVA_RESIDUOS'
+            ? ['basura']
+            : legacyRole === 'USER'
+              ? []
+              : ['basura', 'incendio', 'desague'];
+
+    return { legacyRole, sections };
+  }
+
   private toLegacyReport(inc: any, ai?: any) {
     const detectedItems = Array.isArray(ai?.detectedItems ?? ai?.detected_items)
       ? (ai?.detectedItems ?? ai?.detected_items)
       : [];
+    const mapping = MODULE_TO_COLOR[inc.module as EcoCruzModule];
 
     return {
       id: inc.id,
+      type: mapping?.type ?? 'basura',
       description: inc.description ?? inc.title,
       imageUrl: inc.evidenceUrl,
       latitude: inc.latitude,
@@ -202,6 +320,8 @@ export class ReportsCompatController {
       recyclableCount: inc.module === EcoCruzModule.eco_basura ? detectedItems.length : 0,
       nonRecyclableCount: 0,
       level: inc.severity === 'critical' || inc.severity === 'high' ? 'HIGH' : 'MEDIUM',
+      reporterId: inc.reporterId ?? null,
+      reportedBy: inc.reportedByLabel ?? null,
     };
   }
 }

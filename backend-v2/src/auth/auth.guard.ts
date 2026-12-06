@@ -29,10 +29,20 @@ export class AuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-
     const request = context.switchToHttp().getRequest();
     const token = this.extractBearerToken(request.headers['authorization']);
+
+    if (isPublic) {
+      if (token) {
+        try {
+          request.user = await this.authenticateToken(token);
+        } catch {
+          // Public routes allow anonymous fallback even if a stale client token fails verification
+        }
+      }
+      return true;
+    }
+
     const demoBypass = this.configService.get<string>('DEMO_BYPASS_AUTH') === 'true';
 
     let authContext: AuthUserContext;
@@ -88,11 +98,14 @@ export class AuthGuard implements CanActivate {
       dbUser = await this.prisma.user.findUnique({ where: { email: supabaseUser.email.toLowerCase() } });
     }
     if (!dbUser) {
-      // Auto-provision citizen reporter from Supabase OAuth
-      dbUser = await this.prisma.user.create({
-        data: {
+      // Auto-provision citizen reporter from Supabase OAuth using upsert for concurrency safety
+      const email = (supabaseUser.email ?? `${supabaseUser.id}@supabase.local`).toLowerCase();
+      dbUser = await this.prisma.user.upsert({
+        where: { email },
+        update: {},
+        create: {
           id: supabaseUser.id,
-          email: (supabaseUser.email ?? `${supabaseUser.id}@supabase.local`).toLowerCase(),
+          email,
           fullName: supabaseUser.user_metadata?.full_name ?? supabaseUser.email ?? 'Ciudadano',
           role: UserRole.reporter,
           institutionProfile: 'CIUDADANO',
