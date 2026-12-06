@@ -7,18 +7,18 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500&display=swap">
 <style>
-  :root { --marfil:#F4F1EA; --marfil2:#EAE5D9; --verde-osc:#102A1E; --verde:#34D399; --rojo:#dc2626; --celeste:#0ea5e9; --basura:#16a34a; }
+  :root { --marfil:#F4F1EA; --marfil2:#EAE5D9; --verde-osc:#1F4F30; --verde:#5ACD5A; --rojo:#dc2626; --celeste:#0ea5e9; --basura:#16a34a; }
   * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,Arial,sans-serif; }
   html, body { min-height:100%; background:var(--marfil); color:var(--verde-osc); }
   header { background:var(--verde-osc); color:#fff; padding:10px 24px; display:flex; align-items:center; gap:16px; }
   header .logo { background:var(--marfil); border-radius:8px; padding:5px 10px; display:flex; }
   header .logo img { height:28px; display:block; }
   header h1 { font-size:16px; font-weight:600; }
-  header .tag { font-size:11px; background:#1b3d2d; border-radius:20px; padding:3px 10px; color:var(--verde); }
+  header .tag { font-size:11px; background:#2A6340; border-radius:20px; padding:3px 10px; color:var(--verde); }
   header .sp { flex:1; } header .who { font-size:12px; opacity:.85; }
   .btn { border:0; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; background:var(--marfil2); color:var(--verde-osc); }
-  .btn.pri { background:var(--verde); } .btn.dark { background:#1b3d2d; color:#fff; }
-  .btn.baja { background:#fee2e2; color:#991b1b; } .btn.alta { background:#d1fae5; color:#065f46; }
+  .btn.pri { background:var(--verde); } .btn.dark { background:#2A6340; color:#fff; }
+  .btn.baja { background:#fee2e2; color:#991b1b; } .btn.alta { background:#dcf5da; color:#1d5a26; }
   .btn:disabled { opacity:.6; cursor:wait; }
   .wrap { display:grid; grid-template-columns:380px minmax(0,1fr); gap:16px; padding:18px 24px; align-items:start; }
   .col { background:#fff; border:1px solid var(--marfil2); border-radius:14px; overflow:hidden; }
@@ -31,8 +31,8 @@
   .cat span { display:block; font-size:22px; margin-bottom:4px; }
   .cat.on { border-color:var(--c); background:color-mix(in srgb, var(--c) 10%, #fff); }
   .hint { font-size:11px; opacity:.65; line-height:1.4; }
-  .cred { background:#ecfdf5; border:1px solid #6ee7b7; border-radius:12px; padding:12px; font-size:13px; display:flex; flex-direction:column; gap:6px; }
-  .cred code { background:#fff; border:1px solid #a7f3d0; border-radius:8px; padding:7px 9px; font-size:14px; user-select:all; }
+  .cred { background:#effaed; border:1px solid #8fdc8d; border-radius:12px; padding:12px; font-size:13px; display:flex; flex-direction:column; gap:6px; }
+  .cred code { background:#fff; border:1px solid #b4e8b1; border-radius:8px; padding:7px 9px; font-size:14px; user-select:all; }
   .filters { display:flex; gap:6px; padding:10px 16px; border-bottom:1px solid var(--marfil2); flex-wrap:wrap; }
   .filters .btn { padding:5px 10px; font-size:12px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -41,11 +41,11 @@
   tr.off td { opacity:.55; }
   .kind { display:inline-block; font-size:10px; font-weight:700; color:#fff; background:var(--c); padding:3px 8px; border-radius:6px; text-transform:uppercase; }
   .state { font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; }
-  .state.ok { background:#d1fae5; color:#065f46; } .state.no { background:#fee2e2; color:#991b1b; }
+  .state.ok { background:#dcf5da; color:#1d5a26; } .state.no { background:#fee2e2; color:#991b1b; }
   .empty { padding:30px; text-align:center; font-size:13px; opacity:.7; }
   .login { margin:80px auto; background:#fff; border:1px solid var(--marfil2); border-radius:14px; padding:24px; width:360px; display:flex; flex-direction:column; gap:10px; }
   .hidden { display:none !important; }
-  .modal { position:fixed; inset:0; background:rgba(16,42,30,.55); display:flex; align-items:center; justify-content:center; z-index:9000; }
+  .modal { position:fixed; inset:0; background:rgba(31,79,48,.55); display:flex; align-items:center; justify-content:center; z-index:9000; }
   .dlg { background:#fff; border-radius:16px; padding:22px; width:380px; display:flex; flex-direction:column; gap:12px; }
   .dlg h3 { font-size:16px; } .dlg p { font-size:13px; line-height:1.5; }
   .dlg .row { display:flex; gap:8px; justify-content:flex-end; }
@@ -87,12 +87,16 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove
 const tempPass = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 
 /* ---------- Datos (API real o demo) ---------- */
-const DB = DEMO ? [
+const KEY = 'ecocruz_demo_instituciones';
+const SEED = [
   { id: 'u1', name: 'Bomberos Voluntarios Central', email: 'bomberos.central@demo.bo', role: 'BOMBEROS', active: true },
   { id: 'u2', name: 'Saguapac', email: 'reclamos@saguapac.demo.bo', role: 'COOPERATIVA_AGUA', active: true },
   { id: 'u3', name: 'Cooplan LTDA', email: 'operaciones@cooplan.demo.bo', role: 'COOPERATIVA_AGUA', active: false },
   { id: 'u4', name: 'EMACRUZ', email: 'aseo@emacruz.demo.bo', role: 'COOPERATIVA_RESIDUOS', active: true },
-] : [];
+];
+/* Modo demo: las cuentas creadas o dadas de baja se guardan en este navegador (localStorage) para que no se pierdan al recargar o redirigir. */
+const DB = DEMO ? (() => { try { return JSON.parse(localStorage.getItem(KEY)) || SEED.map((x) => ({ ...x })); } catch { return SEED.map((x) => ({ ...x })); } })() : [];
+const saveDemo = () => { if (DEMO) localStorage.setItem(KEY, JSON.stringify(DB)); };
 async function api(path, opts = {}) {
   if (DEMO) {
     const m = opts.method || 'GET', id = path.split('/')[2];
@@ -101,10 +105,10 @@ async function api(path, opts = {}) {
     if (m === 'POST') {
       const b = JSON.parse(opts.body);
       if (DB.some((x) => x.email === b.email.toLowerCase())) throw new Error('Ya existe una cuenta con ese correo');
-      const u = { id: 'u' + (DB.length + 1), name: b.name, email: b.email.toLowerCase(), role: b.role, active: true }; DB.push(u);
+      const u = { id: 'u' + (DB.length + 1), name: b.name, email: b.email.toLowerCase(), role: b.role, active: true }; DB.push(u); saveDemo();
       return { json: async () => ({ ...u, temporaryPassword: b.password || tempPass() }) };
     }
-    DB.find((x) => x.id === id).active = path.endsWith('/activate'); return { json: async () => ({}) };
+    DB.find((x) => x.id === id).active = path.endsWith('/activate'); saveDemo(); return { json: async () => ({}) };
   }
   const headers = { 'Content-Type': 'application/json' };
   if (session) headers.Authorization = `Bearer ${session.access_token}`;
@@ -206,7 +210,7 @@ function showLogin() {
     showPanel();
   };
 }
-$('#btnOut').onclick = async () => { await sb?.auth.signOut(); session = null; me = null; DEMO ? location.reload() : showLogin(); };
+$('#btnOut').onclick = async () => { await sb?.auth.signOut(); session = null; me = null; showLogin(); };
 $('#dlgBox').addEventListener('click', (e) => { if (e.target.id === 'dlgBox') closeDialog(); });
 
 (async () => {

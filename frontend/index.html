@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root { --bg:#F4F1EA; --ink:#102A1E; --mint:#33D49A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF; }
+  :root { --bg:#F4F1EA; --ink:#1F4F30; --mint:#5ACD5A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF; }
   * { box-sizing:border-box; margin:0; padding:0; font-family:'Ubuntu','Segoe UI',system-ui,Arial,sans-serif; }
   body { background:#1b1b1b; min-height:100vh; display:flex; justify-content:center; padding:16px; color:var(--ink); }
   .app { background:var(--bg); width:100%; max-width:440px; height:calc(100vh - 32px); max-height:900px; border-radius:28px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 15px 45px rgba(0,0,0,.5); }
@@ -21,16 +21,16 @@
   .lbl { font-size:13px; color:var(--muted); letter-spacing:.4px; margin-top:6px; }
   .box { background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .box .t { font-size:16px; }
-  .chip { border:1px solid var(--mint); background:#D6F5E8; color:#0d6b4a; border-radius:10px; padding:5px 9px; font-size:12px; text-align:center; line-height:1.15; flex-shrink:0; }
+  .chip { border:1px solid var(--mint); background:#DDF5DB; color:#1f6b2a; border-radius:10px; padding:5px 9px; font-size:12px; text-align:center; line-height:1.15; flex-shrink:0; }
   .chip.off { border-color:#e0b4a8; background:#f8e3dc; color:#8a3b25; }
   .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .tile { background:var(--sand); border:1.5px solid transparent; border-radius:18px; padding:18px 4px 14px; font-size:15px; color:var(--ink); cursor:pointer; text-align:center; }
   .bi { font-size:26px; color:var(--ink); display:flex; flex-shrink:0; }
   .tile .ic { display:block; font-size:30px; line-height:1; margin-bottom:8px; }
-  .tile.on .ic { color:#0f9d6c; }
+  .tile.on .ic { color:#2e9e3a; }
   .tile.on { background:#fff; border-color:var(--mint); }
   .dest { background:var(--ink); color:#fff; border-radius:18px; padding:14px 16px; display:flex; flex-direction:column; gap:3px; }
-  .dest small { font-size:12px; color:#a9b8af; letter-spacing:.6px; text-transform:uppercase; }
+  .dest small { font-size:12px; color:#b3c4b3; letter-spacing:.6px; text-transform:uppercase; }
   .dest b { color:var(--mint); font-size:20px; font-weight:500; }
   .dest span { font-size:14px; }
   .evid { border:1.5px dashed #c9c3b2; border-radius:18px; padding:12px 14px; display:flex; align-items:center; gap:12px; }
@@ -57,7 +57,7 @@
   .maphead { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:15px; margin-top:4px; }
   .maphead button { border:1px solid var(--line); background:#fff; border-radius:12px; padding:7px 12px; font-size:13px; cursor:pointer; color:var(--ink); }
   .dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; }
-  .modal { position:fixed; inset:0; background:rgba(16,42,30,.55); display:flex; align-items:flex-end; justify-content:center; z-index:9000; }
+  .modal { position:fixed; inset:0; background:rgba(31,79,48,.55); display:flex; align-items:flex-end; justify-content:center; z-index:9000; }
   .sheet { background:var(--bg); width:100%; max-width:440px; border-radius:28px 28px 0 0; padding:20px 18px 22px; display:flex; flex-direction:column; gap:10px; }
   .sheet h3 { font-size:18px; font-weight:500; } .sheet p { font-size:13px; color:var(--muted); margin-top:-4px; }
   .opt { display:flex; align-items:center; gap:12px; padding:14px; border:1.5px solid var(--line); border-radius:16px; background:#fff; font-size:16px; cursor:pointer; text-align:left; color:var(--ink); }
@@ -80,7 +80,7 @@
   <nav>
     <button data-tab="reportar" class="on">Reportar</button>
     <button data-tab="mapa">Mapa</button>
-    <button data-tab="reportes">Reportes</button>
+    <button data-tab="reportes">Mis reportes</button>
   </nav>
 </div>
 <div class="modal hidden" id="mapModal"><div class="sheet">
@@ -88,13 +88,13 @@
   <button class="opt" data-sec="basura"><i style="background:#16a34a"></i><span>Basura<small>Residuos acumulados</small></span></button>
   <button class="opt" data-sec="incendio"><i style="background:#dc2626"></i><span>Incendio<small>Quemas y fuego</small></span></button>
   <button class="opt" data-sec="desague"><i style="background:#0ea5e9"></i><span>Desagüe<small>Alcantarillado y aguas servidas</small></span></button>
-  <button class="opt" data-sec="todas"><i style="background:#102A1E"></i><span>Todas<small>Las tres secciones juntas</small></span></button>
+  <button class="opt" data-sec="todas"><i style="background:#1F4F30"></i><span>Todas<small>Las tres secciones juntas</small></span></button>
   <button class="cancel" id="mapCancel">Cancelar</button>
 </div></div>
 <div class="modal hidden" id="camModal" style="align-items:center;background:#000">
   <div style="width:100%;max-width:440px;height:100%;max-height:900px;display:flex;flex-direction:column;background:#000">
     <video id="camVideo" autoplay playsinline muted style="flex:1;min-height:0;width:100%;object-fit:cover"></video>
-    <div style="display:flex;align-items:center;justify-content:space-around;padding:18px;background:#102A1E">
+    <div style="display:flex;align-items:center;justify-content:space-around;padding:18px;background:#1F4F30">
       <button class="cancel" id="camCancel" style="color:#fff;font-size:15px">Cancelar</button>
       <button id="camShot" aria-label="Tomar foto" style="width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:var(--mint);cursor:pointer"></button>
       <span style="width:64px"></span>
@@ -132,7 +132,7 @@ sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { se
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const safeUrl = (u) => (/^(https?:\/\/|data:image\/svg\+xml)/.test(u || '') ? esc(u) : '');
+const safeUrl = (u) => (/^(https?:\/\/|data:image\/(svg\+xml|jpeg|png|webp))/.test(u || '') ? esc(u) : '');
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3500); }
 const isInstitution = () => !!me;
 const canManage = (key) => !!me && me.sections.includes(key);   // cambiar estado / ver controles
@@ -183,6 +183,15 @@ if (DEMO) {
     if (seg === 'map') return json([...DB.basura, ...DB.incendio, ...DB.desague]);
     if (seg === 'me') return json({ email: 'demo@institucion.bo', role: DEMO_ROLE, sections: ROLES[DEMO_ROLE].sections });
     if (opts.method === 'PATCH' && sub === 'status') { DB[seg].find((r) => r.id === id).status = JSON.parse(opts.body).status; return json({}); }
+    const mineKey = () => 'ecocruz_demo_mis_reportes_' + (citizen?.email || '');
+    if (seg === 'mine') { if (!citizen) throw new Error('Inicia sesión para ver tu historial'); return json(JSON.parse(localStorage.getItem(mineKey()) || '[]')); }
+    if (opts.method === 'POST' && DB[seg]) {
+      const b = JSON.parse(opts.body), n = DB[seg].length + 1;
+      const rec = { id: `${seg}-${Date.now()}`, type: seg, color: { basura: 'verde', incendio: 'rojo', desague: 'celeste' }[seg], description: b.description || '', imageUrl: b.image, latitude: b.latitude, longitude: b.longitude, created_at: new Date().toISOString(), ...(seg === 'basura' ? { recyclableCount: 0, nonRecyclableCount: 0, level: 'NONE' } : { status: 'PENDING' }) };
+      DB[seg].unshift(rec);
+      if (citizen) { const k = mineKey(), l = JSON.parse(localStorage.getItem(k) || '[]'); l.unshift(rec); try { localStorage.setItem(k, JSON.stringify(l.slice(0, 50))); } catch {} }
+      return json(rec);
+    }
     if (!opts.method && DB[seg]) return json(DB[seg]);
     throw new Error('Modo demo: envío desactivado');
   };
@@ -208,7 +217,7 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
   stopCamera(); tab = b.dataset.tab; syncNav(); render();
 }));
 $('#btnLogin').addEventListener('click', async () => {
-  if (me || citizen) { await sb?.auth.signOut(); session = null; me = null; citizen = null; refreshProfile(); tab = 'reportar'; syncNav(); return render(); }
+  if (me || citizen) { await sb?.auth.signOut(); session = null; me = null; citizen = null; refreshProfile(); tab = 'login'; syncNav(); return render(); }
   tab = 'login'; render();
 });
 function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
@@ -279,25 +288,42 @@ async function send(key) {
   btn.disabled = true; const label = btn.textContent;
   try {
     btn.textContent = 'Obteniendo ubicación…';
-    const pos = await getPosition(); gps = { latitude: pos.latitude, longitude: pos.longitude }; gpsChip();
+    const pos = await getPosition().catch((e) => { if (!DEMO) throw e; const [la, ln] = CFG.MAP_CENTER; return { latitude: la + (Math.random() - .5) * .04, longitude: ln + (Math.random() - .5) * .04 }; }); gps = { latitude: pos.latitude, longitude: pos.longitude }; gpsChip();
     btn.textContent = 'Enviando…';
     await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify({
       image: d.photo, description: $('#desc').value || undefined, latitude: pos.latitude, longitude: pos.longitude }) });
     draft[key] = {};
-    toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}`);
+    toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : '. Inicia sesión para guardarlo en tu historial'));
     renderReportar($('#main'));
   } catch (e) {
     toast(e.message || 'No se pudo enviar'); btn.disabled = false; btn.textContent = label;
   }
 }
 
-/* ---------- Reportes (lista por categoría) ---------- */
-function renderReportes(main) {
-  main.innerHTML = `<div class="lbl">Categoría</div>
-    <div class="tiles" style="margin-bottom:4px">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}" style="padding:14px 4px"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
-    <div id="list"></div>`;
-  main.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => { cat = t.dataset.cat; renderReportes(main); }));
-  loadList(cat);
+/* ---------- Mis reportes: historial del ciudadano, ligado a su cuenta de Google ---------- */
+async function renderReportes(main) {
+  if (!citizen && !me) {
+    main.innerHTML = `<div class="lbl" style="margin-top:14px">Mis reportes</div>
+      <div class="box" style="flex-direction:column;align-items:stretch;gap:12px">
+        <span class="gps" style="text-align:left">Inicia sesión con Google para guardar el historial de los reportes que hagas y consultarlo cuando quieras.</span>
+        <button class="send" id="goLogin">Iniciar sesión</button></div>`;
+    return $('#goLogin').addEventListener('click', () => { tab = 'login'; syncNav(); render(); });
+  }
+  main.innerHTML = `<div class="lbl">Historial de ${esc(citizen?.name || 'tu cuenta')}</div><div id="list"><p class="gps">Cargando…</p></div>`;
+  try {
+    const rows = await (await api('/reports/mine')).json();
+    if (tab !== 'reportes') return;
+    $('#list').innerHTML = rows.length ? rows.map(mineCard).join('') : '<p class="gps" style="margin-top:12px">Aún no has hecho reportes. Los que envíes con tu sesión iniciada aparecerán aquí.</p>';
+  } catch (e) { $('#list').innerHTML = `<p class="gps">${esc(e.message || 'No se pudo cargar tu historial')}</p>`; }
+}
+function mineCard(r) {
+  const S = SECTIONS[r.type]; if (!S) return '';
+  const when = new Date(r.created_at).toLocaleString('es');
+  const badge = S.hasStatus ? `<span class="badge st-${esc(r.status)}">${esc(STATUS_LABEL[r.status] || r.status)}</span>` : '<span class="badge">Enviado</span>';
+  return `<div class="card" style="border-left:5px solid ${S.color}">
+    <img src="${safeUrl(r.imageUrl)}" alt="">
+    <div class="info"><b>${S.icon} ${esc(S.label)}${r.description ? ' · ' + esc(r.description) : ''}</b><div>${esc(when)}</div>
+      <div>Enviado a ${esc(S.dest)}</div></div>${badge}</div>`;
 }
 
 /* ---------- Lista ---------- */
@@ -338,7 +364,7 @@ async function renderMap(main) {
       <select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
       <div style="display:flex;gap:8px"><button class="send" data-fmt="xlsx" style="flex:1;background:#15803d;padding:10px;font-size:13px">Excel</button><button class="send" data-fmt="pdf" style="flex:1;background:#b91c1c;padding:10px;font-size:13px">PDF</button></div>
     </div>`;
-  const NAMES = { basura: ['#16a34a', 'Mapa de basura'], incendio: ['#dc2626', 'Mapa de incendios'], desague: ['#0ea5e9', 'Mapa de desagües'], todas: ['#102A1E', 'Todas las secciones'] };
+  const NAMES = { basura: ['#16a34a', 'Mapa de basura'], incendio: ['#dc2626', 'Mapa de incendios'], desague: ['#0ea5e9', 'Mapa de desagües'], todas: ['#1F4F30', 'Todas las secciones'] };
   $('#mapTitle').innerHTML = `<i class="dot" style="background:${NAMES[mapSection][0]}"></i>${NAMES[mapSection][1]}`;
   $('#mapChange').addEventListener('click', openMapModal);
   map = L.map('map').setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
@@ -366,32 +392,18 @@ async function exportDoc(fmt) {
   } catch (e) { toast(e.message); }
 }
 
-/* ---------- Inicio de sesión: ciudadanos con Google; instituciones con correo ---------- */
+/* ---------- Inicio de sesión del ciudadano (Google). Las instituciones entran por sus paneles de PC ---------- */
 function renderLogin(main) {
   main.innerHTML = `<div class="lbl" style="margin-top:14px">Crea tu perfil o inicia sesión</div>
     <div class="box" style="flex-direction:column;align-items:stretch;gap:12px">
       <span class="gps" style="text-align:left">Con tu cuenta de Google puedes crear tu perfil y llevar el seguimiento de tus reportes.</span>
       <button class="send" id="google" style="display:flex;align-items:center;justify-content:center;gap:10px"><b style="background:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:14px">G</b>Continuar con Google</button>
-    </div>
-    <button class="tile" id="showInst" style="padding:12px">Soy una institución</button>
-    <div id="instForm" class="hidden" style="display:none;flex-direction:column;gap:10px">
-      <span class="gps" style="text-align:left">Bomberos · Cooperativas de agua y de residuos · Administración. Te llevaremos a tu panel.</span>
-      <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña">
-      <button class="send" id="go">Entrar</button></div>`;
+    </div>`;
   $('#google').addEventListener('click', async () => {
     if (DEMO) { setCitizen({ email: 'ciudadano@demo.bo', user_metadata: { full_name: 'Ciudadano demo' } }); refreshProfile(); tab = 'reportar'; syncNav(); toast('Sesión iniciada (demo)'); return render(); }
     if (!sb) return toast('Falta configurar Supabase en config.js');
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
     if (error) toast(error.message);
-  });
-  $('#showInst').addEventListener('click', () => { const f = $('#instForm'); f.style.display = f.style.display === 'none' ? 'flex' : 'none'; });
-  $('#go').addEventListener('click', async () => {
-    if (!sb) return toast('Falta configurar Supabase en config.js');
-    const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
-    if (error) return toast(error.message);
-    session = data.session; await loadMe();
-    if (!me) { citizen = null; setCitizen(data.session.user); refreshProfile(); tab = 'reportar'; syncNav(); return render(); }
-    location.href = PANEL[me.role] || 'index.html'; // cada institución entra a su panel
   });
 }
 
