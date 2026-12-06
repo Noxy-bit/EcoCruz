@@ -314,7 +314,13 @@ async function renderReportes(main) {
     const rows = await (await api('/reports/mine')).json();
     if (tab !== 'reportes') return;
     $('#list').innerHTML = rows.length ? rows.map(mineCard).join('') : '<p class="gps" style="margin-top:12px">Aún no has hecho reportes. Los que envíes con tu sesión iniciada aparecerán aquí.</p>';
-  } catch (e) { $('#list').innerHTML = `<p class="gps">${esc(e.message || 'No se pudo cargar tu historial')}</p>`; }
+  } catch (e) {
+    if (/token|sesi[oó]n|unauthor|401/i.test(e.message || '')) { // sesión vencida o cuenta dada de baja: volver a pedir login
+      await sb?.auth.signOut().catch(() => {}); session = null; me = null; citizen = null; refreshProfile();
+      toast('Tu sesión expiró. Vuelve a iniciar sesión'); tab = 'login'; syncNav(); return render();
+    }
+    $('#list').innerHTML = `<p class="gps">${esc(e.message || 'No se pudo cargar tu historial')}</p>`;
+  }
 }
 function mineCard(r) {
   const S = SECTIONS[r.type]; if (!S) return '';
@@ -372,7 +378,7 @@ async function renderMap(main) {
   const COLORS = { verde:'#16a34a', rojo:'#dc2626', celeste:'#0ea5e9' };
   try {
     const rows = await (await api('/reports/map')).json();
-    for (const r of rows.filter((x) => mapSection === 'todas' || x.type === mapSection)) {
+    for (const r of rows.filter((x) => (mapSection === 'todas' || x.type === mapSection) && Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude))) {
       const m = L.circleMarker([r.latitude, r.longitude], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[r.color], fillOpacity: 0.95 }).addTo(map);
       const detail = r.type === 'basura' ? '' : (STATUS_LABEL[r.status] || '');
       const pop = document.createElement('div');
