@@ -3,87 +3,115 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EcoCruz v2 – Reporte y Mapa Táctico SCZ</title>
+<title>EcoCruz – Reporte ambiental</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root { --verde:#16a34a; --rojo:#dc2626; --celeste:#0ea5e9; --ink:#0f172a; }
-  * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,Arial,sans-serif; }
-  body { background:linear-gradient(135deg,#1e3a8a,#111827 45%,#065f46); min-height:100vh; display:flex; justify-content:center; padding:16px; }
-  .app { background:#f8fafc; width:100%; max-width:520px; height:calc(100vh - 32px); max-height:920px; border-radius:24px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 15px 45px rgba(0,0,0,.5); }
-  header { background:#F4F1EA; color:#102A1E; padding:10px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid #EAE5D9; }
-  header .brand { flex:1; display:flex; align-items:center; gap:8px; }
+  :root { --bg:#F4F1EA; --ink:#1F4F30; --mint:#5ACD5A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Ubuntu','Segoe UI',system-ui,Arial,sans-serif; }
+  body { background:#1b1b1b; min-height:100vh; display:flex; justify-content:center; padding:16px; color:var(--ink); }
+  .app { background:var(--bg); width:100%; max-width:440px; height:calc(100vh - 32px); max-height:900px; border-radius:28px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 15px 45px rgba(0,0,0,.5); }
+  header { background:var(--bg); padding:12px 18px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); }
+  header .brand { flex:1; display:flex; align-items:center; }
   header .brand img { height:30px; width:auto; display:block; }
-  header a { font-size:11px; color:#102A1E; text-decoration:none; font-weight:700; padding:6px 8px; border-radius:8px; background:#EAE5D9; }
-  header button { background:#102A1E; color:#fff; border:0; border-radius:8px; padding:7px 10px; font-size:11px; cursor:pointer; }
-  nav { display:flex; background:#fff; border-bottom:1px solid #e2e8f0; }
-  nav button { flex:1; border:0; background:none; padding:11px 2px; font-size:12px; font-weight:700; cursor:pointer; color:#64748b; border-bottom:3px solid transparent; }
-  nav button.on { color:var(--ink); }
-  nav button[data-tab=basura].on { border-color:var(--verde); }
-  nav button[data-tab=incendio].on { border-color:var(--rojo); }
-  nav button[data-tab=desague].on { border-color:var(--celeste); }
-  nav button[data-tab=mapa].on { border-color:var(--ink); }
-  nav button[data-tab=reportes].on { border-color:#0f766e; }
-  main { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
-  .visor { background:#e2e8f0; height:210px; flex-shrink:0; border-radius:16px; border:3px dashed #cbd5e1; display:flex; align-items:center; justify-content:center; color:#64748b; font-size:15px; cursor:pointer; overflow:hidden; position:relative; text-align:center; padding:8px; }
-  .visor img, .visor video { width:100%; height:100%; object-fit:cover; }
-  .visor .hint { position:absolute; bottom:8px; background:rgba(0,0,0,.75); color:#fff; padding:6px 14px; border-radius:20px; font-size:12px; }
-  input[type=text], input[type=email], input[type=password] { width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:12px; font-size:14px; }
-  .send { border:0; color:#fff; padding:14px; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; }
+  header button { background:var(--ink); color:#fff; border:0; border-radius:10px; padding:8px 12px; font-size:12px; cursor:pointer; }
+  .profile { text-align:center; padding:6px 18px; font-size:11px; color:var(--muted); letter-spacing:.2px; }
+  .profile.inst { color:var(--ink); background:var(--sand); }
+  main { flex:1; overflow-y:auto; padding:6px 18px 16px; display:flex; flex-direction:column; gap:10px; }
+  .lbl { font-size:13px; color:var(--muted); letter-spacing:.4px; margin-top:6px; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .box .t { font-size:16px; }
+  .chip { border:1px solid var(--mint); background:#DDF5DB; color:#1f6b2a; border-radius:10px; padding:5px 9px; font-size:12px; text-align:center; line-height:1.15; flex-shrink:0; }
+  .chip.off { border-color:#e0b4a8; background:#f8e3dc; color:#8a3b25; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { background:var(--sand); border:1.5px solid transparent; border-radius:18px; padding:18px 4px 14px; font-size:15px; color:var(--ink); cursor:pointer; text-align:center; }
+  .bi { font-size:26px; color:var(--ink); display:flex; flex-shrink:0; }
+  .tile .ic { display:block; font-size:30px; line-height:1; margin-bottom:8px; }
+  .tile.on .ic { color:#2e9e3a; }
+  .tile.on { background:#fff; border-color:var(--mint); }
+  .dest { background:var(--ink); color:#fff; border-radius:18px; padding:14px 16px; display:flex; flex-direction:column; gap:3px; }
+  .dest small { font-size:12px; color:#b3c4b3; letter-spacing:.6px; text-transform:uppercase; }
+  .dest b { color:var(--mint); font-size:20px; font-weight:500; }
+  .dest span { font-size:14px; }
+  .evid { border:1.5px dashed #c9c3b2; border-radius:18px; padding:12px 14px; display:flex; align-items:center; gap:12px; }
+  .evid .tx { flex:1; font-size:15px; } .evid .tx small { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
+  .evid img { width:54px; height:54px; border-radius:12px; object-fit:cover; }
+  .evid button { background:var(--sand); border:0; border-radius:12px; padding:10px 14px; font-size:14px; color:var(--ink); cursor:pointer; line-height:1.2; }
+  input[type=text], input[type=email], input[type=password] { width:100%; padding:13px 14px; border:1px solid var(--line); border-radius:14px; font-size:14px; background:#fff; color:var(--ink); }
+  .send { border:0; background:var(--mint); color:var(--ink); padding:16px; border-radius:18px; font-size:18px; cursor:pointer; }
   .send:disabled { opacity:.6; cursor:wait; }
-  .gps { font-size:11px; color:#475569; text-align:center; }
-  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:10px; display:flex; gap:10px; align-items:center; border-left-width:6px; }
-  .card img { width:54px; height:54px; border-radius:10px; object-fit:cover; background:#cbd5e1; }
-  .card .info { flex:1; font-size:12px; color:#475569; } .card .info b { color:var(--ink); font-size:13px; }
-  .badge { font-size:10px; font-weight:700; color:#fff; padding:3px 7px; border-radius:6px; text-transform:uppercase; white-space:nowrap; }
-  .st-PENDING { background:#dc2626; } .st-IN_PROGRESS { background:#f59e0b; } .st-RESOLVED { background:#16a34a; }
-  .lv-NONE { background:#6b7280; } .lv-LOW { background:#65a30d; } .lv-MEDIUM { background:#16a34a; } .lv-HIGH { background:#166534; }
+  .gps { font-size:12px; color:var(--muted); text-align:center; }
+  nav { display:flex; align-items:center; justify-content:space-around; background:var(--ink); padding:12px 14px; }
+  nav button { border:0; background:none; color:#fff; font-size:15px; padding:11px 20px; border-radius:16px; cursor:pointer; }
+  nav button.on { background:var(--mint); color:var(--ink); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:10px; display:flex; gap:10px; align-items:center; margin-bottom:8px; }
+  .card img { width:54px; height:54px; border-radius:12px; object-fit:cover; background:var(--sand); }
+  .card .info { flex:1; font-size:12px; color:var(--muted); } .card .info b { color:var(--ink); font-size:14px; font-weight:500; }
+  .badge { font-size:10px; color:#fff; padding:3px 8px; border-radius:8px; text-transform:uppercase; white-space:nowrap; background:var(--ink); }
+  .st-PENDING { background:#c0392b; } .st-IN_PROGRESS { background:#d98a1f; } .st-RESOLVED { background:#2e9e6b; }
   .admin-row { margin-top:6px; display:flex; gap:4px; flex-wrap:wrap; }
-  .admin-row button { font-size:10px; padding:3px 6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; cursor:pointer; }
-  #map { height:430px; min-height:380px; border-radius:14px; }
-  .legend { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; font-size:11px; font-weight:700; }
-  .layer-bar { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
-  .layer-chip { font-size:11px; padding:4px 8px; border-radius:999px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; font-weight:600; }
-  .layer-chip.on { background:#0f172a; color:#fff; border-color:#0f172a; }
-  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:3px; }
-  .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; font-size:13px; }
-  .panel select { padding:8px; border-radius:8px; border:1px solid #cbd5e1; }
-  .profile { display:flex; justify-content:center; align-items:center; gap:6px; padding:6px; font-size:11px; font-weight:700; background:#ecfeff; color:#155e75; border-bottom:1px solid #e2e8f0; }
-  .profile.inst { background:#fef3c7; color:#92400e; }
+  .admin-row button { font-size:10px; padding:3px 7px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:8px; font-size:13px; }
+  .panel select { padding:9px; border-radius:10px; border:1px solid var(--line); }
+  #map { flex:1; min-height:380px; border-radius:18px; border:1px solid var(--line); }
+  .maphead { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:15px; margin-top:4px; }
+  .maphead button { border:1px solid var(--line); background:#fff; border-radius:12px; padding:7px 12px; font-size:13px; cursor:pointer; color:var(--ink); }
+  .dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; }
+  .modal { position:fixed; inset:0; background:rgba(31,79,48,.55); display:flex; align-items:flex-end; justify-content:center; z-index:9000; }
+  .sheet { background:var(--bg); width:100%; max-width:440px; border-radius:28px 28px 0 0; padding:20px 18px 22px; display:flex; flex-direction:column; gap:10px; }
+  .sheet h3 { font-size:18px; font-weight:500; } .sheet p { font-size:13px; color:var(--muted); margin-top:-4px; }
+  .opt { display:flex; align-items:center; gap:12px; padding:14px; border:1.5px solid var(--line); border-radius:16px; background:#fff; font-size:16px; cursor:pointer; text-align:left; color:var(--ink); }
+  .opt i { width:14px; height:14px; border-radius:50%; flex-shrink:0; }
+  .opt small { display:block; font-size:12px; color:var(--muted); }
+  .opt:hover { border-color:var(--mint); }
+  .cancel { border:0; background:none; color:var(--muted); font-size:14px; padding:6px; cursor:pointer; }
   .hidden { display:none !important; }
-  .pop-btn { margin-top:6px; padding:5px 8px; border:0; border-radius:6px; background:#dc2626; color:#fff; font-size:11px; font-weight:700; cursor:pointer; width:100%; }
-  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; max-width:90vw; text-align:center; }
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:14px; font-size:13px; z-index:9999; }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
     <div class="brand"><img src="logo-header.png" alt="EcoCruz – Una iniciativa para una SCZ más verde"></div>
-    <div id="roleNav" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"></div>
     <button id="btnLogin">Iniciar sesión</button>
   </header>
   <div class="profile" id="profile"></div>
-  <nav>
-    <button data-tab="basura">🟢 Basura</button>
-    <button data-tab="incendio" class="on">🔴 Incendio</button>
-    <button data-tab="desague">🔵 Desagüe</button>
-    <button data-tab="mapa">🗺 Mapa</button>
-    <button data-tab="reportes">📋 Mis reportes</button>
-  </nav>
   <main id="main"></main>
+  <nav>
+    <button data-tab="reportar" class="on">Reportar</button>
+    <button data-tab="mapa">Mapa</button>
+    <button data-tab="reportes">Mis reportes</button>
+  </nav>
+</div>
+<div class="modal hidden" id="mapModal"><div class="sheet">
+  <h3>¿Qué sección del mapa quieres ver?</h3><p>Elige el tipo de reportes que se mostrarán.</p>
+  <button class="opt" data-sec="basura"><i style="background:#16a34a"></i><span>Basura<small>Residuos acumulados</small></span></button>
+  <button class="opt" data-sec="incendio"><i style="background:#dc2626"></i><span>Incendio<small>Quemas y fuego</small></span></button>
+  <button class="opt" data-sec="desague"><i style="background:#0ea5e9"></i><span>Desagüe<small>Alcantarillado y aguas servidas</small></span></button>
+  <button class="opt" data-sec="todas"><i style="background:#1F4F30"></i><span>Todas<small>Las tres secciones juntas</small></span></button>
+  <button class="cancel" id="mapCancel">Cancelar</button>
+</div></div>
+<div class="modal hidden" id="camModal" style="align-items:center;background:#000">
+  <div style="width:100%;max-width:440px;height:100%;max-height:900px;display:flex;flex-direction:column;background:#000">
+    <video id="camVideo" autoplay playsinline muted style="flex:1;min-height:0;width:100%;object-fit:cover"></video>
+    <div style="display:flex;align-items:center;justify-content:space-around;padding:18px;background:#1F4F30">
+      <button class="cancel" id="camCancel" style="color:#fff;font-size:15px">Cancelar</button>
+      <button id="camShot" aria-label="Tomar foto" style="width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:var(--mint);cursor:pointer"></button>
+      <span style="width:64px"></span>
+    </div>
+  </div>
 </div>
 <div id="toast" class="hidden"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="auth-bar.js"></script>
 <script>
 const CFG = window.ECO_CONFIG;
 const SECTIONS = {
-  basura:   { color:'#16a34a', label:'Basura',   hasStatus:false, ai:true,  hint:'Toma una foto de residuos. IA clasifica bajo Ley 755 y alerta a EMACRUZ.' },
-  incendio: { color:'#dc2626', label:'Incendio', hasStatus:true,  ai:true,  hint:'Toma una foto del fuego/riesgo. IA calcula clase de fuego, viento e hidrantes.' },
-  desague:  { color:'#0ea5e9', label:'Desagüe',  hasStatus:true,  ai:true,  hint:'Toma una foto de drenaje/hidrante. Se enruta a la cooperativa de agua.' },
+  incendio: { icon:'<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>', color:'#dc2626', label:'Incendio', hasStatus:true,  ai:false, dest:'Bomberos',                how:'alarma sonora en su panel' },
+  desague:  { icon:'<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.3 6-10.5 6-10.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2 2.2"/></svg>', color:'#0ea5e9', label:'Desagüe',  hasStatus:true,  ai:false, dest:'Cooperativa de agua',     how:'aviso en su panel' },
+  basura:   { icon:'<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l.8 12.2a1.5 1.5 0 0 0 1.5 1.3h6.4a1.5 1.5 0 0 0 1.5-1.3l.8-12.2M10 10.5v6M14 10.5v6"/></svg>', color:'#16a34a', label:'Basura',   hasStatus:false, ai:false, dest:'Cooperativa de residuos', how:'aviso en su panel' },
 };
 const STATUS_LABEL = { PENDING:'Pendiente', IN_PROGRESS:'En atención', RESOLVED:'Resuelto' };
 const LEVEL_LABEL  = { NONE:'Sin reciclables', LOW:'Pocos reciclables', MEDIUM:'Reciclables medios', HIGH:'Muchos reciclables' };
@@ -94,77 +122,44 @@ const ROLES = {
   COOPERATIVA_AGUA:     { label: 'Cooperativa de agua',             sections: ['desague'] },
   COOPERATIVA_RESIDUOS: { label: 'Cooperativa de residuos',         sections: ['basura'] },
 };
+let citizen = null, tab = 'reportar', cat = 'incendio', session = null, sb = null, map = null, me = null; // me = perfil institucional (null = perfil libre)
+const draft = {}; // por sección: { photo, stream }
 
-let tab = 'incendio', session = null, sb = null, map = null, me = null;
-const draft = {};
-const mapLayerGroups = {};
-const layerState = { incidents: true, hydrants: true, fire_stations: true, hospitals: false, waste_points: false };
-
-sb = window.ECO_AUTH?.getSupabaseClient?.() || null;
+try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
+const PANEL = { BOMBEROS: 'incendios.html', COOPERATIVA_AGUA: 'desagues.html', COOPERATIVA_RESIDUOS: 'basura.html', ADMIN: 'admin.html' };
+function setCitizen(user) { const m = user?.user_metadata || {}; citizen = user ? { name: m.full_name || m.name || (user.email || 'ciudadano').split('@')[0], email: user.email } : null; }
+sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const safeUrl = (u) => (/^(https?:\/\/|data:image\/)/.test(u || '') ? esc(u) : '');
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 4000); }
-const isInstitution = () => !!me || !!window.ECO_AUTH?.getUser();
-const canManage = (key) => !!me && me.sections.includes(key);
-
+const safeUrl = (u) => (/^(https?:\/\/|data:image\/(svg\+xml|jpeg|png|webp))/.test(u || '') ? esc(u) : '');
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3500); }
+const isInstitution = () => !!me;
+const canManage = (key) => !!me && me.sections.includes(key);   // cambiar estado / ver controles
 function refreshProfile() {
   const el = $('#profile');
-  const u = window.ECO_AUTH?.getUser();
-  const roleNav = $('#roleNav');
-  if (u) {
-    el.className = 'profile' + (u.role !== 'reporter' ? ' inst' : '');
-    el.textContent = `${u.fullName || u.email} · ${window.ECO_AUTH.roleBadgeLabel(u)}`;
-    $('#btnLogin').textContent = 'Salir';
-    if (roleNav) {
-      const pills = [];
-      const sections = u.allowedSections || [];
-      if (u.canManageIncidents && sections.includes('incendio')) pills.push(`<a href="incendios.html">🚒 Mando</a>`);
-      if (u.canManageIncidents && sections.includes('basura')) pills.push(`<a href="basura.html">🗑 Basura</a>`);
-      if (u.canManageIncidents && sections.includes('desague')) pills.push(`<a href="desagues.html">💧 Desagües</a>`);
-      if (u.role === 'operator' || u.role === 'super_admin' || u.role === 'hse_supervisor') pills.push(`<a href="operator.html">🛠 Tareas</a>`);
-      if (u.canAccessAdmin) pills.push(`<a href="admin.html">⚙ Admin</a>`);
-      roleNav.innerHTML = pills.join('');
-    }
-  } else {
-    el.className = 'profile' + (me ? ' inst' : '');
-    el.textContent = me ? `🏛 Perfil institucional: ${ROLES[me.role]?.label || me.role} · gestiona ${me.sections.join(', ')}` : '🌎 EcoCruz v2 · Reporte en vivo + Capas GIS Santa Cruz';
-    $('#btnLogin').textContent = me ? 'Salir' : 'Iniciar sesión';
-    if (roleNav) roleNav.innerHTML = '';
-  }
+  el.className = 'profile' + (me ? ' inst' : '');
+  el.textContent = me ? `Perfil institucional: ${ROLES[me.role]?.label || me.role} · gestiona ${me.sections.join(', ')}`
+    : citizen ? `Hola, ${citizen.name}` : 'Inicia sesión para crear tu perfil y seguir tus reportes';
+  $('#btnLogin').textContent = (me || citizen) ? 'Salir' : 'Iniciar sesión';
 }
-
 async function loadMe() {
-  const u = await window.ECO_AUTH?.refreshMe();
-  if (u) {
-    me = { role: u.role, sections: u.allowedSections || [], email: u.email };
-    if (location.hash.includes('access_token=') || new URLSearchParams(location.search).has('code')) {
-      history.replaceState(null, '', location.pathname);
-    }
-    refreshProfile();
-    return;
-  }
-  if (DEMO && DEMO_ROLE) {
-    try { const r = await (await api('/reports/me')).json(); me = { role: r.role, sections: r.sections, email: r.email }; }
-    catch { me = null; }
-  } else {
-    me = null;
-  }
+  try { const r = await (await api('/reports/me')).json(); me = { role: r.role, sections: r.sections, email: r.email }; }
+  catch { me = null; }
   refreshProfile();
 }
 
 async function api(path, opts = {}) {
   if (DEMO) return demoApi(path, opts);
-  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-  const localToken = window.ECO_AUTH?.getToken();
-  if (localToken) headers.Authorization = `Bearer ${localToken}`;
-  else if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  const headers = { 'Content-Type': 'application/json' };
+  if (session) headers.Authorization = `Bearer ${session.access_token}`;
   const res = await fetch(CFG.API_URL + path, { ...opts, headers });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Error ${res.status}`);
   return res;
 }
 
+
+/* ---------- Modo demo: abre index.html?demo=1 para ver reportes simulados sin backend ---------- */
 const DEMO = new URLSearchParams(location.search).has('demo');
 let DEMO_ROLE = null;
 if (DEMO) {
@@ -173,184 +168,183 @@ if (DEMO) {
   const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
   const mk = (type, i, dLat, dLng, extra) => ({ id: `${type}-${i}`, type, latitude: clat + dLat, longitude: clng + dLng, created_at: ago(i * 3), ...extra });
   const lv = (n) => (n <= 0 ? 'NONE' : n <= 3 ? 'LOW' : n <= 7 ? 'MEDIUM' : 'HIGH');
-  const basura = [[2,5,.012,-.018],[0,3,-.02,.01],[5,2,.03,.02]]
-    .map(([r, n, a, b], i) => mk('basura', i + 1, a, b, { color: 'verde', description: ['Bolsas en la esquina','Escombros','Botellas y cartón'][i],
+  const basura = [[2,5,.012,-.018],[0,3,-.02,.01],[5,2,.03,.02],[9,1,-.005,-.03],[4,6,.018,.035],[1,4,-.03,-.015]]
+    .map(([r, n, a, b], i) => mk('basura', i + 1, a, b, { color: 'verde', description: ['Bolsas en la esquina','Escombros','Botellas y cartón','Basural improvisado','Plásticos junto al canal','Residuos mixtos'][i],
       imageUrl: pic('🗑️', '#bbf7d0'), recyclableCount: r, nonRecyclableCount: n, level: lv(r) }));
   const st = ['PENDING','IN_PROGRESS','RESOLVED'];
-  const incendio = [[.008,.022],[-.015,-.025]].map(([a, b], i) => mk('incendio', i + 1, a, b, { color: 'rojo',
-    description: ['Tablero eléctrico + aceite vegetal','Quema de pastizal'][i], imageUrl: pic('🔥', '#fecaca'), status: st[i % 3] }));
-  const desague = [[-.01,.015],[.02,-.028]].map(([a, b], i) => mk('desague', i + 1, a, b, { color: 'celeste',
-    description: ['Alcantarilla rebosando','Hidrante obstruido'][i], imageUrl: pic('💧', '#bae6fd'), status: st[(i + 1) % 3] }));
+  const incendio = [[.008,.022],[-.015,-.025],[.025,-.005],[-.028,.03]].map(([a, b], i) => mk('incendio', i + 1, a, b, { color: 'rojo',
+    description: ['Quema de pastizal','Incendio en lote baldío','Humo en depósito','Quema de llantas'][i], imageUrl: pic('🔥', '#fecaca'), status: st[i % 3] }));
+  const desague = [[-.01,.015],[.02,-.028],[.005,.04],[-.022,-.02]].map(([a, b], i) => mk('desague', i + 1, a, b, { color: 'celeste',
+    description: ['Alcantarilla rebosando','Aguas servidas en la calle','Tapón en colector','Desagüe roto'][i], imageUrl: pic('💧', '#bae6fd'), status: st[(i + 1) % 3] }));
   const DB = { basura, incendio, desague };
   const json = (d) => ({ ok: true, json: async () => d });
   globalThis.demoApi = async function (path, opts = {}) {
-    const clean = path.split('?')[0];
-    if (clean === '/api/hydrants') return json([]);
-    if (clean === '/api/gis/layers') return json({ layers: { hydrants: [], fire_stations: [], hospitals: [], waste_points: [] } });
-    const [, , seg, id, sub] = clean.split('/');
+    const [, , seg, id, sub] = path.split('?')[0].split('/');
     if (seg === 'map') return json([...DB.basura, ...DB.incendio, ...DB.desague]);
-    if (seg === 'mine') return json([...DB.basura, ...DB.incendio, ...DB.desague]);
-    if (seg === 'me') return json({ email: 'demo@institucion.bo', role: DEMO_ROLE || 'ADMIN', sections: ROLES[DEMO_ROLE || 'ADMIN'].sections });
+    if (seg === 'me') return json({ email: 'demo@institucion.bo', role: DEMO_ROLE, sections: ROLES[DEMO_ROLE].sections });
     if (opts.method === 'PATCH' && sub === 'status') { DB[seg].find((r) => r.id === id).status = JSON.parse(opts.body).status; return json({}); }
+    const mineKey = () => 'ecocruz_demo_mis_reportes_' + (citizen?.email || '');
+    if (seg === 'mine') { if (!citizen) throw new Error('Inicia sesión para ver tu historial'); return json(JSON.parse(localStorage.getItem(mineKey()) || '[]')); }
+    if (opts.method === 'POST' && DB[seg]) {
+      const b = JSON.parse(opts.body), n = DB[seg].length + 1;
+      const rec = { id: `${seg}-${Date.now()}`, type: seg, color: { basura: 'verde', incendio: 'rojo', desague: 'celeste' }[seg], description: b.description || '', imageUrl: b.image, latitude: b.latitude, longitude: b.longitude, created_at: new Date().toISOString(), ...(seg === 'basura' ? { recyclableCount: 0, nonRecyclableCount: 0, level: 'NONE' } : { status: 'PENDING' }) };
+      DB[seg].unshift(rec);
+      if (citizen) { const k = mineKey(), l = JSON.parse(localStorage.getItem(k) || '[]'); l.unshift(rec); try { localStorage.setItem(k, JSON.stringify(l.slice(0, 50))); } catch {} }
+      return json(rec);
+    }
     if (!opts.method && DB[seg]) return json(DB[seg]);
-    throw new Error('Modo demo offline');
+    throw new Error('Modo demo: envío desactivado');
   };
+  // ?demo=1 → perfil libre · ?demo=1&rol=bomberos|agua|residuos|admin → perfil institucional
   const rol = { bomberos: 'BOMBEROS', agua: 'COOPERATIVA_AGUA', residuos: 'COOPERATIVA_RESIDUOS', admin: 'ADMIN' }[new URLSearchParams(location.search).get('rol')];
   if (rol) { session = { access_token: 'demo' }; DEMO_ROLE = rol; }
   document.title += ' (DEMO)';
 }
 
+/* ---------- Navegación ---------- */
+let mapSection = 'todas';
+function openMapModal() { $('#mapModal').classList.remove('hidden'); }
+function closeMapModal() { $('#mapModal').classList.add('hidden'); }
+$('#mapCancel').addEventListener('click', closeMapModal);
+$('#camCancel').addEventListener('click', stopCamera);
+$('#camShot').addEventListener('click', capturePhoto);
+$('#mapModal').addEventListener('click', (e) => { if (e.target.id === 'mapModal') closeMapModal(); });
+document.querySelectorAll('#mapModal .opt').forEach((o) => o.addEventListener('click', () => {
+  mapSection = o.dataset.sec; closeMapModal(); tab = 'mapa'; syncNav(); render();
+}));
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
-  stopCamera(); tab = b.dataset.tab;
-  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
-  render();
+  if (b.dataset.tab === 'mapa') return openMapModal();
+  stopCamera(); tab = b.dataset.tab; syncNav(); render();
 }));
 $('#btnLogin').addEventListener('click', async () => {
-  if (isInstitution()) {
-    await window.ECO_AUTH?.logout();
-    session = null; me = null;
-    refreshProfile(); tab = 'incendio'; syncNav();
-    return render();
-  }
-  location.href = 'login.html';
+  if (me || citizen) { await sb?.auth.signOut(); session = null; me = null; citizen = null; refreshProfile(); tab = 'login'; syncNav(); return render(); }
+  tab = 'login'; render();
 });
 function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
 
 function render() {
   const main = $('#main');
   if (tab === 'mapa') return renderMap(main);
-  if (tab === 'reportes') return renderReportes(main);
   if (tab === 'login') return renderLogin(main);
-  renderSection(main, tab);
+  if (tab === 'reportes') return renderReportes(main);
+  renderReportar(main);
 }
 
-async function renderReportes(main) {
-  const u = window.ECO_AUTH?.getUser();
-  if (!u && !me && !session) {
-    main.innerHTML = `<div class="panel"><b>Mis reportes</b><span class="gps" style="text-align:left">Inicia sesión con Google o con tu cuenta para ver el historial de los reportes que enviaste.</span>
-      <button class="send" id="goLogin" style="background:#0f766e">Iniciar sesión</button></div>`;
-    return $('#goLogin').addEventListener('click', () => { location.href = 'login.html'; });
-  }
-  main.innerHTML = `<h3 style="font-size:14px">Historial de ${esc(u?.fullName || u?.email || me?.email || 'tu cuenta')}</h3><div id="list"><p class="gps">Cargando…</p></div>`;
-  try {
-    const rows = await (await api('/reports/mine')).json();
-    if (tab !== 'reportes') return;
-    $('#list').innerHTML = rows.length
-      ? rows.map(mineCard).join('')
-      : '<p class="gps" style="margin-top:12px">Aún no has hecho reportes. Los que envíes con tu sesión iniciada aparecerán aquí.</p>';
-  } catch (e) {
-    if (/token|sesi[oó]n|unauthor|401/i.test(e.message || '')) {
-      await window.ECO_AUTH?.logout();
-      session = null; me = null; refreshProfile();
-      toast('Tu sesión expiró. Vuelve a iniciar sesión');
-      tab = 'reportes'; syncNav();
-      return renderReportes(main);
-    }
-    $('#list').innerHTML = `<p class="gps">${esc(e.message || 'No se pudo cargar tu historial')}</p>`;
-  }
+/* ---------- Reportar ---------- */
+let gps = null; // { latitude, longitude }
+function gpsChip() {
+  const el = $('#gpsChip'), tx = $('#gpsTxt'); if (!el) return;
+  el.textContent = gps ? 'GPS OK' : 'Sin GPS'; el.classList.toggle('off', !gps);
+  tx.textContent = gps ? `${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}` : 'Buscando ubicación…';
 }
-
-function mineCard(r) {
-  const S = SECTIONS[r.type] || SECTIONS.basura;
-  const when = new Date(r.created_at).toLocaleString('es');
-  const badge = S.hasStatus
-    ? `<span class="badge st-${esc(r.status)}">${esc(STATUS_LABEL[r.status] || r.status)}</span>`
-    : `<span class="badge lv-${esc(r.level)}">♻ ${Number(r.recyclableCount || 0)}</span>`;
-  return `<div class="card" style="border-left-color:${S.color};margin-bottom:8px">
-    <img src="${safeUrl(r.imageUrl)}" alt="">
-    <div class="info"><b>${esc(S.label)}${r.description ? ' · ' + esc(r.description) : ''}</b><div>${esc(when)}</div>
-      <div>📍 ${Number(r.latitude || -17.7833).toFixed(4)}, ${Number(r.longitude || -63.1821).toFixed(4)}</div></div>${badge}</div>`;
+function refreshGps() {
+  getPosition().then((p) => { gps = { latitude: p.latitude, longitude: p.longitude }; gpsChip(); })
+    .catch(() => { gps = null; gpsChip(); const t = $('#gpsTxt'); if (t) t.textContent = 'Activa la ubicación del teléfono'; });
 }
-
-function renderSection(main, key) {
-  const S = SECTIONS[key];
+function renderReportar(main) {
+  const S = SECTIONS[cat];
   main.innerHTML = `
-    <div class="visor" id="visor" style="border-color:${S.color}">📷 Toca para abrir cámara o subir frame<br>${esc(S.hint)}</div>
-    <input type="file" id="fileInput" accept="image/*" class="hidden">
-    <div style="display:flex;gap:8px">
-      <button type="button" id="btnPickFile" style="flex:1;padding:8px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;cursor:pointer">📁 Subir foto</button>
-    </div>
-    <input type="text" id="desc" placeholder="Descripción (ej. humo en tablero eléctrico y aceite)" maxlength="500">
-    <div class="gps" id="gps">📍 GPS automático (fallback Santa Cruz si estás en laptop)</div>
-    <button class="send" id="send" style="background:${S.color}">ANALIZAR Y ENVIAR (${S.label.toUpperCase()})</button>
-    <div id="list"></div>`;
-  const d = draft[key] ||= {};
-  if (d.photo) showPhoto(key);
-  $('#visor').addEventListener('click', () => cameraClick(key));
-  $('#btnPickFile').addEventListener('click', () => $('#fileInput').click());
-  $('#fileInput').addEventListener('change', (ev) => {
-    const f = ev.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => { d.photo = reader.result; stopCamera(); showPhoto(key); };
-    reader.readAsDataURL(f);
-  });
-  $('#send').addEventListener('click', () => send(key));
-  loadList(key);
+    <div class="lbl">Ubicación GPS actual</div>
+    <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span></div>
+    <div class="lbl">Categoría del incidente</div>
+    <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
+    <div class="dest"><small>Destino automático</small><b>${esc(S.dest)}</b><span>${esc(S.dest)} · ${esc(S.how)}</span></div>
+    <input type="text" id="desc" placeholder="Descripción (opcional)" maxlength="500">
+    <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small>Incluye GPS y hora</small></div><span id="thumb"></span>
+      <button id="pick">+<br>Foto</button></div>
+    <button class="send" id="send">Enviar reporte ahora</button>`;
+  main.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => { cat = t.dataset.cat; renderReportar(main); }));
+  const d = draft[cat] ||= {};
+  if (d.photo) $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
+  $('#pick').addEventListener('click', openCamera);
+  $('#send').addEventListener('click', () => send(cat));
+  gpsChip(); refreshGps();
 }
-
-async function cameraClick(key) {
-  const d = draft[key], visor = $('#visor');
-  if (d.stream) {
-    const v = $('video', visor), c = document.createElement('canvas');
-    c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-    d.photo = c.toDataURL('image/jpeg', 0.75); stopCamera(); return showPhoto(key);
-  }
-  try {
-    d.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    visor.innerHTML = '<video autoplay playsinline muted></video><span class="hint">📸 Toca para capturar frame</span>';
-    $('video', visor).srcObject = d.stream;
-  } catch { toast('Sin cámara web; podés usar "Subir foto"'); }
+let camStream = null;
+async function openCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) return toast('Tu navegador no permite usar la cámara (se necesita HTTPS)');
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
+  catch { return toast('Permite el acceso a la cámara para tomar la foto'); }
+  const v = $('#camVideo'); v.srcObject = camStream; $('#camModal').classList.remove('hidden');
 }
-function stopCamera() { for (const d of Object.values(draft)) { d.stream?.getTracks().forEach((t) => t.stop()); d.stream = null; } }
-function showPhoto(key) { $('#visor').innerHTML = `<img src="${draft[key].photo}" alt="foto"><span class="hint">Toca para repetir</span>`; $('#visor').onclick = () => { draft[key].photo = null; cameraClick(key); }; }
+function stopCamera() { camStream?.getTracks().forEach((t) => t.stop()); camStream = null; $('#camModal')?.classList.add('hidden'); }
+function capturePhoto() {
+  const v = $('#camVideo'); if (!v.videoWidth) return toast('La cámara aún no está lista');
+  const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+  c.width = v.videoWidth * sc; c.height = v.videoHeight * sc; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  draft[cat].photo = c.toDataURL('image/jpeg', 0.7); stopCamera();
+  $('#thumb').innerHTML = `<img src="${draft[cat].photo}" alt="foto">`; $('#pick').innerHTML = 'Repetir<br>foto';
+}
 
 function getPosition() {
-  return new Promise((res) => {
-    if (!navigator.geolocation) return res({ latitude: CFG.MAP_CENTER[0], longitude: CFG.MAP_CENTER[1], fallback: true });
-    navigator.geolocation.getCurrentPosition(
-      (p) => res({ latitude: p.coords.latitude, longitude: p.coords.longitude, fallback: false }),
-      () => res({ latitude: CFG.MAP_CENTER[0], longitude: CFG.MAP_CENTER[1], fallback: true }),
-      { enableHighAccuracy: true, timeout: 4500 },
-    );
-  });
+  return new Promise((res, rej) => navigator.geolocation
+    ? navigator.geolocation.getCurrentPosition((p) => res(p.coords), rej, { enableHighAccuracy: true, timeout: 10000 })
+    : rej(new Error('Sin geolocalización')));
 }
 
 async function send(key) {
   const d = draft[key], btn = $('#send');
-  if (!d.photo) return toast('Primero captura o sube una foto');
+  if (!d.photo) return toast('Primero adjunta una foto');
   btn.disabled = true; const label = btn.textContent;
   try {
-    btn.textContent = '⏳ Obteniendo ubicación…';
-    const pos = await getPosition();
-    $('#gps').textContent = `📍 ${pos.latitude.toFixed(5)}, ${pos.longitude.toFixed(5)}${pos.fallback ? ' (Centro SCZ fallback)' : ''}`;
-    btn.textContent = '⏳ IA analizando + viento + hidrantes…';
-    const r = await (await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify({
-      image: d.photo, description: $('#desc').value || undefined, latitude: pos.latitude, longitude: pos.longitude }) })).json();
+    btn.textContent = 'Obteniendo ubicación…';
+    const pos = await getPosition().catch((e) => { if (!DEMO) throw e; const [la, ln] = CFG.MAP_CENTER; return { latitude: la + (Math.random() - .5) * .04, longitude: ln + (Math.random() - .5) * .04 }; }); gps = { latitude: pos.latitude, longitude: pos.longitude }; gpsChip();
+    btn.textContent = 'Enviando…';
+    await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify({
+      image: d.photo, description: $('#desc').value || undefined, latitude: pos.latitude, longitude: pos.longitude }) });
     draft[key] = {};
-    toast(r.fire_class && r.fire_class !== 'none'
-      ? `✅ Clase ${r.fire_class} · ${r.aiSummary || 'Enviado'}`
-      : `✅ Reporte analizado y enrutado`);
-    renderSection($('#main'), key);
+    toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : '. Inicia sesión para guardarlo en tu historial'));
+    renderReportar($('#main'));
   } catch (e) {
-    toast(`❌ ${e.message || 'No se pudo enviar'}`); btn.disabled = false; btn.textContent = label;
+    toast(e.message || 'No se pudo enviar'); btn.disabled = false; btn.textContent = label;
   }
 }
 
+/* ---------- Mis reportes: historial del ciudadano, ligado a su cuenta de Google ---------- */
+async function renderReportes(main) {
+  if (!citizen && !me) {
+    main.innerHTML = `<div class="lbl" style="margin-top:14px">Mis reportes</div>
+      <div class="box" style="flex-direction:column;align-items:stretch;gap:12px">
+        <span class="gps" style="text-align:left">Inicia sesión con Google para guardar el historial de los reportes que hagas y consultarlo cuando quieras.</span>
+        <button class="send" id="goLogin">Iniciar sesión</button></div>`;
+    return $('#goLogin').addEventListener('click', () => { tab = 'login'; syncNav(); render(); });
+  }
+  main.innerHTML = `<div class="lbl">Historial de ${esc(citizen?.name || 'tu cuenta')}</div><div id="list"><p class="gps">Cargando…</p></div>`;
+  try {
+    const rows = await (await api('/reports/mine')).json();
+    if (tab !== 'reportes') return;
+    $('#list').innerHTML = rows.length ? rows.map(mineCard).join('') : '<p class="gps" style="margin-top:12px">Aún no has hecho reportes. Los que envíes con tu sesión iniciada aparecerán aquí.</p>';
+  } catch (e) {
+    if (/token|sesi[oó]n|unauthor|401/i.test(e.message || '')) { // sesión vencida o cuenta dada de baja: volver a pedir login
+      await sb?.auth.signOut().catch(() => {}); session = null; me = null; citizen = null; refreshProfile();
+      toast('Tu sesión expiró. Vuelve a iniciar sesión'); tab = 'login'; syncNav(); return render();
+    }
+    $('#list').innerHTML = `<p class="gps">${esc(e.message || 'No se pudo cargar tu historial')}</p>`;
+  }
+}
+function mineCard(r) {
+  const S = SECTIONS[r.type]; if (!S) return '';
+  const when = new Date(r.created_at).toLocaleString('es');
+  const badge = S.hasStatus ? `<span class="badge st-${esc(r.status)}">${esc(STATUS_LABEL[r.status] || r.status)}</span>` : '<span class="badge">Enviado</span>';
+  return `<div class="card" style="border-left:5px solid ${S.color}">
+    <img src="${safeUrl(r.imageUrl)}" alt="">
+    <div class="info"><b>${S.icon} ${esc(S.label)}${r.description ? ' · ' + esc(r.description) : ''}</b><div>${esc(when)}</div>
+      <div>Enviado a ${esc(S.dest)}</div></div>${badge}</div>`;
+}
+
+/* ---------- Lista ---------- */
 async function loadList(key) {
   const el = $('#list'); if (!el) return;
   try {
     const rows = await (await api(`/reports/${key}`)).json();
-    if (tab !== key) return;
-    el.innerHTML = `<h3 style="font-size:14px;margin:6px 0">Reportes recientes (${SECTIONS[key].label})</h3>` +
-      (rows.length ? rows.slice(0, 12).map((r) => cardHtml(key, r)).join('') : '<p class="gps">Aún no hay reportes.</p>');
+    if (tab !== 'reportes' || cat !== key) return;
+    el.innerHTML = (rows.length ? rows.map((r) => cardHtml(key, r)).join('') : '<p class="gps">Aún no hay reportes.</p>');
     el.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', async () => {
       try { await api(`/reports/${key}/${b.dataset.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.st }) }); loadList(key); }
-      catch (e) { toast(`❌ ${e.message}`); }
+      catch (e) { toast(e.message); }
     }));
-  } catch { el.innerHTML = '<p class="gps">Backend desconectado (probá ?demo=1).</p>'; }
+  } catch { el.innerHTML = '<p class="gps">No se pudo conectar con el servidor.</p>'; }
 }
-
 function cardHtml(key, r) {
   const S = SECTIONS[key], when = new Date(r.created_at).toLocaleString('es');
   let badge, extra = '';
@@ -358,143 +352,68 @@ function cardHtml(key, r) {
     badge = `<span class="badge st-${esc(r.status)}">${esc(STATUS_LABEL[r.status] || r.status)}</span>`;
     if (canManage(key)) extra = `<div class="admin-row">${Object.entries(STATUS_LABEL).map(([k, v]) => `<button data-id="${esc(r.id)}" data-st="${k}">${v}</button>`).join('')}</div>`;
   } else {
-    badge = `<span class="badge lv-${esc(r.level)}">♻ ${Number(r.recyclableCount || 0)}</span>`;
+    badge = '';
   }
-  return `<div class="card" style="border-left-color:${S.color};margin-bottom:8px">
+  return `<div class="card" style="border-left:5px solid ${S.color}">
     <img src="${safeUrl(r.imageUrl)}" alt="">
     <div class="info"><b>${esc(r.description || S.label)}</b><div>${esc(when)}</div>
-      <div>📍 ${Number(r.latitude || -17.7833).toFixed(4)}, ${Number(r.longitude || -63.1821).toFixed(4)}</div>${extra}</div>${badge}</div>`;
+      <div>${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>${extra}</div>${badge}</div>`;
 }
 
-function destinationLatLng(lat, lon, bearingDeg, meters) {
-  const R = 6371000, br = bearingDeg * Math.PI / 180, la1 = lat * Math.PI / 180, lo1 = lon * Math.PI / 180, dr = meters / R;
-  const la2 = Math.asin(Math.sin(la1) * Math.cos(dr) + Math.cos(la1) * Math.sin(dr) * Math.cos(br));
-  const lo2 = lo1 + Math.atan2(Math.sin(br) * Math.sin(dr) * Math.cos(la1), Math.cos(dr) - Math.sin(la1) * Math.sin(la2));
-  return [la2 * 180 / Math.PI, lo2 * 180 / Math.PI];
-}
-
-async function reportHydrantFault(hydrantId, code, utility) {
-  try {
-    const res = await (await api(`/api/hydrants/${hydrantId}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        operational_status: 'damaged',
-        verified_by_role: 'ciudadano_verificado',
-        notes: `Falla reportada desde mapa táctico EcoCruz (${code})`,
-      }),
-    })).json();
-    const ticket = res.maintenance_ticket_dispatched?.ticket_code || 'OK';
-    toast(`🚨 Ticket ${ticket} enviado a ${utility}`);
-    if (tab === 'mapa') renderMap($('#main'));
-  } catch (e) {
-    toast(`❌ ${e.message}`);
-  }
-}
-window.reportHydrantFault = reportHydrantFault;
-
+/* ---------- Mapa ---------- */
 async function renderMap(main) {
   main.innerHTML = `
-    <div class="legend">
-      <span><i class="dot" style="background:#dc2626"></i>Incendio / Hid. Columna</span>
-      <span><i class="dot" style="background:#0284c7"></i>Desagüe / Hid. Subt.</span>
-      <span><i class="dot" style="background:#16a34a"></i>Basura / Operativo</span>
-    </div>
-    <div class="layer-bar" id="layerBar">
-      <button class="layer-chip ${layerState.incidents ? 'on' : ''}" data-layer="incidents">🚨 Incidentes</button>
-      <button class="layer-chip ${layerState.hydrants ? 'on' : ''}" data-layer="hydrants">🚰 Hidrantes</button>
-      <button class="layer-chip ${layerState.fire_stations ? 'on' : ''}" data-layer="fire_stations">🚒 Bomberos</button>
-      <button class="layer-chip ${layerState.hospitals ? 'on' : ''}" data-layer="hospitals">🏥 Hospitales</button>
-      <button class="layer-chip ${layerState.waste_points ? 'on' : ''}" data-layer="waste_points">♻ Acopio</button>
-    </div>
-    <div id="map"></div>`;
-
+    <div class="maphead"><span id="mapTitle"></span><button id="mapChange">Cambiar sección</button></div>
+    <div id="map"></div>
+    <div class="panel ${isInstitution() ? '' : 'hidden'}" id="exportPanel">
+      <b>Documento de reportes de: ${me ? esc(me.sections.map((k) => SECTIONS[k].label).join(', ')) : ''} (generado con Gemini)</b>
+      <select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
+      <div style="display:flex;gap:8px"><button class="send" data-fmt="xlsx" style="flex:1;background:#15803d;padding:10px;font-size:13px">Excel</button><button class="send" data-fmt="pdf" style="flex:1;background:#b91c1c;padding:10px;font-size:13px">PDF</button></div>
+    </div>`;
+  const NAMES = { basura: ['#16a34a', 'Mapa de basura'], incendio: ['#dc2626', 'Mapa de incendios'], desague: ['#0ea5e9', 'Mapa de desagües'], todas: ['#1F4F30', 'Todas las secciones'] };
+  $('#mapTitle').innerHTML = `<i class="dot" style="background:${NAMES[mapSection][0]}"></i>${NAMES[mapSection][1]}`;
+  $('#mapChange').addEventListener('click', openMapModal);
   map = L.map('map').setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
-
-  for (const k of Object.keys(layerState)) {
-    mapLayerGroups[k] = L.layerGroup();
-    if (layerState[k]) mapLayerGroups[k].addTo(map);
-  }
-
-  $('#layerBar').querySelectorAll('[data-layer]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const k = btn.dataset.layer;
-      layerState[k] = !layerState[k];
-      btn.classList.toggle('on', layerState[k]);
-      if (layerState[k]) mapLayerGroups[k].addTo(map);
-      else map.removeLayer(mapLayerGroups[k]);
-    });
-  });
-
   const COLORS = { verde:'#16a34a', rojo:'#dc2626', celeste:'#0ea5e9' };
   try {
-    const [mapRows, hydrantsRes, gisRes] = await Promise.all([
-      api('/reports/map').then((r) => r.json()).catch(() => []),
-      api('/api/hydrants').then((r) => r.json()).catch(() => []),
-      api('/api/gis/layers').then((r) => r.json()).catch(() => ({ layers: {} })),
-    ]);
-
-    const hasCoords = (x) => Number.isFinite(x?.latitude) && Number.isFinite(x?.longitude) && (x.latitude || x.longitude);
-
-    for (const r of mapRows.filter(hasCoords)) {
-      const m = L.circleMarker([r.latitude, r.longitude], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[r.color] || '#dc2626', fillOpacity: 0.95 }).addTo(mapLayerGroups.incidents);
-      m.bindPopup(`<b>${esc(SECTIONS[r.type]?.label || r.type)}</b><br>${esc(r.description || '')}<br>${r.imageUrl ? `<img src="${safeUrl(r.imageUrl)}" style="width:140px;border-radius:8px;margin-top:4px">` : ''}`);
+    const rows = await (await api('/reports/map')).json();
+    for (const r of rows.filter((x) => (mapSection === 'todas' || x.type === mapSection) && Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude))) {
+      const m = L.circleMarker([r.latitude, r.longitude], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[r.color], fillOpacity: 0.95 }).addTo(map);
+      const detail = r.type === 'basura' ? '' : (STATUS_LABEL[r.status] || '');
+      const pop = document.createElement('div');
+      pop.innerHTML = `<b>${esc(SECTIONS[r.type].label)}</b><br>${esc(detail)}<br>${esc(r.description || '')}<br>${r.imageUrl ? `<img src="${safeUrl(r.imageUrl)}" style="width:140px;border-radius:8px;margin-top:4px">` : ''}`;
+      m.bindPopup(pop);
     }
-
-    const hydrants = Array.isArray(hydrantsRes) && hydrantsRes.length ? hydrantsRes : (gisRes.layers?.hydrants || []);
-    for (const h of hydrants.filter(hasCoords)) {
-      const hType = h.hydrantType || h.hydrant_type || 'columna';
-      const status = h.operationalStatus || h.operational_status || 'unverified';
-      const utility = h.waterUtility || h.water_utility || 'SAGUAPAC';
-      const fill = hType === 'subterraneo' ? '#0284c7' : '#dc2626';
-      const ring = status === 'operational' ? '#16a34a' : (status === 'damaged' || status === 'out_of_service' ? '#991b1b' : '#f59e0b');
-      const m = L.circleMarker([h.latitude, h.longitude], {
-        radius: 6, color: ring, weight: 3, fillColor: fill, fillOpacity: 0.95,
-      }).addTo(mapLayerGroups.hydrants);
-
-      const actionBtn = h.id
-        ? `<button class="pop-btn" onclick="reportHydrantFault('${esc(h.id)}','${esc(h.code)}','${esc(utility)}')">⚠️ Reportar falla a ${esc(utility)}</button>`
-        : '';
-      m.bindPopup(`<b>🚰 ${esc(h.code)} (${hType === 'subterraneo' ? 'Subterráneo' : 'Columna'})</b><br>Cooperativa: <b>${esc(utility)}</b><br>Estado: <b>${esc(status)}</b><br>${esc(h.addressRef || h.address_ref || '')}${actionBtn}`);
-    }
-
-    for (const fs of (gisRes.layers?.fire_stations || []).filter(hasCoords)) {
-      L.circleMarker([fs.latitude, fs.longitude], { radius: 7, color: '#fff', weight: 2, fillColor: '#7c2d12', fillOpacity: 0.95 })
-        .bindPopup(`<b>🚒 ${esc(fs.name)}</b><br>${esc(fs.address || '')}`)
-        .addTo(mapLayerGroups.fire_stations);
-    }
-    for (const hosp of (gisRes.layers?.hospitals || []).filter(hasCoords)) {
-      L.circleMarker([hosp.latitude, hosp.longitude], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#be185d', fillOpacity: 0.9 })
-        .bindPopup(`<b>🏥 ${esc(hosp.name)}</b>`)
-        .addTo(mapLayerGroups.hospitals);
-    }
-    for (const wp of (gisRes.layers?.waste_points || []).filter(hasCoords)) {
-      L.circleMarker([wp.latitude, wp.longitude], { radius: 6, color: '#fff', weight: 1.5, fillColor: '#15803d', fillOpacity: 0.9 })
-        .bindPopup(`<b>♻ ${esc(wp.name)}</b>`)
-        .addTo(mapLayerGroups.waste_points);
-    }
-  } catch { toast('No se pudieron cargar todas las capas del mapa'); }
+  } catch { toast('No se pudo cargar el mapa'); }
+  $('#exportPanel')?.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
+}
+async function exportDoc(fmt) {
+  const period = $('#period').value;
+  try {
+    toast('Generando documento…');
+    const blob = await (await api(`/reports/export?period=${period}&format=${fmt}`)).blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `reporte-${period}.${fmt}`; a.click(); URL.revokeObjectURL(a.href);
+  } catch (e) { toast(e.message); }
 }
 
+/* ---------- Inicio de sesión del ciudadano (Google). Las instituciones entran por sus paneles de PC ---------- */
 function renderLogin(main) {
-  main.innerHTML = `<div class="panel"><b>Acceso institucional</b><span class="gps" style="text-align:left">Bomberos · Cooperativas de agua · Cooperativas de residuos.</span>
-    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña">
-    <button class="send" id="go" style="background:#0f766e">Entrar</button></div>`;
-  $('#go').addEventListener('click', async () => {
-    if (!sb) return toast('Configurá SUPABASE_URL en config.js o usá DEMO_BYPASS_AUTH');
-    const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
-    if (error) return toast(`❌ ${error.message}`);
-    session = data.session; await loadMe();
-    if (!me) { await sb.auth.signOut(); session = null; return toast('❌ Tu cuenta no tiene un perfil institucional'); }
-    tab = me.sections[0]; syncNav(); render();
+  main.innerHTML = `<div class="lbl" style="margin-top:14px">Crea tu perfil o inicia sesión</div>
+    <div class="box" style="flex-direction:column;align-items:stretch;gap:12px">
+      <span class="gps" style="text-align:left">Con tu cuenta de Google puedes crear tu perfil y llevar el seguimiento de tus reportes.</span>
+      <button class="send" id="google" style="display:flex;align-items:center;justify-content:center;gap:10px"><b style="background:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:14px">G</b>Continuar con Google</button>
+    </div>`;
+  $('#google').addEventListener('click', async () => {
+    if (DEMO) { setCitizen({ email: 'ciudadano@demo.bo', user_metadata: { full_name: 'Ciudadano demo' } }); refreshProfile(); tab = 'reportar'; syncNav(); toast('Sesión iniciada (demo)'); return render(); }
+    if (!sb) return toast('Falta configurar Supabase en config.js');
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    if (error) toast(error.message);
   });
 }
 
-if (DEMO && DEMO_ROLE) {
-  loadMe().then(() => { tab = me?.sections?.[0] || 'incendio'; syncNav(); render(); });
-} else {
-  loadMe().then(() => { render(); });
-}
+if (DEMO && DEMO_ROLE) { loadMe().then(() => { tab = 'reportar'; cat = me.sections[0]; syncNav(); render(); }); } else { refreshProfile(); render(); }
 </script>
 </body>
 </html>
