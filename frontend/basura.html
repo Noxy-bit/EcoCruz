@@ -146,7 +146,7 @@ function select(id) { selected = id; const r = rows.find((x) => x.id === id); if
 function drawMarkers() {
   if (!map) return;
   Object.values(markers).forEach((m) => m.remove()); markers = {};
-  for (const r of rows) {
+  for (const r of rows.filter((x) => Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude))) {
     const m = L.circleMarker([r.latitude, r.longitude], { radius: 10, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 0.95 }).addTo(map);
     m.bindPopup(`<b>${esc(r.description || 'Basura')}</b><br>${esc(ago(r.created_at))}`);
     m.on('click', () => { selected = r.id; paint(); });

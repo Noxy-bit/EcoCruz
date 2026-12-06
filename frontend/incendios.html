@@ -190,7 +190,7 @@ function select(id) { selected = id; const r = rows.find((x) => x.id === id); if
 function drawMarkers() {
   if (!map) return;
   Object.values(markers).forEach((m) => m.remove()); markers = {};
-  for (const r of rows) {
+  for (const r of rows.filter((x) => Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude))) {
     const done = r.status === 'RESOLVED';
     const m = L.circleMarker([r.latitude, r.longitude], { radius: r.status === 'PENDING' ? 12 : 9, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: done ? 0.35 : 0.95 }).addTo(map);
     m.bindPopup(`<b>${esc(r.description || 'Incendio')}</b><br>${esc(STATUS[r.status])} · ${esc(ago(r.created_at))}`);
