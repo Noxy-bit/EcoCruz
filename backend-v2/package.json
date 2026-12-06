@@ -79,6 +79,9 @@
     ],
     "coverageDirectory": "./coverage",
     "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^pdfkit$": "<rootDir>/test/__mocks__/pdfkit.ts"
+    },
     "roots": [
       "<rootDir>/src/"
     ]
