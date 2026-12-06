@@ -157,8 +157,9 @@ async function api(path, opts = {}) {
     if (path.startsWith('/reports/incendio')) return { json: async () => [...DB].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) };
     throw new Error('Exportar no está disponible en el modo demo');
   }
-  const headers = { 'Content-Type': 'application/json' };
-  if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  const token = localStorage.getItem('ecocruz_token') || session?.access_token;
+  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(CFG.API_URL + path, { ...opts, headers });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Error ${res.status}`);
   return res;
@@ -332,16 +333,32 @@ function showLogin() {
   $('#app').innerHTML = `<div class="login"><b style="font-size:16px">Acceso de bomberos</b><span style="font-size:12px;opacity:.7">Solo para cuentas de bomberos. Cada institución gestiona su sección.</span>
     <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña"><button class="btn pri" id="go">Entrar</button><a class="btn" href="?demo=1" style="text-align:center;text-decoration:none">Ver en modo demo (sin cuenta)</a></div>`;
   $('#go').onclick = async () => {
-    if (!sb) return toast('Falta configurar Supabase en config.js');
-    const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
-    if (error) return toast(`${error.message}`);
-    session = data.session;
+    const email = $('#em').value.trim(), password = $('#pw').value;
+    let logged = false;
+    try {
+      const r = await fetch(CFG.API_URL + '/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        localStorage.setItem('ecocruz_token', d.access_token);
+        session = { access_token: d.access_token };
+        logged = true;
+      }
+    } catch {}
+    if (!logged) {
+      if (!sb) return toast('Credenciales inválidas o backend sin conexión');
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return toast(`${error.message}`);
+      session = data.session;
+    }
     try { me = await (await api('/reports/me')).json(); } catch { me = null; }
-    if (!me || !me.sections.includes('incendio')) { await sb.auth.signOut(); session = null; return toast('Esta cuenta no gestiona incendios'); }
+    if (!me || !me.sections.includes('incendio')) { localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; return toast('Esta cuenta no gestiona incendios'); }
     showPanel();
   };
 }
-$('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
+$('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
 let scanStream = null, scanPhoto = '', scanRegistered = false, scanAutoDesc = '';
 function stopScanCam() { scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('#scanVideo').classList.add('hidden'); }
 function setScanPhoto(dataUrl) {
@@ -447,6 +464,13 @@ $('#btnSim').onclick = () => {
 
 (async () => {
   if (DEMO) { me = await (await api('/reports/me')).json(); document.title += ' (DEMO)'; return showPanel(); }
+  const localTok = localStorage.getItem('ecocruz_token');
+  if (localTok) {
+    session = { access_token: localTok };
+    try { me = await (await api('/reports/me')).json(); } catch { me = null; }
+    if (me?.sections.includes('incendio')) return showPanel();
+    localStorage.removeItem('ecocruz_token'); session = null;
+  }
   if (sb) { const { data } = await sb.auth.getSession(); if (data.session) { session = data.session; try { me = await (await api('/reports/me')).json(); } catch {} if (me?.sections.includes('incendio')) return showPanel(); } }
   showLogin();
 })();

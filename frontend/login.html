@@ -129,18 +129,35 @@ paint();
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $('#btnSubmit'); btn.disabled = true;
+  const email = $('#email').value.trim(), password = $('#password').value;
   try {
-    if (!sb) throw new Error('Falta configurar Supabase en config.js');
-    const { data, error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
-    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message);
-    const res = await fetch(CFG.API_URL + '/reports/me', { headers: { Authorization: `Bearer ${data.session.access_token}` } });
+    let token = '';
+    try {
+      const lr = await fetch(CFG.API_URL + '/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      if (lr.ok) {
+        const ld = await lr.json();
+        token = ld.access_token || '';
+        if (token) localStorage.setItem('ecocruz_token', token);
+      }
+    } catch {}
+    if (!token) {
+      if (!sb) throw new Error('Correo o contraseña incorrectos');
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message);
+      token = data.session.access_token;
+    }
+    const res = await fetch(CFG.API_URL + '/reports/me', { headers: { Authorization: `Bearer ${token}` } });
     const me = res.ok ? await res.json() : null;
     const c = CATS[cat];
-    if (!me || !me.role) { await sb.auth.signOut(); throw new Error('Esta cuenta no es de una institución. Si eres ciudadano, entra desde la app.'); }
+    if (!me || !me.role) { localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); throw new Error('Esta cuenta no es de una institución. Si eres ciudadano, entra desde la app.'); }
     if (me.role === 'ADMIN') { location.href = 'admin.html'; return; }
     if (me.role !== c.role) {
       const own = Object.values(CATS).find((x) => x.role === me.role);
-      await sb.auth.signOut();
+      localStorage.removeItem('ecocruz_token');
+      await sb?.auth.signOut();
       throw new Error(`Esta cuenta es de ${own ? own.who : me.role}. Elige la problemática ${own ? own.label : ''} para entrar.`.replace(/ \.$/, '.'));
     }
     location.href = c.page;

@@ -236,8 +236,9 @@ async function loadMe() {
 
 async function api(path, opts = {}) {
   if (DEMO) return demoApi(path, opts);
-  const headers = { 'Content-Type': 'application/json' };
-  if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  const token = session?.access_token || localStorage.getItem('ecocruz_token') || '';
+  if (token && !opts.skipAuth) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(CFG.API_URL + path, { ...opts, headers });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Error ${res.status}`);
   return res;
@@ -336,69 +337,44 @@ function renderReportar(main) {
     <div class="lbl">Categoría del incidente</div>
     <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
     <div class="dest"><small>Destino automático</small><b>${esc(S.dest)}</b><span>${esc(S.dest)} · ${esc(S.how)}</span></div>
-    <input type="text" id="desc" placeholder="Descripción (siempre editable, opcional)" maxlength="500" value="${esc(d.description || '')}">
-    <input type="file" id="filePick" accept="image/*" class="hidden">
-    <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small id="aiPhotoHint">${d.photo ? 'Foto cargada; al enviar la IA identificará el incidente.' : 'Toma o sube una foto; la IA la analiza al enviar'}</small></div><span id="thumb"></span>
-      <button type="button" id="pick">${d.photo ? 'Repetir<br>foto' : '+<br>Foto'}</button><button type="button" id="pickFile">Subir</button></div>
-    <div id="aiFeedback" class="gps hidden" style="text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px"></div>
+    <input type="text" id="desc" placeholder="Descripción (opcional)" maxlength="500" value="${esc(d.description || '')}">
+    <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small>Incluye GPS y hora</small></div><span id="thumb"></span>
+      <button type="button" id="pick">${d.photo ? 'Repetir<br>foto' : '+<br>Foto'}</button></div>
     <button class="send" id="send">Enviar reporte ahora</button>`;
   main.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => { cat = t.dataset.cat; renderReportar(main); }));
   if (d.photo) $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
-  if (d.lastFeedback) { const fb = $('#aiFeedback'); fb.textContent = d.lastFeedback; fb.classList.remove('hidden'); }
   $('#desc').addEventListener('input', (e) => { d.description = e.target.value; });
   $('#pick').addEventListener('click', openCamera);
-  $('#pickFile').addEventListener('click', () => $('#filePick').click());
-  $('#filePick').addEventListener('change', (ev) => {
-    const f = ev.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => compressDataUrl(reader.result).then((dataUrl) => setDraftPhoto(cat, dataUrl));
-    reader.readAsDataURL(f);
-  });
   $('#send').addEventListener('click', () => send(cat));
   $('#gpsRetry')?.addEventListener('click', () => { const t = $('#gpsTxt'); if (t) t.textContent = 'Buscando ubicación…'; refreshGps(); });
   gpsChip(); refreshGps();
 }
-function compressDataUrl(src) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const sc = Math.min(1, 1280 / Math.max(img.width || 1, img.height || 1));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round((img.width || 1) * sc));
-      c.height = Math.max(1, Math.round((img.height || 1) * sc));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL('image/jpeg', 0.72));
-    };
-    img.onerror = () => resolve(src);
-    img.src = src;
-  });
-}
-function setDraftPhoto(key, dataUrl) {
-  const d = draft[key] ||= {};
-  d.photo = dataUrl;
-  d.lastFeedback = '';
-  const th = $('#thumb');
-  if (th) th.innerHTML = `<img src="${dataUrl}" alt="foto">`;
-  const pk = $('#pick');
-  if (pk) pk.innerHTML = 'Repetir<br>foto';
-  const hint = $('#aiPhotoHint');
-  if (hint) hint.textContent = 'Foto lista. Edita la descripción si quieres y toca Enviar.';
+function encodeCanvasBelowLimit(canvas, maxBytes = 900000) {
+  for (const q of [0.72, 0.56, 0.42]) {
+    const out = canvas.toDataURL('image/jpeg', q);
+    if (out.length <= maxBytes) return out;
+  }
+  return canvas.toDataURL('image/jpeg', 0.35);
 }
 let camStream = null;
 async function openCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) return toast('Tu navegador no permite usar la cámara; usa el botón "Subir"');
+  if (!navigator.mediaDevices?.getUserMedia) return toast('Tu navegador no permite usar la cámara (se necesita HTTPS)');
   try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
-  catch { return toast('Sin acceso a cámara; puedes usar el botón "Subir"'); }
+  catch { return toast('Permite el acceso a la cámara para tomar la foto'); }
   const v = $('#camVideo'); v.srcObject = camStream; $('#camModal').classList.remove('hidden');
 }
 function stopCamera() { camStream?.getTracks().forEach((t) => t.stop()); camStream = null; $('#camModal')?.classList.add('hidden'); }
 function capturePhoto() {
   const v = $('#camVideo'); if (!v.videoWidth) return toast('La cámara aún no está lista');
-  const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
-  c.width = v.videoWidth * sc; c.height = v.videoHeight * sc; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const sc = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(v.videoWidth * sc));
+  c.height = Math.max(1, Math.round(v.videoHeight * sc));
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const d = draft[cat] ||= {};
+  d.photo = encodeCanvasBelowLimit(c);
   stopCamera();
-  setDraftPhoto(cat, c.toDataURL('image/jpeg', 0.72));
+  $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
+  $('#pick').innerHTML = 'Repetir<br>foto';
 }
 
 function getPosition() {
@@ -409,34 +385,40 @@ function getPosition() {
 
 async function send(key) {
   const d = draft[key], btn = $('#send');
-  if (!d?.photo) return toast('Primero toma o sube una foto');
+  if (!d?.photo) return toast('Primero adjunta una foto');
+  if (btn.disabled) return;
   const manualDesc = ($('#desc')?.value || '').trim();
   d.description = manualDesc;
   btn.disabled = true; const label = btn.textContent;
+  btn.textContent = 'Enviando...';
   try {
-    btn.textContent = 'Obteniendo ubicación…';
-    let posFallback = false;
-    const pos = gps || await getPosition().catch(() => {
-      posFallback = true;
-      const [la, ln] = CFG.MAP_CENTER;
-      return { latitude: la, longitude: ln };
-    });
-    gps = { latitude: pos.latitude, longitude: pos.longitude }; gpsChip();
-    if (posFallback) toast('GPS no disponible; se usó ubicación base de Santa Cruz');
-    btn.textContent = 'Analizando foto con IA y enviando…';
-    const created = await (await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify({
-      image: d.photo, description: manualDesc || undefined, latitude: pos.latitude, longitude: pos.longitude }) })).json();
-    const aiText = created?.aiSummary ? `IA detectó: ${created.aiSummary}` : 'La IA no identificó detalles específicos; se registró tu envío manual.';
-    draft[key] = { lastFeedback: aiText };
-    toast(`Reporte enviado a ${SECTIONS[key].dest}. ${aiText}` + (citizen ? ' (Guardado en Mis reportes)' : ''));
+    let pos = gps;
+    if (!pos || !Number.isFinite(Number(pos.latitude)) || !Number.isFinite(Number(pos.longitude))) {
+      pos = await getPosition().catch(() => {
+        const [la, ln] = CFG.MAP_CENTER;
+        return { latitude: la, longitude: ln };
+      });
+    }
+    const lat = Number(pos.latitude), lng = Number(pos.longitude);
+    gps = { latitude: lat, longitude: lng }; gpsChip();
+    const payload = {
+      image: d.photo,
+      latitude: lat,
+      longitude: lng,
+      ...(manualDesc ? { description: manualDesc } : {}),
+    };
+    try {
+      await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify(payload) });
+    } catch (err) {
+      if (!/401|unauthor|token/i.test(err.message || '')) throw err;
+      await api(`/reports/${key}`, { method: 'POST', skipAuth: true, body: JSON.stringify(payload) });
+    }
+    draft[key] = {};
+    toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : ''));
     renderReportar($('#main'));
   } catch (e) {
-    const fb = $('#aiFeedback');
-    if (fb) {
-      fb.textContent = `No se pudo completar el envío automático (${e.message || 'error de red'}). Tu descripción sigue editable para reintentar.`;
-      fb.classList.remove('hidden');
-    }
-    toast(e.message || 'No se pudo enviar'); btn.disabled = false; btn.textContent = label;
+    toast(e.message || 'No se pudo enviar');
+    btn.disabled = false; btn.textContent = label;
   }
 }
 
@@ -504,6 +486,7 @@ function cardHtml(key, r) {
 async function renderMap(main) {
   main.innerHTML = `
     <div class="maphead"><span id="mapTitle"></span><button id="mapChange">Cambiar sección</button></div>
+    <div id="mapStatus" class="gps hidden" style="text-align:left;background:#f8e3dc;color:#8a3b25;border:1px solid #e0b4a8;border-radius:12px;padding:10px 12px"></div>
     <div id="map"></div>
     <div class="panel ${isInstitution() ? '' : 'hidden'}" id="exportPanel">
       <b>Documento de reportes de: ${me ? esc(me.sections.map((k) => SECTIONS[k].label).join(', ')) : ''} (generado con Gemini)</b>
@@ -513,19 +496,45 @@ async function renderMap(main) {
   const NAMES = { basura: ['#16a34a', 'Mapa de basura'], incendio: ['#dc2626', 'Mapa de incendios'], desague: ['#0ea5e9', 'Mapa de desagües'], todas: ['#1F4F30', 'Todas las secciones'] };
   $('#mapTitle').innerHTML = `<i class="dot" style="background:${NAMES[mapSection][0]}"></i>${NAMES[mapSection][1]}`;
   $('#mapChange').addEventListener('click', openMapModal);
+  if (map) { try { map.remove(); } catch {} map = null; }
   map = L.map('map').setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+  setTimeout(() => map?.invalidateSize(), 120);
   const COLORS = { verde:'#16a34a', rojo:'#dc2626', celeste:'#0ea5e9' };
+  const TYPE_COLOR = { basura:'verde', incendio:'rojo', desague:'celeste' };
+  const endpoint = mapSection === 'todas' ? '/reports/map' : `/reports/${mapSection}`;
   try {
-    const rows = await (await api('/reports/map')).json();
-    for (const r of rows.filter((x) => (mapSection === 'todas' || x.type === mapSection) && Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude))) {
-      const m = L.circleMarker([r.latitude, r.longitude], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[r.color], fillOpacity: 0.95 }).addTo(map);
-      const detail = r.type === 'basura' ? '' : (STATUS_LABEL[r.status] || '');
+    const raw = await (await api(endpoint)).json();
+    const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : []);
+    const bounds = [];
+    for (const r of list) {
+      const sec = String(r.type || (mapSection === 'todas' ? 'basura' : mapSection)).toLowerCase();
+      if (mapSection !== 'todas' && sec !== mapSection) continue;
+      const lat = Number(r.latitude ?? r.lat);
+      const lng = Number(r.longitude ?? r.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) continue;
+      const col = r.color || TYPE_COLOR[sec] || 'rojo';
+      const m = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[col] || '#dc2626', fillOpacity: 0.95 }).addTo(map);
+      const detail = sec === 'basura' ? '' : (STATUS_LABEL[r.status] || '');
       const pop = document.createElement('div');
-      pop.innerHTML = `<b>${esc(SECTIONS[r.type].label)}</b><br>${esc(detail)}<br>${esc(r.description || '')}<br>${r.imageUrl ? `<img src="${safeUrl(r.imageUrl)}" style="width:140px;border-radius:8px;margin-top:4px">` : ''}`;
+      pop.innerHTML = `<b>${esc(SECTIONS[sec]?.label || sec)}</b><br>${esc(detail)}<br>${esc(r.description || '')}<br>${r.imageUrl ? `<img src="${safeUrl(r.imageUrl)}" style="width:140px;border-radius:8px;margin-top:4px">` : ''}`;
       m.bindPopup(pop);
+      bounds.push([lat, lng]);
     }
-  } catch { toast('No se pudo cargar el mapa'); }
+    if (bounds.length) {
+      map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+    } else {
+      const st = $('#mapStatus');
+      st.style.background = '#fff'; st.style.color = 'var(--muted)'; st.style.borderColor = 'var(--line)';
+      st.textContent = 'No hay reportes con coordenadas válidas en esta sección todavía.';
+      st.classList.remove('hidden');
+    }
+  } catch (err) {
+    const st = $('#mapStatus');
+    st.textContent = `No se pudieron cargar los reportes del mapa (${err?.message || 'error de red con el backend'}). Verifica que el backend/túnel esté activo.`;
+    st.classList.remove('hidden');
+    toast('No se pudo cargar el mapa');
+  }
   $('#exportPanel')?.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
 }
 async function exportDoc(fmt) {
