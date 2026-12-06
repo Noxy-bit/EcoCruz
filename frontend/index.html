@@ -68,22 +68,105 @@
   .cancel { border:0; background:none; color:var(--muted); font-size:14px; padding:6px; cursor:pointer; }
   .hidden { display:none !important; }
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:14px; font-size:13px; z-index:9999; }
+
+  /* ===== EcoCruz · refinamiento visual y adaptación PC / tablet / móvil ===== */
+  .hero, .foot, .inst-link { display:none; }
+  nav button { min-height:44px; }
+  header button, .inst-link { min-height:40px; }
+  .tile { min-height:92px; }
+  .tile:hover { transform:translateY(-2px); box-shadow:var(--shadow-sm); }
+  .tile.on { box-shadow:0 0 0 4px rgba(90,205,90,.18); }
+  .box, .evid, .panel, .card { box-shadow:var(--shadow-sm); }
+  .evid { background:#fff; }
+  .evid:hover { border-color:var(--mint); }
+  .evid img { width:64px; height:64px; border:2px solid var(--mint); }
+  .send { min-height:54px; font-weight:500; box-shadow:0 6px 16px rgba(90,205,90,.35); }
+  .send:hover:not(:disabled) { filter:brightness(.96); transform:translateY(-1px); }
+  .lbl { font-weight:500; text-transform:uppercase; font-size:11.5px; letter-spacing:.8px; }
+  .retry { display:none; border:1px solid var(--line); background:var(--sand); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:12px; cursor:pointer; }
+  .chip.off + .retry { display:inline-flex; }
+  .gps-help { font-size:12px; color:var(--muted); line-height:1.4; }
+  .empty-state { margin-top:12px; }
+  #toast { max-width:min(92vw,460px); text-align:center; }
+  .modal { backdrop-filter:blur(2px); }
+  @media (max-width:520px) {
+    body { padding:0; background:var(--bg); }
+    .app { max-width:none; height:100dvh; max-height:none; border-radius:0; box-shadow:none; }
+    main { padding:6px 16px 14px; }
+  }
+  @media (min-width:521px) and (max-width:1023px) { .app { max-width:640px; } .sheet { max-width:640px; } }
+  @media (min-width:1024px) {
+    body { display:block; padding:0; background:var(--bg); }
+    .app { max-width:none; width:100%; height:auto; min-height:100vh; max-height:none; border-radius:0; box-shadow:none; overflow:visible; }
+    header { position:sticky; top:0; z-index:50; min-height:72px; padding:14px max(32px, calc((100vw - 1180px) / 2)); background:rgba(244,241,234,.93); backdrop-filter:blur(10px); }
+    header .brand img { height:36px; }
+    header button { padding:10px 20px; font-size:14px; border-radius:12px; }
+    .inst-link { display:inline-flex; align-items:center; font-size:14px; color:var(--ink); text-decoration:none; padding:0 14px; border-radius:12px; background:var(--sand); }
+    .inst-link:hover { background:#dcd6c6; }
+    nav { position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:60; background:var(--sand); border-radius:999px; padding:4px; display:flex; gap:2px; box-shadow:inset 0 0 0 1px var(--line); }
+    nav button { color:var(--ink); font-size:14.5px; padding:0 22px; min-height:42px; border-radius:999px; }
+    nav button:hover:not(.on) { background:rgba(31,79,48,.08); }
+    nav button.on { background:var(--ink); color:#fff; }
+    .profile { padding:10px 32px 0; }
+    .hero { display:none; }
+    body[data-tab="reportar"] .hero { display:grid; grid-template-columns:1.25fr 1fr; gap:36px; align-items:center; width:calc(100% - 64px); max-width:1180px; margin:22px auto 0; padding:38px 44px; border-radius:28px; color:#fff;
+      background:radial-gradient(120% 140% at 100% 0%, #2a6340 0%, var(--forest) 55%); box-shadow:var(--shadow-md); }
+    .hero h1 { font-size:38px; line-height:1.08; font-weight:700; letter-spacing:-1px; }
+    .hero h1 em { font-style:normal; color:var(--mint); }
+    .hero p { margin-top:14px; font-size:16px; line-height:1.5; color:#cfe0d2; max-width:46ch; }
+    .hero ol { list-style:none; margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; }
+    .hero ol li { display:flex; align-items:center; gap:8px; font-size:13px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.14); padding:8px 14px; border-radius:999px; }
+    .hero ol b { display:inline-flex; width:20px; height:20px; border-radius:50%; background:var(--mint); color:var(--forest); align-items:center; justify-content:center; font-size:12px; }
+    .route { display:flex; flex-direction:column; gap:10px; }
+    .route div { display:flex; align-items:center; gap:12px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:18px; padding:13px 16px; font-size:14px; }
+    .route i { width:12px; height:12px; border-radius:50%; flex:none; }
+    .route small { display:block; font-size:12px; color:#b3c4b3; }
+    .route b { font-weight:500; }
+    main { flex:none; overflow:visible; width:100%; max-width:1180px; margin:0 auto; padding:26px 32px 44px; gap:12px; }
+    body[data-tab="reportar"] main { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); column-gap:36px; align-content:start; }
+    body[data-tab="reportar"] main > * { grid-column:1; }
+    body[data-tab="reportar"] main > .dest { grid-column:2; grid-row:1 / span 9; position:sticky; top:100px; align-self:start; padding:30px; gap:6px; border-radius:24px; background:radial-gradient(120% 120% at 0% 0%, #2a6340, var(--forest) 60%); box-shadow:var(--shadow-md); }
+    .dest b { font-size:26px; letter-spacing:-.4px; }
+    .dest::after { content:"Se envía con tu ubicación GPS.\A La foto viaja como evidencia.\A Recibes confirmación al instante."; white-space:pre-line; margin-top:16px; padding-top:16px; border-top:1px solid rgba(255,255,255,.16); font-size:13.5px; line-height:1.7; color:#cfe0d2; }
+    #map { min-height:max(420px, calc(100vh - 230px)); }
+    #list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    #list .card { margin-bottom:0; }
+    #list > .gps, #list > .empty-state, #list > .loading { grid-column:1 / -1; }
+    .modal { align-items:center; }
+    .sheet { border-radius:28px; max-width:480px; }
+    .foot { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; max-width:1180px; width:100%; margin:0 auto; padding:22px 32px 30px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); }
+  }
 </style>
+<link rel="stylesheet" href="eco-tokens.css">
 <link rel="stylesheet" href="eco-logo.css">
 </head>
 <body>
 <div class="app">
   <header>
     <div class="brand"><span class="eco-logo"><img src="logo-header.png" alt="EcoCruz – Una iniciativa para una SCZ más verde"><svg class="eco-hat" viewBox="0 0 44 28" aria-hidden="true" focusable="false"><ellipse cx="22" cy="22.500" rx="21" ry="4.800" fill="#D9AE5C" stroke="#9A7027" stroke-width="1"/><path d="M10 21.500C10 9 14 3.500 22 3.500S34 9 34 21.500z" fill="#E8C57A" stroke="#9A7027" stroke-width="1" stroke-linejoin="round"/><path d="M10.200 17.200c7 2.800 16.600 2.800 23.600 0l.2 4.300H10z" fill="#1F9D5B"/><path d="M15 11c4-2 10-2 14 0" fill="none" stroke="#B98A3E" stroke-width="1" stroke-linecap="round"/></svg></span></div>
+    <a class="inst-link" href="login.html">Acceso instituciones</a>
     <button id="btnLogin">Iniciar sesión</button>
   </header>
   <div class="profile" id="profile"></div>
+  <section class="hero" aria-label="Cómo funciona EcoCruz">
+    <div>
+      <h1>Reporta en segundos.<br><em>Tu ciudad responde.</em></h1>
+      <p>Una foto y tu ubicación bastan: EcoCruz envía el reporte directo a la institución que debe atenderlo en Santa Cruz de la Sierra.</p>
+      <ol><li><b>1</b>Elige la categoría</li><li><b>2</b>Toma la foto</li><li><b>3</b>Enviamos el aviso</li></ol>
+    </div>
+    <div class="route" aria-hidden="true">
+      <div><i style="background:#ef4444"></i><span><small>Incendio</small><b>Bomberos, con alarma sonora</b></span></div>
+      <div><i style="background:#38bdf8"></i><span><small>Desagüe</small><b>Cooperativa de agua</b></span></div>
+      <div><i style="background:#4ade80"></i><span><small>Basura</small><b>Cooperativa de residuos</b></span></div>
+    </div>
+  </section>
   <main id="main"></main>
-  <nav>
+  <nav aria-label="Secciones">
     <button data-tab="reportar" class="on">Reportar</button>
     <button data-tab="mapa">Mapa</button>
     <button data-tab="reportes">Mis reportes</button>
   </nav>
+  <footer class="foot"><span>EcoCruz · Santa Cruz de la Sierra</span><span>Reporta incendios, desagües y basura. Cada aviso llega a quien puede atenderlo.</span></footer>
 </div>
 <div class="modal hidden" id="mapModal"><div class="sheet">
   <h3>¿Qué sección del mapa quieres ver?</h3><p>Elige el tipo de reportes que se mostrarán.</p>
@@ -103,7 +186,7 @@
     </div>
   </div>
 </div>
-<div id="toast" class="hidden"></div>
+<div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -225,6 +308,7 @@ $('#btnLogin').addEventListener('click', async () => {
 function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
 
 function render() {
+  document.body.dataset.tab = tab;
   const main = $('#main');
   if (tab === 'mapa') return renderMap(main);
   if (tab === 'login') return renderLogin(main);
@@ -241,13 +325,13 @@ function gpsChip() {
 }
 function refreshGps() {
   getPosition().then((p) => { gps = { latitude: p.latitude, longitude: p.longitude }; gpsChip(); })
-    .catch(() => { gps = null; gpsChip(); const t = $('#gpsTxt'); if (t) t.textContent = 'Activa la ubicación del teléfono'; });
+    .catch(() => { gps = null; gpsChip(); const t = $('#gpsTxt'); if (t) t.textContent = 'Ubicación desactivada. Actívala para que sepan dónde acudir.'; });
 }
 function renderReportar(main) {
   const S = SECTIONS[cat];
   main.innerHTML = `
     <div class="lbl">Ubicación GPS actual</div>
-    <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span></div>
+    <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span><button type="button" class="retry" id="gpsRetry">Reintentar</button></div>
     <div class="lbl">Categoría del incidente</div>
     <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
     <div class="dest"><small>Destino automático</small><b>${esc(S.dest)}</b><span>${esc(S.dest)} · ${esc(S.how)}</span></div>
@@ -260,6 +344,7 @@ function renderReportar(main) {
   if (d.photo) $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
   $('#pick').addEventListener('click', openCamera);
   $('#send').addEventListener('click', () => send(cat));
+  $('#gpsRetry')?.addEventListener('click', () => { const t = $('#gpsTxt'); if (t) t.textContent = 'Buscando ubicación…'; refreshGps(); });
   gpsChip(); refreshGps();
 }
 let camStream = null;
@@ -311,11 +396,11 @@ async function renderReportes(main) {
         <button class="send" id="goLogin">Iniciar sesión</button></div>`;
     return $('#goLogin').addEventListener('click', () => { tab = 'login'; syncNav(); render(); });
   }
-  main.innerHTML = `<div class="lbl">Historial de ${esc(citizen?.name || 'tu cuenta')}</div><div id="list"><p class="gps">Cargando…</p></div>`;
+  main.innerHTML = `<div class="lbl">Historial de ${esc(citizen?.name || 'tu cuenta')}</div><div id="list"><p class="loading">Cargando tu historial…</p></div>`;
   try {
     const rows = await (await api('/reports/mine')).json();
     if (tab !== 'reportes') return;
-    $('#list').innerHTML = rows.length ? rows.map(mineCard).join('') : '<p class="gps" style="margin-top:12px">Aún no has hecho reportes. Los que envíes con tu sesión iniciada aparecerán aquí.</p>';
+    $('#list').innerHTML = rows.length ? rows.map(mineCard).join('') : '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12.5h5M9.5 16h5"/></svg><b>Aún no has hecho reportes</b><span>Los que envíes con tu sesión iniciada aparecerán aquí.</span></div>';
   } catch (e) {
     if (/token|sesi[oó]n|unauthor|401/i.test(e.message || '')) { // sesión vencida o cuenta dada de baja: volver a pedir login
       await sb?.auth.signOut().catch(() => {}); session = null; me = null; citizen = null; refreshProfile();

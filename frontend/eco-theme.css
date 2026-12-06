@@ -1,3 +1,4 @@
+@import url("eco-tokens.css");
 /* Tema EcoCruz para los paneles de PC: mismo lenguaje que la app del teléfono
    (tipografía Ubuntu, marfil + verde bosque + menta, tarjetas redondeadas, iconos de línea). */
 :root { --bg:#F4F1EA; --ink:#1F4F30; --mint:#5ACD5A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF;
@@ -55,3 +56,51 @@ td, th { border-color:var(--line) !important; }
 
 /* Acción principal: igual que "Enviar reporte ahora" del teléfono */
 #create, #go { background:var(--mint) !important; box-shadow:none !important; justify-content:center; padding:14px !important; border-radius:16px !important; font-size:16px !important; }
+
+/* ===== Refinamiento visual (tarjetas, KPI, encabezado, adaptación a pantallas) ===== */
+header { flex-wrap:wrap; gap:10px 14px !important; position:sticky; top:0; z-index:500; }
+header h1 { letter-spacing:-.2px; }
+header .who { max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px !important; }
+header .btn { min-height:40px; }
+.stats { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px !important; padding:18px 24px 0 !important; }
+.stat { min-width:0 !important; position:relative; overflow:hidden; padding:14px 18px 14px 22px !important; box-shadow:var(--shadow-sm) !important; }
+.stat::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--mint); }
+.stat.p::before { background:var(--c-fire); } .stat.a::before { background:var(--c-prog); } .stat.r::before { background:var(--c-waste); }
+.stat b { font-size:30px !important; line-height:1.1; font-weight:500; }
+.stat span { font-size:12.5px !important; color:var(--muted); opacity:1 !important; }
+.grid { gap:20px !important; }
+.col { box-shadow:var(--shadow-sm); }
+.col h2 { letter-spacing:-.1px; }
+.filters { gap:8px !important; }
+.card { border-radius:16px !important; box-shadow:var(--shadow-sm); }
+.card:hover { box-shadow:var(--shadow-md); transform:translateY(-1px); }
+.card .info { color:var(--muted) !important; }
+.badge { letter-spacing:.3px; }
+.exp { flex-wrap:wrap; gap:8px 10px !important; background:#fbfaf6; }
+.exp b { display:inline-flex; align-items:center; gap:6px; font-weight:500; margin-right:auto; }
+.exp select { border-radius:10px; border:1px solid var(--line); padding:8px 10px; background:#fff; color:var(--ink); }
+.empty { padding:34px 18px !important; text-align:center; font-size:13px; color:var(--muted); opacity:1 !important; border:1.5px dashed var(--line); border-radius:var(--r-md); margin:6px; }
+#map { border-radius:0 0 20px 20px; }
+.leaflet-container { font-family:inherit; }
+.leaflet-popup-content-wrapper { border-radius:14px; box-shadow:var(--shadow-md); }
+.btn:hover { filter:brightness(.97); }
+.btn.dark:hover { background:var(--forest) !important; }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+
+@media (max-width:1100px) { .stats, .grid { padding-left:16px !important; padding-right:16px !important; } }
+@media (max-width:640px) {
+  header { padding:10px 14px !important; }
+  header h1 { font-size:15px !important; flex-basis:100%; order:3; }
+  header .who { display:none; }
+  header .sp { display:none; }
+  header .btn { font-size:12.5px !important; padding:8px 12px !important; }
+  header .logo { margin-right:auto; }
+  .stats { gap:10px !important; padding:12px 14px 0 !important; grid-template-columns:repeat(3,1fr); }
+  .stat { padding:10px 10px 10px 14px !important; } .stat b { font-size:24px !important; } .stat span { font-size:11px !important; }
+  .grid { padding:12px 14px 18px !important; gap:14px !important; }
+  .listcol { height:auto !important; max-height:72vh; }
+  .mapcol { aspect-ratio:auto !important; height:420px !important; }
+  .exp { padding:10px 12px !important; }
+  .login { margin:36px 14px !important; width:auto !important; }
+}
+html, body { overflow-x:hidden; }

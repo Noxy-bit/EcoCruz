@@ -51,9 +51,16 @@
   .dlg h3 { font-size:16px; } .dlg p { font-size:13px; line-height:1.5; }
   .dlg .row { display:flex; gap:8px; justify-content:flex-end; }
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--verde-osc); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
+  .col, .panel { box-shadow:var(--shadow-sm); }
+  tbody tr:hover td { background:#fbfaf6; }
+  .table-wrap, .col { overflow-x:auto; }
+  td .btn { white-space:nowrap; }
+  input, select { min-height:44px; }
   @media (max-width:1000px) { .wrap { grid-template-columns:1fr; } }
+  @media (max-width:640px) { table { min-width:560px; } .dlg { width:calc(100vw - 28px); } }
 </style>
 <link rel="stylesheet" href="eco-theme.css">
+<link rel="stylesheet" href="eco-tokens.css">
 <link rel="stylesheet" href="eco-logo.css">
 </head>
 <body>

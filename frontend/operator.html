@@ -28,9 +28,16 @@
   form { padding:14px; display:flex; flex-direction:column; gap:10px; }
   .hidden { display:none !important; }
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--verde-osc); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
-  @media (max-width:980px) { .wrap { grid-template-columns:1fr; } }
+  .task-card { box-shadow:var(--shadow-sm); }
+  .task-card:hover { box-shadow:var(--shadow-md); }
+  .col { box-shadow:var(--shadow-sm); }
+  .tasks:empty::before { content:"No tienes incidentes asignados por ahora."; display:block; padding:30px 16px; text-align:center; font-size:13px; color:var(--muted); border:1.5px dashed var(--marfil2); border-radius:16px; }
+  label, form > select, form > input { font-size:13px; }
+  .btn { min-height:38px; }
+  @media (max-width:980px) { .wrap { grid-template-columns:1fr; padding:14px 14px 24px; } }
 </style>
 <link rel="stylesheet" href="eco-theme.css">
+<link rel="stylesheet" href="eco-tokens.css">
 <link rel="stylesheet" href="eco-logo.css">
 </head>
 <body>
@@ -42,19 +49,19 @@
 </header>
 
 <div id="needAuth" class="hidden" style="max-width:440px;margin:60px auto;background:#fff;border:1px solid var(--marfil2);border-radius:20px;padding:24px;text-align:center">
-  <h2 style="margin-bottom:8px">Iniciá sesión como Trabajador</h2>
-  <p style="font-size:13px;color:#6b7a70;margin-bottom:14px">Ingresá con <code>operador@agroindustrial.bo</code> para ver tus incidentes asignados.</p>
-  <a class="btn mint" href="login.html" style="text-decoration:none;display:inline-block">Ir a Iniciar Sesión</a>
+  <h2 style="margin-bottom:8px">Inicia sesión como trabajador</h2>
+  <p style="font-size:13px;color:#6b7a70;margin-bottom:14px">Ingresa con la cuenta que te asignó tu empresa para ver tus incidentes asignados.</p>
+  <a class="btn mint" href="login.html" aria-label="Ir al acceso" style="text-decoration:none;display:inline-block">Ir a Iniciar Sesión</a>
 </div>
 
 <div class="wrap hidden" id="opRoot">
   <div class="col">
-    <h2><span>🛠 Mis Incidentes Asignados</span><button class="btn" id="btnRefresh">↻ Actualizar</button></h2>
+    <h2><span style="display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.500 2.500-2.500-.5-.5-2.500z"/></svg>Mis incidentes asignados</span><button class="btn" id="btnRefresh">Actualizar</button></h2>
     <div class="tasks" id="tasksList"></div>
   </div>
 
   <div class="col">
-    <h2>⚠️ Reportar Nuevo Riesgo en Planta</h2>
+    <h2 style="display:flex;align-items:center;justify-content:flex-start"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M12 4 3 19.500h18z"/><path d="M12 10v4.500M12 17.200v.1"/></svg>Reportar nuevo riesgo en planta</h2>
     <form id="riskForm">
       <select id="zoneSelect" required></select>
       <input type="text" id="riskDesc" required placeholder="Ej. Cableado expuesto o falta de EPP en línea 2">
@@ -121,10 +128,10 @@ async function loadTasks() {
         ${!isClosed ? `
           <input type="text" id="note-${esc(t.id)}" placeholder="Nota de cierre o avance..." value="${esc(t.closureNotes || '')}">
           <div style="display:flex;gap:8px">
-            ${t.status !== 'in_progress' ? `<button class="btn" data-st="in_progress" data-id="${esc(t.id)}">▶ En progreso</button>` : ''}
-            <button class="btn mint" data-st="verified_closed" data-id="${esc(t.id)}">✓ Marcar Cerrado</button>
+            ${t.status !== 'in_progress' ? `<button class="btn" data-st="in_progress" data-id="${esc(t.id)}">En progreso</button>` : ''}
+            <button class="btn mint" data-st="verified_closed" data-id="${esc(t.id)}">Marcar cerrado</button>
           </div>
-        ` : `<div style="font-size:12px;color:#0d6b4a">✓ Cerrado: ${esc(t.closureNotes || 'Verificado')}</div>`}
+        ` : `<div style="font-size:12px;color:#0d6b4a">Cerrado: ${esc(t.closureNotes || 'Verificado')}</div>`}
       </div>`;
   }).join('');
 
