@@ -1,0 +1,78 @@
+# =============================================================================
+# EcoCruz v2 backend — multi-stage image (Node 22 + Prisma + NestJS)
+# =============================================================================
+# Build from the repository root with the backend as build context:
+#
+#   docker build -f infra/deploy/Dockerfile.backend -t ecocruz-backend ./backend
+#
+# Render/Railway/Fly.io: see render.yaml in this folder.
+#
+# Node is pinned to 22 on Alpine. Prisma 6 needs openssl at build AND run time,
+# so both stages install it explicitly.
+# =============================================================================
+
+# syntax=docker/dockerfile:1.7
+
+ARG NODE_VERSION=22
+
+# -----------------------------------------------------------------------------
+# Stage 1 — dependencies (cached on package-lock.json)
+# -----------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS deps
+WORKDIR /app
+
+RUN apk add --no-cache openssl libc6-compat
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+# -----------------------------------------------------------------------------
+# Stage 2 — build (Prisma client + Nest compile)
+# -----------------------------------------------------------------------------
+FROM deps AS build
+WORKDIR /app
+
+COPY prisma ./prisma
+RUN npx prisma generate
+
+COPY tsconfig.json tsconfig.build.json nest-cli.json ./
+COPY src ./src
+RUN npm run build
+
+# -----------------------------------------------------------------------------
+# Stage 3 — runtime
+# -----------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=3001 \
+    PRISMA_HIDE_UPDATE_MESSAGE=1
+
+RUN apk add --no-cache openssl libc6-compat \
+ && addgroup -S app && adduser -S app -G app
+
+# node_modules is copied from the builder on purpose: it already contains the
+# generated Prisma client and the prisma CLI needed for an optional first-boot
+# `db push`. The image is bigger but a cold deploy always works.
+COPY --from=build --chown=app:app /app/node_modules ./node_modules
+COPY --from=build --chown=app:app /app/dist         ./dist
+COPY --from=build --chown=app:app /app/prisma       ./prisma
+COPY --from=build --chown=app:app /app/package.json ./package.json
+
+# nest build emits dist/src/main.js when prisma/seed.ts is part of the TS
+# program (the case in this repo). Normalise so `node dist/main` always works.
+RUN if [ ! -f dist/main.js ] && [ -f dist/src/main.js ]; then \
+      ln -s src/main.js dist/main.js; \
+    fi
+
+USER app
+EXPOSE 3001
+
+# Docker/Compose health check (no curl in alpine: use Node's global fetch).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+# RUN_DB_PUSH_ON_BOOT=true pushes schema.prisma on every boot (idempotent,
+# refuses destructive changes). Leave it false once the database is in sync.
+CMD ["sh", "-c", "if [ \"${RUN_DB_PUSH_ON_BOOT:-false}\" = \"true\" ]; then echo '[entrypoint] prisma db push'; npx prisma db push --skip-generate; fi; exec node dist/main.js"]

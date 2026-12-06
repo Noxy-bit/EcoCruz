@@ -1,0 +1,491 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganizationType {
+  industry
+  municipality
+  university
+  school
+  private_company
+
+  @@map("organization_type")
+}
+
+enum UserRole {
+  super_admin
+  org_admin
+  hse_supervisor
+  operator
+  reporter
+
+  @@map("user_role")
+}
+
+enum EcoCruzModule {
+  eco_incendios
+  eco_basura
+  eco_alcantarillado
+
+  @@map("ecocruz_module")
+}
+
+enum IncidentSeverity {
+  low
+  medium
+  high
+  critical
+
+  @@map("incident_severity")
+}
+
+enum IncidentStatus {
+  detected
+  assigned
+  in_progress
+  verified_closed
+
+  @@map("incident_status")
+}
+
+enum IncidentCategory {
+  structural_fire
+  electrical_fire
+  industrial_fire
+  interface_fire
+  hazardous_waste
+  critical_accumulation
+  chemical_spill
+  route_obstruction
+  missing_ppe
+  operational_failure
+  recycling_segregation
+  urban_sanitation
+  sewer_overflow
+  water_leak
+  drain_obstruction
+  hydrant_failure
+  other
+
+  @@map("incident_category")
+}
+
+enum FireClass {
+  A
+  B
+  C
+  D
+  K
+  mixed
+  none
+
+  @@map("fire_class")
+}
+
+enum ExtinguishingAgent {
+  water_fog
+  afff_foam
+  co2
+  dry_chemical_pqs
+  wet_chemical_k
+  class_d_powder
+  containment_only
+
+  @@map("extinguishing_agent")
+}
+
+enum FireLoadLevel {
+  bajo
+  medio
+  alto
+
+  @@map("fire_load_level")
+}
+
+enum WaterUtility {
+  SAGUAPAC
+  COOPLAN_LTDA
+  COOPAPPI_RL
+  COSPAIL_RL
+  PRIVATE_PLANT
+
+  @@map("water_utility")
+}
+
+enum HydrantOperationalStatus {
+  operational
+  low_pressure
+  damaged
+  obstructed
+  out_of_service
+  unverified
+
+  @@map("hydrant_operational_status")
+}
+
+enum HydrantType {
+  columna
+  subterraneo
+
+  @@map("hydrant_type")
+}
+
+enum AlertChannel {
+  realtime
+  whatsapp
+  telegram
+  webhook
+
+  @@map("alert_channel")
+}
+
+model Organization {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode    String?          @unique @map("external_code")
+  name            String
+  slug            String           @unique
+  type            OrganizationType
+  city            String           @default("Santa Cruz de la Sierra")
+  address         String?
+  latitude        Float?
+  longitude       Float?
+  alertThresholds Json             @default("{\"min_severity_for_alert\":\"high\",\"critical_response_minutes\":15}") @map("alert_thresholds")
+  normativeRules  Json             @default("{\"enabled_laws\":[\"LEY-755-ART23\",\"LEY-1333-RASIM\",\"DL-16998-ART75\",\"LEY-449-DS2995\",\"NFPA-1710\"]}") @map("normative_rules")
+  incentiveScheme Json             @default("{\"points_by_severity\":{\"low\":15,\"medium\":30,\"high\":60,\"critical\":100},\"daily_user_cap\":500,\"rewards_catalog\":[]}") @map("incentive_scheme")
+  webhookConfig   Json             @default("{}") @map("webhook_config")
+  isActive        Boolean          @default(true) @map("is_active")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  zones           Zone[]
+  users           User[]
+  legalFrameworks LegalFramework[]
+  incidents       Incident[]
+  aiAnalyses      AiAnalysis[]
+  fireAssessments FireAssessment[]
+  incentives      IncentivesLedger[]
+  alerts          AlertsLog[]
+
+  @@map("organizations")
+}
+
+model Zone {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String           @map("organization_id") @db.Uuid
+  externalCode     String           @map("external_code")
+  name             String
+  zoneType         String           @default("operational") @map("zone_type")
+  riskLevel        IncidentSeverity @default(medium) @map("risk_level")
+  latitude         Float?
+  longitude        Float?
+  customThresholds Json?            @map("custom_thresholds")
+  isActive         Boolean          @default(true) @map("is_active")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incidents    Incident[]
+
+  @@unique([organizationId, externalCode])
+  @@index([organizationId])
+  @@map("zones")
+}
+
+model User {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String?  @map("organization_id") @db.Uuid
+  email              String   @unique
+  fullName           String?  @map("full_name")
+  passwordHash       String?  @map("password_hash")
+  role               UserRole @default(reporter)
+  institutionProfile String?  @map("institution_profile")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization      Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  reportedIncidents Incident[]         @relation("IncidentReporter")
+  assignedIncidents Incident[]         @relation("IncidentAssignee")
+  incentives        IncentivesLedger[]
+
+  @@index([organizationId])
+  @@map("users")
+}
+
+model LegalFramework {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String?          @map("organization_id") @db.Uuid
+  module             EcoCruzModule?
+  code               String           @unique
+  lawName            String           @map("law_name")
+  category           IncidentCategory
+  articleRef         String           @map("article_ref")
+  summary            String
+  requiredAction     String           @map("required_action")
+  minSeverity        IncidentSeverity @default(medium) @map("min_severity")
+  applicableOrgTypes Json             @default("[]") @map("applicable_org_types")
+  penaltyRiskLevel   String?          @map("penalty_risk_level")
+  isActive           Boolean          @default(true) @map("is_active")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incidents    Incident[]
+
+  @@index([category, organizationId])
+  @@map("legal_frameworks")
+}
+
+model Incident {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode     String?          @unique @map("external_code")
+  organizationId   String           @map("organization_id") @db.Uuid
+  zoneId           String           @map("zone_id") @db.Uuid
+  reporterId       String?          @map("reporter_id") @db.Uuid
+  assignedToId     String?          @map("assigned_to_id") @db.Uuid
+  legalFrameworkId String?          @map("legal_framework_id") @db.Uuid
+  module           EcoCruzModule    @default(eco_incendios)
+  title            String
+  description      String?
+  category         IncidentCategory
+  severity         IncidentSeverity
+  status           IncidentStatus   @default(detected)
+  evidenceUrl      String           @map("evidence_url")
+  evidencePath     String           @map("evidence_path")
+  latitude         Float?
+  longitude        Float?
+  windTelemetry    Json?            @map("wind_telemetry")
+  source           String           @default("webcam")
+  reportedByLabel  String?          @map("reported_by_label")
+  isValidReport    Boolean          @default(true) @map("is_valid_report")
+  detectedAt       DateTime         @default(now()) @map("detected_at") @db.Timestamptz(6)
+  assignedAt       DateTime?        @map("assigned_at") @db.Timestamptz(6)
+  inProgressAt     DateTime?        @map("in_progress_at") @db.Timestamptz(6)
+  verifiedClosedAt DateTime?        @map("verified_closed_at") @db.Timestamptz(6)
+  closureNotes     String?          @map("closure_notes")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  zone           Zone               @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  reporter       User?              @relation("IncidentReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  assignedTo     User?              @relation("IncidentAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  legalFramework LegalFramework?    @relation(fields: [legalFrameworkId], references: [id], onDelete: SetNull)
+  aiAnalyses     AiAnalysis[]
+  fireAssessment FireAssessment?
+  dispatches     IncidentDispatch[]
+  incentive      IncentivesLedger?
+  alerts         AlertsLog[]
+
+  @@index([organizationId, module, status, severity, detectedAt(sort: Desc)])
+  @@index([zoneId])
+  @@map("incidents")
+}
+
+model AiAnalysis {
+  id                          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incidentId                  String               @map("incident_id") @db.Uuid
+  organizationId              String               @map("organization_id") @db.Uuid
+  module                      EcoCruzModule        @default(eco_incendios)
+  provider                    String
+  modelName                   String               @map("model_name")
+  detectedItems               Json                 @default("[]") @map("detected_items")
+  category                    IncidentCategory
+  severity                    IncidentSeverity
+  confidence                  Float                @default(0)
+  isValidReport               Boolean              @map("is_valid_report")
+  matchedRegulation           String               @map("matched_regulation")
+  recommendedAction           String               @map("recommended_action")
+  estimatedRiskImpact         String               @map("estimated_risk_impact")
+  fireClass                   FireClass            @default(none) @map("fire_class")
+  recommendedExtinguishingAgent ExtinguishingAgent? @map("recommended_extinguishing_agent")
+  prohibitedAgents            Json                 @default("[]") @map("prohibited_agents")
+  smokeColorIndicator         String?              @map("smoke_color_indicator")
+  hazardScenarios             Json                 @default("[]") @map("hazard_scenarios")
+  decisionTreeRationale       String?              @map("decision_tree_rationale")
+  estimatedFireLoadLevel      FireLoadLevel?       @map("estimated_fire_load_level")
+  rawResponse                 Json?                @map("raw_response")
+  latencyMs                   Int?                 @map("latency_ms")
+  createdAt                   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId])
+  @@map("ai_analyses")
+}
+
+model FireAssessment {
+  id                          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incidentId                  String              @unique @map("incident_id") @db.Uuid
+  organizationId              String              @map("organization_id") @db.Uuid
+  fireClass                   FireClass           @map("fire_class")
+  recommendedExtinguishingAgent ExtinguishingAgent @map("recommended_extinguishing_agent")
+  prohibitedAgents            Json                @default("[]") @map("prohibited_agents")
+  smokeColorIndicator         String?             @map("smoke_color_indicator")
+  hazardScenarios             Json                @default("[]") @map("hazard_scenarios")
+  decisionTreeRationale       String              @map("decision_tree_rationale")
+  estimatedFireLoadLevel      FireLoadLevel       @default(medio) @map("estimated_fire_load_level")
+  matchedLessonCodes          Json                @default("[]") @map("matched_lesson_codes")
+  createdAt                   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("fire_assessments")
+}
+
+model Hydrant {
+  id                String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code              String                   @unique
+  hydrantType       HydrantType              @default(columna) @map("hydrant_type")
+  latitude          Float
+  longitude         Float
+  addressRef        String                   @map("address_ref")
+  zoneName          String                   @map("zone_name")
+  waterUtility      WaterUtility             @map("water_utility")
+  operationalStatus HydrantOperationalStatus @default(operational) @map("operational_status")
+  flowRateLpm       Int?                     @map("flow_rate_lpm")
+  lastVerifiedAt    DateTime                 @default(now()) @map("last_verified_at") @db.Timestamptz(6)
+  verifiedByRole    String?                  @map("verified_by_role")
+  source            String                   @default("cooperative_seed")
+  photoUrl          String?                  @map("photo_url")
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  statusLogs HydrantStatusLog[]
+
+  @@index([operationalStatus, waterUtility])
+  @@map("hydrants")
+}
+
+model HydrantStatusLog {
+  id                    String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hydrantId             String                   @map("hydrant_id") @db.Uuid
+  previousStatus        HydrantOperationalStatus @map("previous_status")
+  newStatus             HydrantOperationalStatus @map("new_status")
+  reportedByRole        String?                  @map("reported_by_role")
+  notes                 String?
+  photoUrl              String?                  @map("photo_url")
+  maintenanceTicketCode String?                  @map("maintenance_ticket_code")
+  createdAt             DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  hydrant Hydrant @relation(fields: [hydrantId], references: [id], onDelete: Cascade)
+
+  @@map("hydrant_status_logs")
+}
+
+model Institution {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code               String   @unique
+  name               String
+  shortName          String   @map("short_name")
+  institutionType    String   @map("institution_type")
+  supportedModules   Json     @default("[]") @map("supported_modules")
+  minEscalationLevel Int      @default(1) @map("min_escalation_level")
+  contactChannel     String?  @map("contact_channel")
+  webhookUrl         String?  @map("webhook_url")
+  jurisdictionZones  Json     @default("[]") @map("jurisdiction_zones")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  routingRules RoutingRule[]
+  dispatches   IncidentDispatch[]
+
+  @@map("institutions")
+}
+
+model RoutingRule {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                String           @unique
+  module              EcoCruzModule
+  minSeverity         IncidentSeverity @map("min_severity")
+  escalationLevel     Int              @map("escalation_level")
+  institutionId       String           @map("institution_id") @db.Uuid
+  priorityOrder       Int              @default(1) @map("priority_order")
+  autoDispatchMessage String           @map("auto_dispatch_message")
+  isActive            Boolean          @default(true) @map("is_active")
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@index([module, minSeverity, escalationLevel])
+  @@map("routing_rules")
+}
+
+model IncidentDispatch {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incidentId      String    @map("incident_id") @db.Uuid
+  institutionId   String    @map("institution_id") @db.Uuid
+  escalationLevel Int       @map("escalation_level")
+  dispatchStatus  String    @default("dispatched") @map("dispatch_status")
+  rationale       String
+  dispatchedAt    DateTime  @default(now()) @map("dispatched_at") @db.Timestamptz(6)
+  acknowledgedAt  DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+
+  incident    Incident    @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId])
+  @@map("incident_dispatches")
+}
+
+model FireCaseLesson {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                 String    @unique
+  title                String
+  incidentDate         String    @map("incident_date")
+  locationRef          String    @map("location_ref")
+  fireClass            FireClass @map("fire_class")
+  rootCause            String    @map("root_cause")
+  structuralLossPct    Int?      @map("structural_loss_pct")
+  deficiencies         Json      @default("[]")
+  tacticalWarning      String    @map("tactical_warning")
+  applicableCategories Json      @default("[]") @map("applicable_categories")
+  applicableKeywords   Json      @default("[]") @map("applicable_keywords")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("fire_case_lessons")
+}
+
+model IncentivesLedger {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  incidentId     String   @unique @map("incident_id") @db.Uuid
+  points         Int
+  reason         String
+  partnerProgram String?  @map("partner_program")
+  status         String   @default("credited")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, createdAt(sort: Desc)])
+  @@map("incentives_ledger")
+}
+
+model AlertsLog {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  incidentId     String           @map("incident_id") @db.Uuid
+  severity       IncidentSeverity
+  channel        AlertChannel
+  target         String?
+  payload        Json             @default("{}")
+  deliveryStatus String           @default("pending") @map("delivery_status")
+  errorMessage   String?          @map("error_message")
+  sentAt         DateTime         @default(now()) @map("sent_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, incidentId, sentAt(sort: Desc)])
+  @@map("alerts_log")
+}

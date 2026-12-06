@@ -1,0 +1,3218 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "city": "Santa Cruz de la Sierra, Bolivia",
+    "bbox": "-17.90,-63.30,-17.68,-63.05",
+    "generated_at": "2026-12-06T05:09:42.350Z",
+    "counts": {
+      "hydrants": 31,
+      "hydrants_by_source": {
+        "saguapac_verified_sample": 16,
+        "osm_overpass": 7,
+        "cooperative_seed": 8
+      },
+      "fire_stations": 8,
+      "hospitals": 70,
+      "waste_points": 10
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-001",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2022,
+          -17.7859
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-001",
+        "hydrant_type": "columna",
+        "latitude": -17.7859,
+        "longitude": -63.2022,
+        "address_ref": "3er Anillo Externo de Circunvalación y Av. Roca y Coronado (lado Oeste)",
+        "zone_name": "3er Anillo / Av. Roca y Coronado",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. Roque Coronado Pasando 3r Anillo Int"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-002",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.201,
+          -17.7859
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-002",
+        "hydrant_type": "columna",
+        "latitude": -17.7859,
+        "longitude": -63.201,
+        "address_ref": "Av. Roca y Coronado y 3er Anillo Interno (Av. Roque Aguilera / San Javier)",
+        "zone_name": "3er Anillo / Av. Roca y Coronado",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "damaged",
+        "flow_rate_lpm": 0,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. Roca y Coronado 3RAnillo interno (Junto al Surtidor)"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-003",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1972,
+          -17.7859
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-003",
+        "hydrant_type": "columna",
+        "latitude": -17.7859,
+        "longitude": -63.1972,
+        "address_ref": "Av. Roca y Coronado esq. Calle Tucabaca",
+        "zone_name": "3er Anillo / Av. Roca y Coronado",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. ROCA y CORONADO (Servicios de Caminos)"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-004",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1998,
+          -17.7942
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-004",
+        "hydrant_type": "columna",
+        "latitude": -17.7942,
+        "longitude": -63.1998,
+        "address_ref": "Av. Piraí y 3er Anillo Interno (Av. Roque Aguilera), junto al canal",
+        "zone_name": "3er Anillo / Av. Roca y Coronado",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — AV. Pirai casi 3 Anillo Interno (En la jardinera junto al canal)"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-005",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1924,
+          -17.7755
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-005",
+        "hydrant_type": "columna",
+        "latitude": -17.7755,
+        "longitude": -63.1924,
+        "address_ref": "Av. Germán Busch esq. Calle 4 Oeste (entrada Campus Universitario UAGRM)",
+        "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. German Busch entrada al Campus Universitario"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-006",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.195,
+          -17.7809
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-006",
+        "hydrant_type": "columna",
+        "latitude": -17.7809,
+        "longitude": -63.195,
+        "address_ref": "Av. Hernando Sanabria y Calle Tucabaca / Plazuela 3 de Mayo",
+        "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. Hernando Sanabria Plazuela 3 de Mayo (frente Taller Daytona)"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-007",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1904,
+          -17.7817
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-007",
+        "hydrant_type": "columna",
+        "latitude": -17.7817,
+        "longitude": -63.1904,
+        "address_ref": "Av. Centenario (Hernando Sanabria) esq. 2do Anillo (Av. 26 de Febrero)",
+        "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. Centenario - Segundo Anillo"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-008",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1996,
+          -17.7789
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-008",
+        "hydrant_type": "columna",
+        "latitude": -17.7789,
+        "longitude": -63.1996,
+        "address_ref": "Av. Hernando Sanabria y 3er Anillo Interno (Av. Noel Kempff Mercado)",
+        "zone_name": "Campus UAGRM / 2do Anillo Av. Busch",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. Hernando Sanabria 3°Anillo Int. l Mercado 4 de Nov(ZONA PARQUE)"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-SUB-009",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1818,
+          -17.7804
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-SUB-009",
+        "hydrant_type": "subterraneo",
+        "latitude": -17.7804,
+        "longitude": -63.1818,
+        "address_ref": "Calle Charcas esq. Calle 24 de Septiembre (1er Anillo Centro)",
+        "zone_name": "Centro / Plaza 24 de Septiembre",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Subterraneo — CALLE CHARCAS ESQ 24 DE SEPTIEMBRE"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-010",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1806,
+          -17.7834
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-010",
+        "hydrant_type": "columna",
+        "latitude": -17.7834,
+        "longitude": -63.1806,
+        "address_ref": "Calle Sucre esq. Calle Chuquisaca (a 1 cuadra de Plaza 24 de Septiembre)",
+        "zone_name": "Centro / Plaza 24 de Septiembre",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — C/ SUCRE ESQ. CHUQUISACA"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-SUB-011",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1803,
+          -17.7845
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-SUB-011",
+        "hydrant_type": "subterraneo",
+        "latitude": -17.7845,
+        "longitude": -63.1803,
+        "address_ref": "Calle Ballivián esq. Calle Chuquisaca (Casco Viejo)",
+        "zone_name": "Centro / Plaza 24 de Septiembre",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "obstructed",
+        "flow_rate_lpm": 1400,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Subterraneo — CALLE BALLIVIAN ESQ. CHUQUISACA"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-SUB-012",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1825,
+          -17.7867
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-SUB-012",
+        "hydrant_type": "subterraneo",
+        "latitude": -17.7867,
+        "longitude": -63.1825,
+        "address_ref": "Calle Pari esq. Calle Independencia (Casco Viejo)",
+        "zone_name": "Centro / Plaza 24 de Septiembre",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Subterraneo — Calle Pari Esq. Independencia"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-SUB-013",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1948,
+          -17.7646
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-SUB-013",
+        "hydrant_type": "subterraneo",
+        "latitude": -17.7646,
+        "longitude": -63.1948,
+        "address_ref": "Calle Las Dalias esq. Los Flamboyanes, Equipetrol",
+        "zone_name": "Equipetrol / Norte Interno",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Subterraneo — Calle Las Dalias B\\ Guapay"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-014",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1932,
+          -17.7686
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-014",
+        "hydrant_type": "columna",
+        "latitude": -17.7686,
+        "longitude": -63.1932,
+        "address_ref": "Calle La Plata (8 Oeste) / Enrique Finot, Equipetrol",
+        "zone_name": "Equipetrol / Norte Interno",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Equipetrol C/Enrique Finot Esq. Cordova"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-015",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.194,
+          -17.766
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-015",
+        "hydrant_type": "columna",
+        "latitude": -17.766,
+        "longitude": -63.194,
+        "address_ref": "Av. Marcelo Terceros Bánzer (3er Anillo Externo) y Las Azucenas",
+        "zone_name": "Equipetrol / Norte Interno",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Tercer Anillo Externo y Pasaje Hnas Chalot"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-SAG-COL-016",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1924,
+          -17.7655
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "SAG-COL-016",
+        "hydrant_type": "columna",
+        "latitude": -17.7655,
+        "longitude": -63.1924,
+        "address_ref": "Rotonda Av. San Martín y Av. Marcelo Terceros Bánzer (Normal Enrique Finot)",
+        "zone_name": "Equipetrol / Norte Interno",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1650,
+        "source": "saguapac_verified_sample",
+        "raw_popup_text": "Hidrante Columna — Av. San Martin y entrada a la Normal Enrique F"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-OSM-HID-001",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1949452,
+          -17.7901089
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "OSM-HID-001",
+        "hydrant_type": "columna",
+        "latitude": -17.7901089,
+        "longitude": -63.1949452,
+        "address_ref": "Hidrante OSM #4136040521",
+        "zone_name": "3er Anillo / Av. Roca y Coronado",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "unverified",
+        "flow_rate_lpm": null,
+        "source": "osm_overpass"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-OSM-HID-002",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1796628,
+          -17.7915664
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "OSM-HID-002",
+        "hydrant_type": "columna",
+        "latitude": -17.7915664,
+        "longitude": -63.1796628,
+        "address_ref": "Hidrante OSM #4376386359",
+        "zone_name": "Centro / Plaza 24 de Septiembre",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "unverified",
+        "flow_rate_lpm": null,
+        "source": "osm_overpass"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-OSM-HID-003",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1794007,
+          -17.7922011
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "OSM-HID-003",
+        "hydrant_type": "columna",
+        "latitude": -17.7922011,
+        "longitude": -63.1794007,
+        "address_ref": "Avenida Irala",
+        "zone_name": "Santa Cruz Área Metropolitana",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "unverified",
+        "flow_rate_lpm": null,
+        "source": "osm_overpass"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-OSM-HID-004",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2097329,
+          -17.8069514
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "OSM-HID-004",
+        "hydrant_type": "columna",
+        "latitude": -17.8069514,
+        "longitude": -63.2097329,
+        "address_ref": "Hidrante OSM #8819238904",
+        "zone_name": "Santa Cruz Área Metropolitana",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "unverified",
+        "flow_rate_lpm": null,
+        "source": "osm_overpass"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-OSM-HID-005",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2091825,
+          -17.7849869
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "OSM-HID-005",
+        "hydrant_type": "columna",
+        "latitude": -17.7849869,
+        "longitude": -63.2091825,
+        "address_ref": "Hidrante OSM #11221590954",
+        "zone_name": "3er Anillo / Av. Roca y Coronado",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "unverified",
+        "flow_rate_lpm": null,
+        "source": "osm_overpass"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-OSM-HID-006",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2100593,
+          -17.7845643
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "OSM-HID-006",
+        "hydrant_type": "columna",
+        "latitude": -17.7845643,
+        "longitude": -63.2100593,
+        "address_ref": "Hidrante OSM #12195633679",
+        "zone_name": "3er Anillo / Av. Roca y Coronado",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "unverified",
+        "flow_rate_lpm": null,
+        "source": "osm_overpass"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-OSM-HID-007",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2041444,
+          -17.8717441
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "OSM-HID-007",
+        "hydrant_type": "columna",
+        "latitude": -17.8717441,
+        "longitude": -63.2041444,
+        "address_ref": "Hidrante OSM #13290797695",
+        "zone_name": "Santa Cruz Área Metropolitana",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "unverified",
+        "flow_rate_lpm": null,
+        "source": "osm_overpass"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-COOP-COSPAIL-PI-01",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1518,
+          -17.7831
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "COOP-COSPAIL-PI-01",
+        "hydrant_type": "columna",
+        "latitude": -17.7831,
+        "longitude": -63.1518,
+        "address_ref": "Parque Industrial PI-2, Manzana 14 Esq. Av. Mutualista",
+        "zone_name": "Parque Industrial",
+        "water_utility": "COSPAIL_RL",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1850,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-COOP-COSPAIL-PI-02",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1495,
+          -17.7852
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "COOP-COSPAIL-PI-02",
+        "hydrant_type": "subterraneo",
+        "latitude": -17.7852,
+        "longitude": -63.1495,
+        "address_ref": "Parque Industrial PI-3, Portón Carga Pesada",
+        "zone_name": "Parque Industrial",
+        "water_utility": "COSPAIL_RL",
+        "operational_status": "low_pressure",
+        "flow_rate_lpm": 420,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-PLANT-PI-03",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1544,
+          -17.7815
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "PLANT-PI-03",
+        "hydrant_type": "columna",
+        "latitude": -17.7815,
+        "longitude": -63.1544,
+        "address_ref": "Parque Industrial PI-1, Frente Planta Aceitera (Red Privada)",
+        "zone_name": "Parque Industrial",
+        "water_utility": "PRIVATE_PLANT",
+        "operational_status": "operational",
+        "flow_rate_lpm": 2200,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-COOP-COOPAPPI-8VO-01",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1622,
+          -17.7345
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "COOP-COOPAPPI-8VO-01",
+        "hydrant_type": "columna",
+        "latitude": -17.7345,
+        "longitude": -63.1622,
+        "address_ref": "8vo Anillo y Av. Bánzer (Zona Comerciales Norte)",
+        "zone_name": "8vo Anillo Norte",
+        "water_utility": "COOPAPPI_RL",
+        "operational_status": "out_of_service",
+        "flow_rate_lpm": 0,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-COOP-COOPAPPI-8VO-02",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1649,
+          -17.7372
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "COOP-COOPAPPI-8VO-02",
+        "hydrant_type": "columna",
+        "latitude": -17.7372,
+        "longitude": -63.1649,
+        "address_ref": "7mo Anillo y Av. Cristo Redentor (Respaldo Comerciales)",
+        "zone_name": "8vo Anillo Norte",
+        "water_utility": "COOPAPPI_RL",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1550,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-COOP-COOPLAN-P3M-01",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1408,
+          -17.8318
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "COOP-COOPLAN-P3M-01",
+        "hydrant_type": "columna",
+        "latitude": -17.8318,
+        "longitude": -63.1408,
+        "address_ref": "Av. Che Guevara esq. Mercado Minorista Plan 3 Mil",
+        "zone_name": "Plan 3 Mil",
+        "water_utility": "COOPLAN_LTDA",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1500,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-COOP-COOPLAN-P3M-02",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1365,
+          -17.8364
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "COOP-COOPLAN-P3M-02",
+        "hydrant_type": "subterraneo",
+        "latitude": -17.8364,
+        "longitude": -63.1365,
+        "address_ref": "Av. Principal Plan 3 Mil esq. Obelisco (Subterráneo)",
+        "zone_name": "Plan 3 Mil",
+        "water_utility": "COOPLAN_LTDA",
+        "operational_status": "obstructed",
+        "flow_rate_lpm": 1100,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "hydrant-COOP-SAGUAPAC-PI-04",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1572,
+          -17.7798
+        ]
+      },
+      "properties": {
+        "layer": "hydrants",
+        "code": "COOP-SAGUAPAC-PI-04",
+        "hydrant_type": "columna",
+        "latitude": -17.7798,
+        "longitude": -63.1572,
+        "address_ref": "4to Anillo y Av. Paraguá (Acceso Parque Industrial)",
+        "zone_name": "Parque Industrial",
+        "water_utility": "SAGUAPAC",
+        "operational_status": "operational",
+        "flow_rate_lpm": 1700,
+        "source": "cooperative_seed"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-FS-4411576932",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1750291,
+          -17.8006372
+        ]
+      },
+      "properties": {
+        "id": "OSM-FS-4411576932",
+        "name": "Unidad de Bomberos",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.8006372,
+        "longitude": -63.1750291,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "fire_station",
+          "check_date": "2025-01-14",
+          "name": "Unidad de Bomberos",
+          "phone": "110;911"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-FS-11221659048",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2062872,
+          -17.7832839
+        ]
+      },
+      "properties": {
+        "id": "OSM-FS-11221659048",
+        "name": "Bomberos",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.7832839,
+        "longitude": -63.2062872,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "fire_station",
+          "name": "Bomberos"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-FS-288302623",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1484685,
+          -17.7640929
+        ]
+      },
+      "properties": {
+        "id": "OSM-FS-288302623",
+        "name": "Bombero Voluntarios",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.7640929,
+        "longitude": -63.1484685,
+        "address": "Calle Diagonal 3",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:neighbourhood": "Parque Industrial",
+          "addr:street": "Calle Diagonal 3",
+          "amenity": "fire_station",
+          "building": "yes",
+          "name": "Bombero Voluntarios"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-FS-838426508",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1454207,
+          -17.7644506
+        ]
+      },
+      "properties": {
+        "id": "OSM-FS-838426508",
+        "name": "Bomberos UDEM",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.7644506,
+        "longitude": -63.1454207,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:country": "BO",
+          "amenity": "fire_station",
+          "name": "Bomberos UDEM"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-FS-840706760",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1749703,
+          -17.8008968
+        ]
+      },
+      "properties": {
+        "id": "OSM-FS-840706760",
+        "name": "Unidad de Bomberos",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.8008968,
+        "longitude": -63.1749703,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "fire_station",
+          "barrier": "yes",
+          "name": "Unidad de Bomberos",
+          "phone": "110;911"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-FS-863637064",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1336649,
+          -17.8019762
+        ]
+      },
+      "properties": {
+        "id": "OSM-FS-863637064",
+        "name": "Fundación Rescate Urbano",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.8019762,
+        "longitude": -63.1336649,
+        "address": "Avenida 3 Pasos al Frente",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz",
+          "addr:street": "Avenida 3 Pasos al Frente",
+          "amenity": "fire_station",
+          "barrier": "wall",
+          "name": "Fundación Rescate Urbano",
+          "operator": "Bomberos voluntarios"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "BASE-FS-CENTRAL",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1846,
+          -17.7875
+        ]
+      },
+      "properties": {
+        "id": "BASE-FS-CENTRAL",
+        "name": "Unidad de Bomberos Policía Boliviana - Estación Central Santa Cruz",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.7875,
+        "longitude": -63.1846,
+        "address": "Av. Omar Chávez Ortiz / 1er Anillo",
+        "source": "scz_baseline"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "BASE-FS-UUBR",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1755,
+          -17.7745
+        ]
+      },
+      "properties": {
+        "id": "BASE-FS-UUBR",
+        "name": "Bomberos Voluntarios UUBR / Fundasol Santa Cruz",
+        "layer": "fire_stations",
+        "amenity": "fire_station",
+        "latitude": -17.7745,
+        "longitude": -63.1755,
+        "address": "2do Anillo Zona Norte",
+        "source": "scz_baseline"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1005942010",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2110813,
+          -17.7904792
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1005942010",
+        "name": "ProSalud La Madre",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7904792,
+        "longitude": -63.2110813,
+        "address": "Avenida El Palmar",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Avenida El Palmar",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "ProSalud La Madre"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-4352967488",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.181212,
+          -17.7783555
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-4352967488",
+        "name": "Salud Intercultural - Clínica de Medicina Natural",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7783555,
+        "longitude": -63.181212,
+        "address": "Calle Beni",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:housename": "Calle Beni esquina 6 de Agosto",
+          "addr:neighbourhood": "zona los Pozos",
+          "addr:street": "Calle Beni",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Salud Intercultural - Clínica de Medicina Natural",
+          "source": "Reconocimiento cartográfico por KG 2016."
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-4474337289",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1473402,
+          -17.8049753
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-4474337289",
+        "name": "SISME",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8049753,
+        "longitude": -63.1473402,
+        "address": "Avenida Sudamericana",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Avenida Sudamericana",
+          "amenity": "hospital",
+          "description": "Sistema Integrado de Servicios Médicos de Emergencias (SISME)",
+          "emergency": "ambulance_station",
+          "healthcare": "hospital",
+          "name": "SISME",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-4506565689",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.0529162,
+          -17.7473807
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-4506565689",
+        "name": "Mapaizo",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7473807,
+        "longitude": -63.0529162,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "name": "Mapaizo",
+          "name:es": "Mapaizo"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-6404500966",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1871329,
+          -17.7783518
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-6404500966",
+        "name": "Maternidad Percy Boland",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7783518,
+        "longitude": -63.1871329,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "healthcare:speciality": "maternity",
+          "name": "Maternidad Percy Boland"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-7270607381",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1035935,
+          -17.7362732
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-7270607381",
+        "name": "GAVADENT Clínica Dental",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7362732,
+        "longitude": -63.1035935,
+        "address": "Avenida El Durado",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz",
+          "addr:street": "Avenida El Durado",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "healthcare:speciality": "dentist;orthodontics;family_dentistry;dental;dentistry",
+          "internet_access": "wlan",
+          "name": "GAVADENT Clínica Dental",
+          "operator": "GAVADENT Corp.",
+          "operator:type": "public",
+          "phone": "+591 70801597"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-7473536538",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1305415,
+          -17.8191032
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-7473536538",
+        "name": "Centro de Salud Municipal 12 de Diciembre",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8191032,
+        "longitude": -63.1305415,
+        "address": "Calle Los Mangales",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Calle Los Mangales",
+          "amenity": "hospital",
+          "emergency": "no",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Centro de Salud Municipal 12 de Diciembre"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-9329021700",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2280919,
+          -17.8072273
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-9329021700",
+        "name": "Hospital Psiquiátrico Benito Menni",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8072273,
+        "longitude": -63.2280919,
+        "address": "Avenida Piraí",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz",
+          "addr:neighbourhood": "5to y 6to anillo",
+          "addr:street": "Avenida Piraí",
+          "amenity": "hospital",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "psychiatry",
+          "name": "Hospital Psiquiátrico Benito Menni"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-9437776987",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1759421,
+          -17.7726692
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-9437776987",
+        "name": "Clinca Dental La Vie",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7726692,
+        "longitude": -63.1759421,
+        "address": "Calle Moxos 323",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:housenumber": "323",
+          "addr:street": "Calle Moxos",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "healthcare:speciality": "dentist",
+          "name": "Clinca Dental La Vie"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-10740022828",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1506718,
+          -17.7697908
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-10740022828",
+        "name": "C.S. Santa Isabel",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7697908,
+        "longitude": -63.1506718,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "healthcare:speciality": "orthodontics;vaccination;general;gynaecology",
+          "name": "C.S. Santa Isabel",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+          "operator:type": "public"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-10741504726",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.0945808,
+          -17.8831062
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-10741504726",
+        "name": "C.S. El Recreo",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8831062,
+        "longitude": -63.0945808,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:neighbourhood": "El Recreo",
+          "amenity": "hospital",
+          "description": "Centro de Salud municipal El Recreo",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "C.S. El Recreo",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+          "operator:type": "public"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-10742167316",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1508622,
+          -17.8817761
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-10742167316",
+        "name": "C.S. Palmar del Oratorio",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8817761,
+        "longitude": -63.1508622,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "El Palmar del Oratorio",
+          "amenity": "hospital",
+          "description": "Centro de Salud Municipal Palmar del Oratorio",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "C.S. Palmar del Oratorio",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+          "operator:type": "public"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-10742177186",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1504623,
+          -17.8624439
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-10742177186",
+        "name": "C.S. El Tajibo",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8624439,
+        "longitude": -63.1504623,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "amenity": "hospital",
+          "description": "Centro de Salud Municipal El Tajibo",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "C.S. El Tajibo",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-10768964005",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1791985,
+          -17.7927754
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-10768964005",
+        "name": "Caja Petrolera de Salud \"Andrés Ibañez\"",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7927754,
+        "longitude": -63.1791985,
+        "address": "Calle Monseñor José Santiestevan 70",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:housenumber": "70",
+          "addr:street": "Calle Monseñor José Santiestevan",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Caja Petrolera de Salud \"Andrés Ibañez\""
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-11173585109",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1997268,
+          -17.815161
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-11173585109",
+        "name": "C.S. Virgen de Fátima",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.815161,
+        "longitude": -63.1997268,
+        "address": "Avenida Virgen de Fátima",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Avenida Virgen de Fátima",
+          "amenity": "hospital",
+          "description": "Centro de Salud Virgen de Fátima",
+          "designation": "Posta",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "C.S. Virgen de Fátima"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-11206109350",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2410139,
+          -17.8840512
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-11206109350",
+        "name": "C.S.A. Maria Fernanda",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8840512,
+        "longitude": -63.2410139,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Municipio La Guardia",
+          "amenity": "hospital",
+          "description": "Centro de Salud Ambulatoria de 1er Nivel. MinSalud CODSNIS",
+          "emergency": "no",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "C.S.A. Maria Fernanda",
+          "opening_hours": "Mo-Sa 07:00-19:00"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-11826385569",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.185347,
+          -17.7769976
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-11826385569",
+        "name": "Caja de Salud de la Banca Privada",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7769976,
+        "longitude": -63.185347,
+        "address": "Calle España",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Calle España",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Caja de Salud de la Banca Privada",
+          "operator": "Caja de Salud de la Banca Privada",
+          "operator:short": "CSBP",
+          "operator:type": "private",
+          "short_name": "CSBP"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-13279808701",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1545318,
+          -17.7424271
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-13279808701",
+        "name": "Cns Los Tusequis",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7424271,
+        "longitude": -63.1545318,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "name": "Cns Los Tusequis"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-83624247",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1614328,
+          -17.7361159
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-83624247",
+        "name": "Hospital Católico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7361159,
+        "longitude": -63.1614328,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:country": "BO",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "healthcare": "hospital",
+          "name": "Hospital Católico",
+          "source": "Reconocimiento cartográfico por KG 2016."
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-150699097",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1780453,
+          -17.8296111
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-150699097",
+        "name": "Centro de Salud Municipal DM 9",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8296111,
+        "longitude": -63.1780453,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "building:levels": "2",
+          "healthcare": "hospital",
+          "height": "9",
+          "name": "Centro de Salud Municipal DM 9"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-165839525",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1799415,
+          -17.8156951
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-165839525",
+        "name": "Centro Médico ProSalud La Morita",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8156951,
+        "longitude": -63.1799415,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "building": "hospital",
+          "designation": "Centro Médico",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Centro Médico ProSalud La Morita"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-216864009",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2002302,
+          -17.8079488
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-216864009",
+        "name": "Clinica Medica Policial",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8079488,
+        "longitude": -63.2002302,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "barrier": "yes",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "name": "Clinica Medica Policial"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-288306603",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1550147,
+          -17.7733269
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-288306603",
+        "name": "Hospital Japonés",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7733269,
+        "longitude": -63.1550147,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Hospital Japonés",
+          "source": "Bing"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-319238434",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1798651,
+          -17.8158126
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-319238434",
+        "name": "Prosalud La Morita",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8158126,
+        "longitude": -63.1798651,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Prosalud La Morita"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-380593388",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1576268,
+          -17.7671623
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-380593388",
+        "name": "Hospital Obrero 3",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7671623,
+        "longitude": -63.1576268,
+        "address": "Tercer Anillo Externo",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Tercer Anillo Externo",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Hospital Obrero 3",
+          "operator": "Caja Nacional de Salud"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-410560752",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1466634,
+          -17.7858254
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-410560752",
+        "name": "Caja Petrolera de Salud Guaracachi",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7858254,
+        "longitude": -63.1466634,
+        "address": "Prolongación Avenida Brasil",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Prolongación Avenida Brasil",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Caja Petrolera de Salud Guaracachi",
+          "operator": "Caja Petrolera de Salud (CPS)",
+          "operator:type": "cooperative"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-431047249",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1546941,
+          -17.7757099
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-431047249",
+        "name": "Caja de Salud de Caminos",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7757099,
+        "longitude": -63.1546941,
+        "address": "Tercer Anillo Interno",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Tercer Anillo Interno",
+          "amenity": "hospital",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "name": "Caja de Salud de Caminos",
+          "source": "Reconocimiento cartográfico 2016 por KG."
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-437873841",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1741289,
+          -17.7457219
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-437873841",
+        "name": "Clínica MedicalCenter Neurocenter",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7457219,
+        "longitude": -63.1741289,
+        "address": "Avenida Cristo Redentor 3730",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierrra",
+          "addr:housenumber": "3730",
+          "addr:street": "Avenida Cristo Redentor",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Clínica MedicalCenter Neurocenter",
+          "source": "Reconocimiento cartográfico por KG 2016."
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-441339160",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1879043,
+          -17.778673
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-441339160",
+        "name": "Clínica Niño Jesús",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.778673,
+        "longitude": -63.1879043,
+        "address": "Avenida Cañoto",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Avenida Cañoto",
+          "amenity": "hospital",
+          "building": "yes",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "name": "Clínica Niño Jesús",
+          "source": "Reconocimiento cartográfico de campo 2016 por KG"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-441716089",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1716768,
+          -17.7735416
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-441716089",
+        "name": "Fundación Adolfo Kolping - Centro Multifuncional",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7735416,
+        "longitude": -63.1716768,
+        "address": "Calle Bernabé Sosa",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:country": "BO",
+          "addr:street": "Calle Bernabé Sosa",
+          "amenity": "hospital",
+          "building": "yes",
+          "building:levels": "5",
+          "healthcare": "hospital",
+          "name": "Fundación Adolfo Kolping - Centro Multifuncional",
+          "source": "Reconocimiento cartográfico por KG 2016."
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-442131848",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1801284,
+          -17.7915209
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-442131848",
+        "name": "Clínica Ángel Foianini",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7915209,
+        "longitude": -63.1801284,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "contact:phone": "00591-3-362211",
+          "contact:website": "http://www.clinicafoianini.com",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "name": "Clínica Ángel Foianini",
+          "source": "Reconocimiento cartográfico por KG 2016"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-442218504",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1383854,
+          -17.8075656
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-442218504",
+        "name": "Hospital Obrero Villa 1 de Mayo",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8075656,
+        "longitude": -63.1383854,
+        "address": "Avenida 6 De Febrero",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:street": "Avenida 6 De Febrero",
+          "amenity": "hospital",
+          "building": "yes",
+          "healthcare": "hospital",
+          "name": "Hospital Obrero Villa 1 de Mayo",
+          "source": "Reconocimiento cartográfico de campo 2016 por KG."
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-442501831",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1865454,
+          -17.7787318
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-442501831",
+        "name": "Hospital San Juan de Dios",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7787318,
+        "longitude": -63.1865454,
+        "address": "Cuéllar",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:street": "Cuéllar",
+          "amenity": "hospital",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Hospital San Juan de Dios",
+          "source": "Reconocimiento cartográfico 2016 por KG"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-442807024",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1866653,
+          -17.7807121
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-442807024",
+        "name": "Hospital de Niños",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7807121,
+        "longitude": -63.1866653,
+        "address": "Santa Bárbara",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Santa Bárbara",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Hospital de Niños",
+          "source": "Reconocimiento cartográfico de campo 2016 por KG"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-449120472",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1092207,
+          -17.8391529
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-449120472",
+        "name": "Hospital Municipal Plan 3000",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8391529,
+        "longitude": -63.1092207,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "amenity": "hospital",
+          "barrier": "wall",
+          "healthcare": "hospital",
+          "name": "Hospital Municipal Plan 3000",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+          "operator:type": "government"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-475891701",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1421311,
+          -17.8154571
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-475891701",
+        "name": "Centro de Salud Municipal 25 de Diciembre",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8154571,
+        "longitude": -63.1421311,
+        "address": "Avenida Belén",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Avenida Belén",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Centro de Salud Municipal 25 de Diciembre"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-475943279",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1229383,
+          -17.8304174
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-475943279",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8304174,
+        "longitude": -63.1229383,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-501838531",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1853098,
+          -17.8134901
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-501838531",
+        "name": "Centro de Salud Mental",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8134901,
+        "longitude": -63.1853098,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "healthcare:speciality": "mental_health",
+          "landuse": "healthcare",
+          "name": "Centro de Salud Mental"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-582169328",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2093403,
+          -17.8322087
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-582169328",
+        "name": "Hospital Municipal Bajío del Oriente",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8322087,
+        "longitude": -63.2093403,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "amenity": "hospital",
+          "description": "Minsalud 2do.Nivel",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Hospital Municipal Bajío del Oriente",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+          "operator:type": "government"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-617199779",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1138859,
+          -17.7631327
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-617199779",
+        "name": "C.S. Bolinter",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7631327,
+        "longitude": -63.1138859,
+        "address": "Avenida Principal Los Chacos",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:street": "Avenida Principal Los Chacos",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "description": "Centro de Salud de 1er Nivel",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "name": "C.S. Bolinter"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-617207006",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1047905,
+          -17.7209947
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-617207006",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7209947,
+        "longitude": -63.1047905,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "barrier": "yes",
+          "healthcare": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-617208060",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.0964934,
+          -17.739183
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-617208060",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.739183,
+        "longitude": -63.0964934,
+        "address": "Calle Riberalta",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:street": "Calle Riberalta",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "healthcare": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-617215159",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.0769537,
+          -17.7355484
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-617215159",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7355484,
+        "longitude": -63.0769537,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "barrier": "yes",
+          "healthcare": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-624721950",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1596009,
+          -17.7219169
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-624721950",
+        "name": "C.S. Universitario Norte",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7219169,
+        "longitude": -63.1596009,
+        "address": "Avenida Viru Viru",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Avenida Viru Viru",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "description": "Centro de Salud de ",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "C.S. Universitario Norte"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-674542562",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1872668,
+          -17.7775374
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-674542562",
+        "name": "Hospital Materno Infantil",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7775374,
+        "longitude": -63.1872668,
+        "address": "Calle Rafael Peña",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Calle Rafael Peña",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "contact:website": "http://santacruz.cns.gob.bo/",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general;gynaecology;paediatrics;maternity",
+          "name": "Hospital Materno Infantil",
+          "operator": "CNS",
+          "operator:type": "public"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-725960592",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1177677,
+          -17.799539
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-725960592",
+        "name": "Hospital Municipal Villa Primero de Mayo",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.799539,
+        "longitude": -63.1177677,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "layer": "1",
+          "name": "Hospital Municipal Villa Primero de Mayo",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+          "operator:type": "government"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-728096581",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1356789,
+          -17.7977396
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-728096581",
+        "name": "Hospital Universitario Hernández Vera",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7977396,
+        "longitude": -63.1356789,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "barrier": "wall",
+          "healthcare": "hospital",
+          "name": "Hospital Universitario Hernández Vera"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-737473915",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1861404,
+          -17.7771401
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-737473915",
+        "name": "Caja Petrolera de Salud",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7771401,
+        "longitude": -63.1861404,
+        "address": "Calle España 690",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:housenumber": "690",
+          "addr:street": "Calle España",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Caja Petrolera de Salud",
+          "operator": "Caja Petrolera de Salud",
+          "operator:type": "private"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-756663353",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1834986,
+          -17.8020754
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-756663353",
+        "name": "C.S. Elvira Wunderlich",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8020754,
+        "longitude": -63.1834986,
+        "address": "Calle Yacuiba",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Calle Yacuiba",
+          "amenity": "hospital",
+          "barrier": "wall",
+          "contact:phone": "+591 3 3579524",
+          "description": "Centro de Salud 1er Nivel. MinSalud CODSNIS",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "C.S. Elvira Wunderlich",
+          "operator": "Ministerio de Salud y Deportes",
+          "operator:short": "MinSalud",
+          "operator:type": "government",
+          "operator:wikidata": "Q44225411"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-959734226",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1869617,
+          -17.783967
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-959734226",
+        "name": "Cossmil",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.783967,
+        "longitude": -63.1869617,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "building": "yes",
+          "healthcare": "hospital",
+          "name": "Cossmil"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-974897832",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.162918,
+          -17.7345906
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-974897832",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7345906,
+        "longitude": -63.162918,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1057982401",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.0840166,
+          -17.8478517
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1057982401",
+        "name": "centro de salud El Quior",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8478517,
+        "longitude": -63.0840166,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "centro de salud El Quior"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1084552956",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1941985,
+          -17.7628645
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1084552956",
+        "name": "Instituto Oncológico del Oriente Boliviano",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7628645,
+        "longitude": -63.1941985,
+        "address": "Tercer Anillo Interno",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Tercer Anillo Interno",
+          "amenity": "hospital",
+          "barrier": "yes",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general;oncology",
+          "name": "Instituto Oncológico del Oriente Boliviano",
+          "source": "survey"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1084564609",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1303089,
+          -17.819842
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1084564609",
+        "name": "Centro de Salud Municipal 12 de Diciembre",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.819842,
+        "longitude": -63.1303089,
+        "address": "Calle Las Rosas",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:neighbourhood": "12 de Diciembre",
+          "addr:street": "Calle Las Rosas",
+          "amenity": "hospital",
+          "barrier": "wall",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "Centro de Salud Municipal 12 de Diciembre"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1085321150",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1897414,
+          -17.8547364
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1085321150",
+        "name": "Hospital Municipal Francés",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8547364,
+        "longitude": -63.1897414,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Hospital Municipal Francés",
+          "operator": "Gobierno Municipal de Santa Cruz de la Sierra",
+          "operator:type": "government"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1085332243",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1711382,
+          -17.7661406
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1085332243",
+        "name": "Prosalud Especialidades Médicas",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7661406,
+        "longitude": -63.1711382,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Prosalud Especialidades Médicas"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1086930353",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1323916,
+          -17.8249731
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1086930353",
+        "name": "Hospital Virgen Milagrosa Proyecto Hombres Nuevos",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8249731,
+        "longitude": -63.1323916,
+        "address": "Avenida Plan Tres Mil",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:street": "Avenida Plan Tres Mil",
+          "amenity": "hospital",
+          "name": "Hospital Virgen Milagrosa Proyecto Hombres Nuevos",
+          "source": "Reconocimiento cartográfico 2016 por KG"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1154827246",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1071272,
+          -17.759368
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1154827246",
+        "name": "Hospital Municipal Pampa de la Isla",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.759368,
+        "longitude": -63.1071272,
+        "address": "Avenida Montecristo",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:street": "Avenida Montecristo",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Hospital Municipal Pampa de la Isla",
+          "operator": "Gobierno Autónomo Municipal de Santa Cruz de la Sierra",
+          "operator:type": "government"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1206008120",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.153172,
+          -17.8100897
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1206008120",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8100897,
+        "longitude": -63.153172,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "barrier": "wall",
+          "healthcare": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1206013815",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1667148,
+          -17.8133852
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1206013815",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8133852,
+        "longitude": -63.1667148,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "barrier": "fence",
+          "healthcare": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1206483586",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1633603,
+          -17.8640375
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1206483586",
+        "name": "centro de salud Fortaleza",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8640375,
+        "longitude": -63.1633603,
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "amenity": "hospital",
+          "barrier": "wall",
+          "emergency": "yes",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general",
+          "name": "centro de salud Fortaleza"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1209535894",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2411812,
+          -17.8839965
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1209535894",
+        "name": "Hospital / Centro Médico",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8839965,
+        "longitude": -63.2411812,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "barrier": "wall",
+          "healthcare": "hospital"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1316953768",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.159579,
+          -17.7837257
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1316953768",
+        "name": "C.S. Lazareto",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7837257,
+        "longitude": -63.159579,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "healthcare:speciality": "general;orthodontics;vaccination",
+          "name": "C.S. Lazareto",
+          "operator": "gobierno municipal de santa cruz d ela sierra",
+          "operator:type": "public"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1567716010",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1949678,
+          -17.7564576
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1567716010",
+        "name": "C.S. Brígida",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7564576,
+        "longitude": -63.1949678,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "C.S. Brígida"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1573149532",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1667203,
+          -17.7605648
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1573149532",
+        "name": "Clínica CIES Regional Santa Cruz",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7605648,
+        "longitude": -63.1667203,
+        "address": "Tercer Anillo Interno 3440",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:housenumber": "3440",
+          "addr:street": "Tercer Anillo Interno",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Clínica CIES Regional Santa Cruz"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1573150061",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1921428,
+          -17.8569676
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1573150061",
+        "name": "Clínica Hermanas Padilla SRL",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8569676,
+        "longitude": -63.1921428,
+        "address": "Calle 1",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz",
+          "addr:street": "Calle 1",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Clínica Hermanas Padilla SRL"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-HOSP-1575887576",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1818782,
+          -17.7910278
+        ]
+      },
+      "properties": {
+        "id": "OSM-HOSP-1575887576",
+        "name": "Critical Center Los Ángeles",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7910278,
+        "longitude": -63.1818782,
+        "address": "Calle La Riva 167",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:city": "Santa Cruz de la Sierra",
+          "addr:housenumber": "167",
+          "addr:street": "Calle La Riva",
+          "amenity": "hospital",
+          "healthcare": "hospital",
+          "name": "Critical Center Los Ángeles"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "BASE-HOSP-SJDD",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1886,
+          -17.7826
+        ]
+      },
+      "properties": {
+        "id": "BASE-HOSP-SJDD",
+        "name": "Hospital Universitario San Juan de Dios",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7826,
+        "longitude": -63.1886,
+        "address": "Calle Cuéllar y Av. Cañoto (1er Anillo)",
+        "source": "scz_baseline"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "BASE-HOSP-JAPONES",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1604,
+          -17.7751
+        ]
+      },
+      "properties": {
+        "id": "BASE-HOSP-JAPONES",
+        "name": "Hospital Universitario Japonés",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.7751,
+        "longitude": -63.1604,
+        "address": "3er Anillo Externo y Av. Japón",
+        "source": "scz_baseline"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "BASE-HOSP-P3M",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1445,
+          -17.8325
+        ]
+      },
+      "properties": {
+        "id": "BASE-HOSP-P3M",
+        "name": "Hospital Municipal Plan 3000 (El Mechero / Virgen Milagrosa)",
+        "layer": "hospitals",
+        "amenity": "hospital",
+        "latitude": -17.8325,
+        "longitude": -63.1445,
+        "address": "Plan 3000, Distrito 8",
+        "source": "scz_baseline"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-4229090433",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1731304,
+          -17.7808499
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-4229090433",
+        "name": "Recolectora Arenales",
+        "layer": "waste_points",
+        "amenity": "recycling",
+        "latitude": -17.7808499,
+        "longitude": -63.1731304,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "recycling",
+          "name": "Recolectora Arenales",
+          "recycling_type": "centre"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-4346705989",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.152577,
+          -17.7530374
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-4346705989",
+        "name": "Punto de Acopio Residuos",
+        "layer": "waste_points",
+        "amenity": "waste_disposal",
+        "latitude": -17.7530374,
+        "longitude": -63.152577,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "waste_disposal"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-4484651390",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1931009,
+          -17.8097632
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-4484651390",
+        "name": "Punto de Acopio Residuos",
+        "layer": "waste_points",
+        "amenity": "waste_disposal",
+        "latitude": -17.8097632,
+        "longitude": -63.1931009,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "waste_disposal"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-5082534727",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1956931,
+          -17.7435218
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-5082534727",
+        "name": "Punto de Acopio Residuos",
+        "layer": "waste_points",
+        "amenity": "waste_disposal",
+        "latitude": -17.7435218,
+        "longitude": -63.1956931,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "waste_disposal",
+          "operator": "Canal Izutu y canal Sirari"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-9414237557",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2130574,
+          -17.8084951
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-9414237557",
+        "name": "Punto de Acopio Residuos",
+        "layer": "waste_points",
+        "amenity": "waste_disposal",
+        "latitude": -17.8084951,
+        "longitude": -63.2130574,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "waste_disposal"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-12757639003",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.208992,
+          -17.8077469
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-12757639003",
+        "name": "Punto de Reciclaje",
+        "layer": "waste_points",
+        "amenity": "recycling",
+        "latitude": -17.8077469,
+        "longitude": -63.208992,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "recycling",
+          "recycling:plastic_bottles": "yes",
+          "recycling_type": "container"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-442455203",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2039618,
+          -17.8272975
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-442455203",
+        "name": "Chatarrería El Gordito",
+        "layer": "waste_points",
+        "amenity": "recycling",
+        "latitude": -17.8272975,
+        "longitude": -63.2039618,
+        "source": "osm_overpass",
+        "tags": {
+          "amenity": "recycling",
+          "building": "yes",
+          "name": "Chatarrería El Gordito",
+          "recycling_type": "centre",
+          "source": "Reconocimiento cartográfico 2016 por KG"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "OSM-WASTE-538349811",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.2234952,
+          -17.8160646
+        ]
+      },
+      "properties": {
+        "id": "OSM-WASTE-538349811",
+        "name": "Empresa Boliviana de Reciclaje Electrónico",
+        "layer": "waste_points",
+        "amenity": "recycling",
+        "latitude": -17.8160646,
+        "longitude": -63.2234952,
+        "address": "Calle Aguamarina 16",
+        "source": "osm_overpass",
+        "tags": {
+          "addr:housenumber": "16",
+          "addr:street": "Calle Aguamarina",
+          "amenity": "recycling",
+          "barrier": "wall",
+          "industrial": "recycling",
+          "landuse": "industrial",
+          "name": "Empresa Boliviana de Reciclaje Electrónico",
+          "operator": "BOLREC SRL",
+          "recycling:electrical_appliances": "yes",
+          "recycling_type": "centre",
+          "short_name": "BOLREC"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "BASE-WASTE-UAGRM",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1928,
+          -17.7779
+        ]
+      },
+      "properties": {
+        "id": "BASE-WASTE-UAGRM",
+        "name": "Punto Verde UAGRM Campus Central",
+        "layer": "waste_points",
+        "amenity": "recycling",
+        "latitude": -17.7779,
+        "longitude": -63.1928,
+        "address": "Campus Universitario UAGRM / Av. Busch",
+        "source": "scz_baseline"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "BASE-WASTE-EMACRUZ-PI",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1535,
+          -17.7841
+        ]
+      },
+      "properties": {
+        "id": "BASE-WASTE-EMACRUZ-PI",
+        "name": "Estación de Transferencia y Acopio Parque Industrial",
+        "layer": "waste_points",
+        "amenity": "waste_disposal",
+        "latitude": -17.7841,
+        "longitude": -63.1535,
+        "address": "Parque Industrial PI-2, Santa Cruz",
+        "source": "scz_baseline"
+      }
+    }
+  ]
+}

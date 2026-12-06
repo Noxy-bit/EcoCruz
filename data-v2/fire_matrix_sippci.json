@@ -1,0 +1,351 @@
+{
+  "standard": "SIPPCI (DS 2995) / NFPA 10 / NFPA 291",
+  "version": "1.0",
+  "updated": "2026-12-05",
+  "fire_classes": [
+    {
+      "class": "A",
+      "name": "Sólidos combustibles",
+      "fuel_examples": ["Madera", "Papel y cartón", "Textiles", "Plásticos termoestables", "Basura común", "Residuos de poda"],
+      "visual_indicators": {
+        "smoke": "Blanco o gris claro al inicio; puede volverse negro si hay plásticos o combustibles sintéticos.",
+        "flame": "Naranja-amarillo con brasas incandescentes y rescoldos.",
+        "behavior": "Combustión lenta y profunda; deja brasas y puede reignitarse horas después de extinguida la llama."
+      },
+      "optimal_agents": [
+        {"agent": "Agua pulverizada", "reason": "Enfría la masa combustible y penetra en los rescoldos; es el agente de mayor capacidad de enfriamiento."},
+        {"agent": "Espuma AFFF", "reason": "Forma una capa húmeda que sofoca y evita reignición en pilas de sólidos."}
+      ],
+      "acceptable_agents": [
+        {"agent": "PQS ABC", "reason": "Extingue la llama, pero no enfría el interior; requiere revisión posterior para evitar reignición."}
+      ],
+      "prohibited_agents": [
+        {"agent": "CO₂ como agente primario", "reason": "No enfría la masa combustible; el fuego profundo se reignita con facilidad."},
+        {"agent": "PQS clase D", "reason": "Formulado para metales; no es eficaz en sólidos comunes y dificulta la limpieza."},
+        {"agent": "Agente húmedo clase K", "reason": "Diseñado para grasas de cocina; no aporta enfriamiento suficiente a la carga sólida."}
+      ],
+      "sippci_fire_load_note": "La carga de fuego se calcula por metro cuadrado y define el nivel SIPPCI (bajo, medio o alto). Sólidos apilados elevan la carga y exigen mayor caudal y tiempo de enfriamiento.",
+      "decision_tree": [
+        "Confirmar que el material es sólido común y que no hay metales, líquidos inflamables ni equipos energizados.",
+        "Evacuar y ventilar; atacar desde el borde hacia el centro con agua pulverizada.",
+        "Verificar rescoldos con cámara térmica o inspección manual antes de declarar controlado.",
+        "Registrar el incidente, la clase A y el agente usado; programar revisión de reignición."
+      ],
+      "safety_notes": [
+        "No usar chorro directo sobre polvo fino: puede generar nubes combustibles.",
+        "En espacios cerrados, coordinar ventilación para evitar acumulación de humo y gases.",
+        "La carga de fuego alta puede requerir múltiples líneas de agua y apoyo de bomberos."
+      ]
+    },
+    {
+      "class": "B",
+      "name": "Líquidos y gases inflamables",
+      "fuel_examples": ["Gasolina y diésel", "Solventes", "Pinturas y barnices", "Aceites lubricantes", "Aceite de girasol", "GLP y gas natural"],
+      "visual_indicators": {
+        "smoke": "Negro y denso; puede formar columna vertical o desplazarse con el viento.",
+        "flame": "Naranja brillante con base azulada; en gas, llama azul/blanca y ruido de soplido.",
+        "behavior": "Arde en la superficie del líquido (pool fire); riesgo de flashback, boilover y dispersión por agua a chorro."
+      },
+      "optimal_agents": [
+        {"agent": "Espuma AFFF", "reason": "Sofoca el líquido, separa el vapor del oxígeno y evita reignición; es el agente principal en pool fires."},
+        {"agent": "CO₂", "reason": "Rápido y limpio en espacios confinados y equipos; útil en fuegos pequeños de líquidos."},
+        {"agent": "PQS ABC", "reason": "Extinción rápida de llama en derrames pequeños; requiere limpieza posterior."}
+      ],
+      "acceptable_agents": [
+        {"agent": "Agua en niebla", "reason": "Solo personal entrenado; enfría y dispersa vapores, nunca se usa en chorro directo."}
+      ],
+      "prohibited_agents": [
+        {"agent": "Agua a chorro directo", "reason": "Dispersa el líquido inflamable, extiende el fuego y puede provocar boilover."},
+        {"agent": "PQS clase D", "reason": "No está formulado para líquidos inflamables y puede no sofocar el pool."},
+        {"agent": "Agente húmedo clase K en hidrocarburos", "reason": "Está diseñado para grasas de cocina; en hidrocarburos su eficacia es limitada."}
+      ],
+      "sippci_fire_load_note": "La carga de fuego incluye líquidos inflamables almacenados. SIPPCI exige cubetos de contención, ventilación y espuma proporcional al área del derrame.",
+      "decision_tree": [
+        "Identificar el líquido y su punto de inflamación; verificar si hay gas o equipo energizado.",
+        "Cortar la fuente si es seguro; contener el derrame con diques o absorbentes.",
+        "Aplicar espuma AFFF desde el borde, cubriendo toda la superficie; no romper la capa con agua.",
+        "Vigilar reignición y espuma residual; reportar cantidad de agente y área afectada."
+      ],
+      "safety_notes": [
+        "Nunca dirigir chorro de agua a un pool fire: puede arrastrar líquido encendido.",
+        "En gas, cerrar la válvula antes de extinguir si no hay riesgo de acumulación explosiva.",
+        "La espuma debe cubrir toda la superficie; un ataque parcial permite reignición."
+      ]
+    },
+    {
+      "class": "C",
+      "name": "Gases inflamables y equipos eléctricos energizados",
+      "fuel_examples": ["GLP", "Gas natural", "Acetileno", "Tableros eléctricos", "Cables y transformadores", "Motores energizados"],
+      "visual_indicators": {
+        "smoke": "Ausente o tenue en gas; negro y acre si arde aislamiento eléctrico.",
+        "flame": "Azul/blanca en gas; amarilla con arcos eléctricos y chispas en equipos.",
+        "behavior": "Soplido, deflagración o arco eléctrico; riesgo de reconexión y explosión si se acumula gas."
+      },
+      "optimal_agents": [
+        {"agent": "CO₂", "reason": "No conduce electricidad y no deja residuos; ideal para tableros y equipos energizados."},
+        {"agent": "PQS ABC", "reason": "Extingue fuegos eléctricos y de gas; útil cuando el CO₂ no alcanza la carga."},
+        {"agent": "Corte de suministro de gas", "reason": "Acción previa indispensable: sin cerrar la fuente, la extinción solo apaga la llama y deja gas acumulado."}
+      ],
+      "acceptable_agents": [
+        {"agent": "Espuma AFFF", "reason": "Solo tras desenergizar y para líquidos asociados; nunca sobre equipos energizados."}
+      ],
+      "prohibited_agents": [
+        {"agent": "Agua a chorro o espuma con agua sobre equipo energizado", "reason": "El agua conduce electricidad y puede electrocutar al operador."},
+        {"agent": "PQS clase D", "reason": "No es eficaz en gases ni en fuegos eléctricos."}
+      ],
+      "sippci_fire_load_note": "SIPPCI trata los riesgos eléctricos y de gas como críticos. La carga de fuego se complementa con la evaluación de arcos eléctricos, ventilación y distancias de seguridad.",
+      "decision_tree": [
+        "Alejar al personal y cortar la energía o el suministro de gas desde un punto seguro.",
+        "Confirmar ausencia de tensión y de acumulación de gas antes de acercarse.",
+        "Atacar con CO₂ o PQS desde una posición protegida; ventilar solo después de controlar la fuente.",
+        "Verificar la instalación antes de reenergizar; registrar el evento y la causa raíz."
+      ],
+      "safety_notes": [
+        "Nunca extinguir un jet de gas sin cerrar la válvula: riesgo de explosión por acumulación.",
+        "Desenergizar convierte el riesgo eléctrico en clase A o B; reclasificar antes de elegir el agente.",
+        "Usar EPP dieléctrico y mantener distancia de seguridad de tableros y líneas."
+      ]
+    },
+    {
+      "class": "D",
+      "name": "Metales combustibles",
+      "fuel_examples": ["Magnesio", "Aluminio en polvo", "Sodio", "Litio", "Titanio", "Virutas de mecanizado"],
+      "visual_indicators": {
+        "smoke": "Blanco o gris con chispas brillantes; puede no haber humo denso.",
+        "flame": "Blanco incandescente, muy brillante; temperatura extrema.",
+        "behavior": "Reacción violenta con agua, CO₂ y espuma; puede proyectar metal fundido."
+      },
+      "optimal_agents": [
+        {"agent": "PQS clase D (grafito o cloruro de sodio)", "reason": "Sofoca el metal sin reaccionar; es el agente certificado para fuegos de metales."},
+        {"agent": "Arena seca", "reason": "Cubre y aísla el metal; alternativa cuando no hay agente clase D disponible."}
+      ],
+      "acceptable_agents": [
+        {"agent": "Vermiculita o absorbente seco", "reason": "Puede contener el fuego en pequeñas cantidades; no reemplaza al agente clase D en fuegos grandes."}
+      ],
+      "prohibited_agents": [
+        {"agent": "Agua", "reason": "Reacciona con metales alcalinos y magnesio, genera hidrógeno y puede explotar."},
+        {"agent": "CO₂", "reason": "Puede reaccionar o no enfriar el metal; no es eficaz y es peligroso."},
+        {"agent": "Espuma AFFF", "reason": "Contiene agua y puede provocar reacción violenta."},
+        {"agent": "PQS ABC", "reason": "Los componentes pueden reaccionar con el metal y agravar el fuego."}
+      ],
+      "sippci_fire_load_note": "SIPPCI exige agentes específicos y almacenamiento aislado para metales. La carga de fuego es crítica por la reactividad y la temperatura.",
+      "decision_tree": [
+        "Identificar el metal y aislar el área; prohibir agua y espuma.",
+        "Aplicar agente clase D o arena seca desde una posición protegida.",
+        "No remover el material hasta que esté frío; monitorear reignición.",
+        "Reportar el metal, la cantidad y el agente usado; gestionar residuos como peligrosos."
+      ],
+      "safety_notes": [
+        "Nunca usar agua en fuegos de metales alcalinos: puede generar explosión de hidrógeno.",
+        "El metal fundido puede proyectarse; usar EPP de alta temperatura y distancia.",
+        "La arena debe estar seca; la humedad puede provocar reacción."
+      ]
+    },
+    {
+      "class": "K",
+      "name": "Aceites y grasas de cocina",
+      "fuel_examples": ["Aceite de girasol", "Aceite de palma", "Grasa animal", "Freidoras industriales", "Grasas de campana"],
+      "visual_indicators": {
+        "smoke": "Negro y grasoso, denso; puede impregnar paredes y campanas.",
+        "flame": "Naranja intenso con salpicaduras y ebullición superficial.",
+        "behavior": "Autoignición, ebullición y desborde; el agua produce explosión de vapor y dispersión de aceite encendido."
+      },
+      "optimal_agents": [
+        {"agent": "Agente húmedo clase K (acetato de potasio)", "reason": "Saponifica la grasa y forma una capa sofocante; es el agente certificado para cocinas."},
+        {"agent": "Extintor clase K", "reason": "Diseñado y certificado para grasas de cocina; mantiene la temperatura por debajo del punto de reignición."}
+      ],
+      "acceptable_agents": [
+        {"agent": "Sofocación con manta ignífuga", "reason": "Útil en fuegos pequeños de sartén; no reemplaza al agente K en freidoras industriales."}
+      ],
+      "prohibited_agents": [
+        {"agent": "Agua", "reason": "Se vaporiza instantáneamente, expulsa aceite encendido y provoca explosión de vapor."},
+        {"agent": "CO₂", "reason": "No saponifica ni enfría la grasa; el aceite se reignita con facilidad."},
+        {"agent": "PQS ABC", "reason": "Contamina el aceite, no enfría y no evita la reignición."},
+        {"agent": "Espuma AFFF", "reason": "No está formulada para grasas de cocina; puede ser ineficaz y contaminar el aceite."}
+      ],
+      "sippci_fire_load_note": "SIPPCI y NFPA 10 exigen extintor clase K en cocinas comerciales. La carga de fuego incluye aceites y grasas, y la campana puede propagar el fuego a la ductería.",
+      "decision_tree": [
+        "Cortar la fuente de calor y el suministro de gas; no mover la freidora.",
+        "Aplicar agente húmedo K desde la distancia indicada, cubriendo toda la superficie.",
+        "Cubrir con manta ignífuga si el fuego es pequeño y no hay riesgo de desborde.",
+        "Ventilar después de enfriar; limpiar residuos y verificar la instalación antes de reusar."
+      ],
+      "safety_notes": [
+        "Nunca verter agua en aceite caliente: explosión de vapor y proyección de aceite.",
+        "La campana y el ducto pueden tener grasa acumulada; revisar antes de declarar controlado.",
+        "El agente K debe estar certificado y vigente; verificar fecha de recarga."
+      ]
+    }
+  ],
+  "agent_matrix": [
+    {
+      "agent": "Agua pulverizada",
+      "best_for": ["A"],
+      "acceptable_for": ["B (solo niebla, personal entrenado)"],
+      "prohibited_for": ["B (chorro directo)", "C (equipo energizado)", "D", "K"],
+      "notes": "Máximo enfriamiento; nunca en metales, aceite de cocina o tableros energizados."
+    },
+    {
+      "agent": "Espuma AFFF",
+      "best_for": ["B"],
+      "acceptable_for": ["A (humectación)"],
+      "prohibited_for": ["C (equipo energizado)", "D", "K"],
+      "notes": "Cubre el pool y evita reignición; requiere proporción y aplicación continuada."
+    },
+    {
+      "agent": "CO₂",
+      "best_for": ["B (espacios confinados)", "C (eléctrico)"],
+      "acceptable_for": ["A (no primario)"],
+      "prohibited_for": ["D", "K"],
+      "notes": "Limpio y no conductor; no enfría lo suficiente para sólidos profundos o grasas."
+    },
+    {
+      "agent": "PQS ABC",
+      "best_for": ["A", "B", "C"],
+      "acceptable_for": [],
+      "prohibited_for": ["D", "K"],
+      "notes": "Versátil y rápido; contamina y no es apto para metales ni cocinas."
+    },
+    {
+      "agent": "PQS clase D",
+      "best_for": ["D"],
+      "acceptable_for": [],
+      "prohibited_for": ["A", "B", "C", "K"],
+      "notes": "Grafito o cloruro de sodio; exclusivo para metales combustibles."
+    },
+    {
+      "agent": "Agente húmedo clase K",
+      "best_for": ["K"],
+      "acceptable_for": [],
+      "prohibited_for": ["A", "B", "C", "D"],
+      "notes": "Acetato de potasio; saponifica grasas y evita reignición."
+    },
+    {
+      "agent": "Arena seca",
+      "best_for": ["D"],
+      "acceptable_for": [],
+      "prohibited_for": ["A", "B", "C", "K"],
+      "notes": "Alternativa de contención para metales; debe estar completamente seca."
+    }
+  ],
+  "historical_lessons": [
+    {
+      "case_id": "SCZ-CHINA-CRUZ-2026",
+      "name": "Importadora China Cruz",
+      "date": "2026-11-19/20",
+      "location": "3er Anillo, Av. Roca y Coronado, Santa Cruz de la Sierra",
+      "loss": "Pérdida total (100%)",
+      "origin": "Sector cocina",
+      "critical_failures": [
+        "Humo denso bloqueó la visibilidad de los bomberos a dos cuadras.",
+        "Falta de sistema de contención y espuma suficiente para el tipo de fuego.",
+        "Ausencia de datos operativos en tiempo real sobre viento, hidrantes y carga de fuego."
+      ],
+      "fire_classes_involved": ["K", "B"],
+      "ecocruz_lesson": "La clasificación temprana, la pluma de viento y el estado real de los hidrantes deben llegar al bombero antes de que salga del cuartel."
+    },
+    {
+      "case_id": "SCZ-WET-CHEMICAL",
+      "name": "Wet Chemical (Santa Cruz)",
+      "date": "2026",
+      "location": "Santa Cruz de la Sierra",
+      "loss": "Daño severo en cocina industrial",
+      "origin": "Freidora / grasas de cocina",
+      "critical_failures": [
+        "Deficiencia crítica de espuma suficiente durante la atención.",
+        "Agente inadecuado para la clase de fuego y falta de reserva.",
+        "Coordinación tardía entre brigada interna y bomberos."
+      ],
+      "fire_classes_involved": ["K"],
+      "ecocruz_lesson": "El agente correcto debe estar precalculado y disponible; la matriz K evita perder minutos buscando espuma que no sirve."
+    },
+    {
+      "case_id": "SCZ-COMERCIALES-8VO-ANILLO",
+      "name": "Comerciales del 8vo Anillo en temporada navideña",
+      "date": "Temporada 2026",
+      "location": "8vo Anillo, Santa Cruz de la Sierra",
+      "loss": "Incidentes recurrentes con pérdidas parciales",
+      "origin": "Alta carga de fuego en depósitos y locales comerciales",
+      "critical_failures": [
+        "Acumulación de material combustible sin protocolo aplicado.",
+        "Inspecciones reactivas y no preventivas.",
+        "Falta de trazabilidad de hallazgos y cierres."
+      ],
+      "fire_classes_involved": ["A", "B", "C"],
+      "ecocruz_lesson": "La carga de fuego estacional debe monitorearse antes de la temporada; el histórico permite priorizar inspecciones."
+    },
+    {
+      "case_id": "SCZ-TABLERO-ACEITE-GIRASOL",
+      "name": "Caso de estudio: tablero eléctrico cerca de almacén de aceite de girasol",
+      "date": "2026",
+      "location": "Planta industrial, Santa Cruz de la Sierra",
+      "loss": "Riesgo combinado eléctrico + líquido inflamable",
+      "origin": "Tablero eléctrico energizado junto a almacén de aceite de girasol",
+      "critical_failures": [
+        "Riesgo de clase C (eléctrico) combinado con clase B (aceite).",
+        "Agua a chorro podría electrocutar y dispersar el aceite.",
+        "Falta de procedimiento de desenergización y selección de agente."
+      ],
+      "fire_classes_involved": ["C", "B"],
+      "ecocruz_lesson": "Primero desenergizar y cortar suministro; CO₂ para el tablero y espuma/PQS para el aceite. La pluma de viento define el flanco de aproximación."
+    }
+  ],
+  "demo_scenarios": [
+    {
+      "scenario_id": "SCN-CHINA-CRUZ",
+      "name": "China Cruz — incendio en cocina y depósito",
+      "module": "eco_incendios",
+      "fire_class": "K",
+      "severity": "critica",
+      "wind_direction_deg": 120,
+      "wind_speed_kmh": 18,
+      "hydrant_id": "HYD-003",
+      "escalation_level": 3,
+      "organization_id": "ORG-COM-05",
+      "zone_id": "Z-COM-01",
+      "narrative": "Humo denso bloquea el 3er Anillo; la IA clasifica K, prohíbe agua y CO₂, y marca el hidrante HYD-003 como dañado."
+    },
+    {
+      "scenario_id": "SCN-TABLERO-ACEITE",
+      "name": "Tablero eléctrico + aceite de girasol",
+      "module": "eco_incendios",
+      "fire_class": "C",
+      "severity": "critica",
+      "wind_direction_deg": 75,
+      "wind_speed_kmh": 12,
+      "hydrant_id": "HYD-005",
+      "escalation_level": 3,
+      "organization_id": "ORG-AGRO-01",
+      "zone_id": "Z-AGRO-01",
+      "narrative": "Riesgo combinado C + B: desenergizar, CO₂ para el tablero y espuma para el aceite; HYD-005 con baja presión."
+    },
+    {
+      "scenario_id": "SCN-EMACRUZ",
+      "name": "EMACRUZ — botadero clandestino",
+      "module": "eco_basura",
+      "fire_class": null,
+      "severity": "alta",
+      "wind_direction_deg": 180,
+      "wind_speed_kmh": 8,
+      "hydrant_id": null,
+      "escalation_level": 2,
+      "organization_id": "ORG-MUNI-04",
+      "zone_id": "Z-MUNI-02",
+      "narrative": "Residuos peligrosos y escombros obstruyen el canal; se notifica a EMACRUZ, DEM, SDCAM y GAMSCS."
+    },
+    {
+      "scenario_id": "SCN-HIDRANTE-SAGUAPAC",
+      "name": "Hidrante SAGUAPAC obstruido",
+      "module": "eco_alcantarillado",
+      "fire_class": null,
+      "severity": "media",
+      "wind_direction_deg": 200,
+      "wind_speed_kmh": 10,
+      "hydrant_id": "HYD-010",
+      "escalation_level": 2,
+      "organization_id": "ORG-UNIV-02",
+      "zone_id": "Z-UNIV-01",
+      "narrative": "Hidrante SAGUAPAC obstruido en el Centro; se reporta a la cooperativa y se actualiza el mapa operativo."
+    }
+  ]
+}
