@@ -3,159 +3,120 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EcoCruz v2 – Iniciar Sesión</title>
+<title>EcoCruz – Acceso de instituciones</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap">
 <style>
-  :root { --bg:#F4F1EA; --ink:#102A1E; --mint:#33D49A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF; }
+  :root { --bg:#F4F1EA; --ink:#1F4F30; --mint:#5ACD5A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF; }
   * { box-sizing:border-box; margin:0; padding:0; font-family:'Ubuntu','Segoe UI',system-ui,Arial,sans-serif; }
   body { background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
   header { background:var(--bg); border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:12px; }
   header img { height:32px; }
   header .sp { flex:1; }
+  .link { font-size:13px; color:var(--ink); text-decoration:none; background:var(--sand); border-radius:12px; padding:8px 14px; }
   .wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:24px; max-width:460px; width:100%; padding:26px; display:flex; flex-direction:column; gap:14px; }
-  h1 { font-size:20px; font-weight:500; }
+  h1 { font-size:21px; font-weight:500; }
   p.sub { font-size:13px; color:var(--muted); line-height:1.45; }
+  .lbl { font-size:12px; font-weight:500; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { background:var(--sand); border:1.5px solid transparent; border-radius:18px; padding:16px 4px 12px; font-size:14px; color:var(--ink); cursor:pointer; text-align:center; }
+  .tile .ic { display:block; font-size:28px; line-height:1; margin-bottom:7px; }
+  .tile.on { background:#fff; border-color:var(--mint); }
+  .tile.on .ic { color:#2e9e3a; }
+  .dest { background:var(--ink); color:#fff; border-radius:16px; padding:11px 14px; font-size:13px; line-height:1.4; }
+  .dest b { display:block; font-size:15px; font-weight:500; }
   label { font-size:12px; font-weight:500; display:flex; flex-direction:column; gap:5px; }
   input { padding:12px 14px; border:1px solid var(--line); border-radius:14px; font-size:14px; color:var(--ink); background:#fff; }
-  .btn-main { border:0; background:var(--mint); color:var(--ink); padding:14px; border-radius:16px; font-size:16px; font-weight:500; cursor:pointer; width:100%; }
-  .btn-main:disabled { opacity:.6; cursor:wait; }
-  .btn-google { border:1px solid var(--line); background:#fff; color:var(--ink); padding:11px; border-radius:14px; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
-  .divider { display:flex; align-items:center; gap:10px; font-size:11px; color:var(--muted); margin-top:4px; }
-  .divider::before, .divider::after { content:''; flex:1; height:1px; background:var(--line); }
-  .demo-bar { background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px; }
-  .demo-bar small { font-size:11px; color:var(--muted); font-weight:500; }
-  .demo-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; }
-  .demo-btn { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; padding:8px 9px; font-size:11px; text-align:left; cursor:pointer; line-height:1.25; }
-  .demo-btn:hover { border-color:var(--mint); background:#D6F5E8; }
-  .demo-btn b { display:block; font-size:12px; }
+  .send { border:0; background:var(--mint); color:var(--ink); padding:14px; border-radius:16px; font-size:16px; font-weight:500; cursor:pointer; width:100%; }
+  .send:disabled { opacity:.6; cursor:wait; }
+  .alt { border:0; background:var(--sand); color:var(--ink); padding:11px; border-radius:14px; font-size:13px; cursor:pointer; width:100%; }
+  .foot { display:flex; justify-content:space-between; font-size:12px; }
+  .foot a { color:var(--muted); }
   #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
   .hidden { display:none !important; }
 </style>
-<link rel="stylesheet" href="eco-theme.css">
+<link rel="stylesheet" href="eco-logo.css">
 </head>
 <body>
 <header>
-  <img src="logo-header.png" alt="EcoCruz">
+  <span class="eco-logo"><img src="logo-header.png" alt="EcoCruz"><svg class="eco-hat" viewBox="0 0 44 28" aria-hidden="true" focusable="false"><ellipse cx="22" cy="22.500" rx="21" ry="4.800" fill="#D9AE5C" stroke="#9A7027" stroke-width="1"/><path d="M10 21.500C10 9 14 3.500 22 3.500S34 9 34 21.500z" fill="#E8C57A" stroke="#9A7027" stroke-width="1" stroke-linejoin="round"/><path d="M10.200 17.200c7 2.800 16.600 2.800 23.600 0l.2 4.300H10z" fill="#1F9D5B"/><path d="M15 11c4-2 10-2 14 0" fill="none" stroke="#B98A3E" stroke-width="1" stroke-linecap="round"/></svg></span>
   <span class="sp"></span>
-  <a class="btn" href="index.html" style="text-decoration:none">Volver al Portal</a>
+  <a class="link" href="index.html">Ir a la app ciudadana</a>
 </header>
 
 <div class="wrap">
-  <div class="card">
+  <form class="card" id="loginForm" autocomplete="on">
     <div>
-      <h1>Iniciar sesión en EcoCruz</h1>
-      <p class="sub">Acceso unificado por rol: Super Admin, Supervisor HSE, Operador de Planta, Bomberos y Ciudadano.</p>
+      <h1>Acceso de instituciones</h1>
+      <p class="sub">Solo para las instituciones encargadas de responder a los reportes de los ciudadanos. Elige a qué problemática vas a responder y entrarás a tu panel.</p>
     </div>
 
-    <form id="loginForm" style="display:flex;flex-direction:column;gap:10px">
-      <label>Correo electrónico
-        <input type="email" id="email" required placeholder="usuario@ecocruz.bo" autocomplete="email">
-      </label>
-      <label>Contraseña
-        <input type="password" id="password" required placeholder="••••••••" autocomplete="current-password">
-      </label>
-      <button type="submit" class="btn-main" id="btnSubmit">Entrar</button>
-    </form>
+    <div class="lbl">Problemática que atiendes</div>
+    <div class="tiles" id="tiles"></div>
+    <div class="dest" id="dest"></div>
 
-    <button type="button" class="btn-google" id="btnGoogle">
-      <b style="background:var(--sand);border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px">G</b>
-      Continuar con Google (Ciudadanos)
-    </button>
-
-    <div class="divider">Acceso Demo Rápido (1 clic)</div>
-    <div class="demo-bar">
-      <small>Perfiles reales en PostgreSQL/Supabase (clave: <code>EcoCruz2026!</code>):</small>
-      <div class="demo-grid">
-        <button type="button" class="demo-btn" data-email="admin@ecocruz.bo">
-          <b>Super Admin</b>admin@ecocruz.bo
-        </button>
-        <button type="button" class="demo-btn" data-email="hse@agroindustrial.bo">
-          <b>Supervisor HSE</b>hse@agroindustrial.bo
-        </button>
-        <button type="button" class="demo-btn" data-email="operador@agroindustrial.bo">
-          <b>Operador Planta</b>operador@agroindustrial.bo
-        </button>
-        <button type="button" class="demo-btn" data-email="bomberos@ecocruz.bo">
-          <b>Bomberos SCZ</b>bomberos@ecocruz.bo
-        </button>
-        <button type="button" class="demo-btn" data-email="ciudadano@ecocruz.bo" style="grid-column:span 2">
-          <b>Ciudadano Verificado</b>ciudadano@ecocruz.bo
-        </button>
-      </div>
-    </div>
-  </div>
+    <label>Correo de la institución
+      <input type="email" id="email" required placeholder="institucion@correo.bo" autocomplete="username">
+    </label>
+    <label>Contraseña
+      <input type="password" id="password" required placeholder="Contraseña" autocomplete="current-password">
+    </label>
+    <button type="submit" class="send" id="btnSubmit">Entrar a mi panel</button>
+    <button type="button" class="alt" id="btnDemo">Ver el panel en modo demo (sin cuenta)</button>
+    <div class="foot"><a href="admin.html">Administración de la plataforma</a><span style="color:var(--muted)">Las cuentas las crea el administrador</span></div>
+  </form>
 </div>
 
 <div id="toast" class="hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="auth-bar.js"></script>
+<script src="icons.js"></script>
 <script>
 const CFG = window.ECO_CONFIG;
 const $ = (s) => document.querySelector(s);
-function toast(m) {
-  const t = $('#toast'); t.textContent = m; t.classList.remove('hidden');
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3500);
-}
+const CATS = {
+  incendio: { label: 'Incendio', icon: IC.flame, role: 'BOMBEROS', page: 'incendios.html', who: 'Bomberos' },
+  desague: { label: 'Desagüe', icon: IC.drop, role: 'COOPERATIVA_AGUA', page: 'desagues.html', who: 'Cooperativa de agua' },
+  basura: { label: 'Basura', icon: IC.trash, role: 'COOPERATIVA_RESIDUOS', page: 'basura.html', who: 'Cooperativa de residuos' },
+};
+let cat = new URLSearchParams(location.search).get('cat');
+if (!CATS[cat]) cat = 'incendio';
+let sb = null;
+try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
 
-async function performLogin(email, password) {
-  const btn = $('#btnSubmit');
-  btn.disabled = true;
-  try {
-    const res = await fetch(CFG.API_URL + '/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Credenciales inválidas');
-    window.ECO_AUTH.setSession(data.access_token, data.user);
-    toast(`Bienvenido, ${data.user.fullName || data.user.email}`);
-    setTimeout(() => {
-      location.href = data.user.defaultRoute || 'index.html';
-    }, 350);
-  } catch (err) {
-    toast(err.message || 'No se pudo iniciar sesión');
-    btn.disabled = false;
-  }
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 4000); }
+function paint() {
+  $('#tiles').innerHTML = Object.entries(CATS).map(([k, v]) => `<button type="button" class="tile${k === cat ? ' on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('');
+  const c = CATS[cat];
+  $('#dest').innerHTML = `<small>Tu panel</small><b>${c.who}</b>Recibes los reportes de ${c.label.toLowerCase()}.`;
+  document.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => { cat = t.dataset.cat; paint(); }));
 }
+paint();
 
-$('#loginForm').addEventListener('submit', (e) => {
+$('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  performLogin($('#email').value.trim(), $('#password').value);
+  const btn = $('#btnSubmit'); btn.disabled = true;
+  try {
+    if (!sb) throw new Error('Falta configurar Supabase en config.js');
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message);
+    const res = await fetch(CFG.API_URL + '/reports/me', { headers: { Authorization: `Bearer ${data.session.access_token}` } });
+    const me = res.ok ? await res.json() : null;
+    const c = CATS[cat];
+    if (!me || !me.role) { await sb.auth.signOut(); throw new Error('Esta cuenta no es de una institución. Si eres ciudadano, entra desde la app.'); }
+    if (me.role === 'ADMIN') { location.href = 'admin.html'; return; }
+    if (me.role !== c.role) {
+      const own = Object.values(CATS).find((x) => x.role === me.role);
+      await sb.auth.signOut();
+      throw new Error(`Esta cuenta es de ${own ? own.who : me.role}. Elige la problemática ${own ? own.label : ''} para entrar.`.replace(/ \.$/, '.'));
+    }
+    location.href = c.page;
+  } catch (err) { toast(err.message || 'No se pudo iniciar sesión'); btn.disabled = false; }
 });
-
-document.querySelectorAll('.demo-btn').forEach((b) => {
-  b.addEventListener('click', () => {
-    const em = b.dataset.email;
-    $('#email').value = em;
-    $('#password').value = 'EcoCruz2026!';
-    performLogin(em, 'EcoCruz2026!');
-  });
-});
-
-$('#btnGoogle').addEventListener('click', async () => {
-  if (!CFG.SUPABASE_URL || CFG.SUPABASE_URL.includes('TU-PROYECTO')) {
-    return performLogin('ciudadano@ecocruz.bo', 'EcoCruz2026!');
-  }
-  const sb = window.ECO_AUTH?.getSupabaseClient();
-  if (!sb) {
-    return toast('No se pudo inicializar Supabase Auth; revisá config.js');
-  }
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: new URL('index.html', location.href).href },
-  });
-  if (error) toast(error.message);
-});
-
-const oauthErr =
-  new URLSearchParams(location.search).get('error_description') ||
-  new URLSearchParams(location.hash.replace(/^#/, '')).get('error_description');
-if (oauthErr) toast(oauthErr);
+$('#btnDemo').addEventListener('click', () => { location.href = CATS[cat].page + '?demo=1'; });
 </script>
 </body>
 </html>

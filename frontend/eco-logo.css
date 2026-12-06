@@ -1,0 +1,16 @@
+/* Logo EcoCruz: marca con sombrero de saó cruceño sobre la "E".
+   Contenedor relativo; el sombrero es un SVG inline que no altera el tamaño del logo. */
+.eco-logo { position:relative; display:inline-flex; align-items:center; line-height:0; flex:none; }
+.eco-logo > img { display:block; }
+.eco-hat { position:absolute; left:-.2em; top:-.36em; width:.88em; height:.55em; font-size:32px; overflow:visible;
+  transform:rotate(-22deg); transform-origin:50% 85%; pointer-events:none; filter:drop-shadow(0 1px 1px rgba(31,79,48,.28)); }
+.eco-logo:hover .eco-hat { animation:eco-sway 1.1s ease-in-out 1; }
+@keyframes eco-sway {
+  0%, 100% { transform:rotate(-22deg); }
+  25% { transform:rotate(-30deg); }
+  55% { transform:rotate(-16deg); }
+  80% { transform:rotate(-24deg); }
+}
+@media (prefers-reduced-motion:reduce) { .eco-logo:hover .eco-hat { animation:none; } }
+/* Deja espacio para el ala del sombrero cuando el encabezado no tiene relleno superior. */
+header .eco-logo { margin-top:7px; }

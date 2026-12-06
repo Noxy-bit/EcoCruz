@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#F4F1EA"/>
+  <!-- E geométrica en verde esmeralda con hoja -->
+  <path d="M20 22h26v7H28v5h14v7H28v5h18v7H20z" fill="#1F9D5B"/>
+  <path d="M36.5 33.5c3.2-.2 5.2-2 5.8-4.4-3.2.1-5.4 1.6-5.8 4.4z" fill="#F4F1EA"/>
+  <!-- sombrero de saó inclinado 22° a la izquierda -->
+  <g transform="rotate(-22 24 22)">
+    <path d="M12 21c0-9 3.6-13 10-13s10 4 10 13z" fill="#E8C57A" stroke="#9A7027" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M12.2 17.2c6 2.4 13.600 2.4 19.600 0l.2 3.800H12z" fill="#1F9D5B"/>
+    <ellipse cx="22" cy="21.500" rx="17" ry="4.200" fill="#D9AE5C" stroke="#9A7027" stroke-width="1"/>
+    <path d="M17 12c3-1.500 7-1.500 10 0" fill="none" stroke="#B98A3E" stroke-width=".9" stroke-linecap="round"/>
+  </g>
+</svg>
