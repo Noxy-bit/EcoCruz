@@ -14,15 +14,16 @@ export class SupabaseService {
   private readonly logger = new Logger(SupabaseService.name);
   private readonly client: SupabaseClient | null = null;
   private readonly bucket: string;
+  private readonly serviceRoleConfigured: boolean = false;
 
   constructor(private readonly configService: ConfigService) {
     const url = this.configService.get<string>('SUPABASE_URL');
-    const key =
-      this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY') ||
-      this.configService.get<string>('SUPABASE_ANON_KEY');
+    const serviceRoleKey = this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY');
+    const key = serviceRoleKey || this.configService.get<string>('SUPABASE_ANON_KEY');
     this.bucket = this.configService.get<string>('SUPABASE_EVIDENCE_BUCKET') || 'evidences';
 
     if (this.isConfiguredValue(url) && this.isConfiguredValue(key)) {
+      this.serviceRoleConfigured = this.isConfiguredValue(serviceRoleKey);
       this.client = createClient(url!, key!, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
@@ -35,6 +36,10 @@ export class SupabaseService {
 
   getClient(): SupabaseClient | null {
     return this.client;
+  }
+
+  hasServiceRoleKey(): boolean {
+    return this.client !== null && this.serviceRoleConfigured;
   }
 
   isReady(): boolean {
