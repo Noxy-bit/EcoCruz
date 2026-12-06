@@ -246,33 +246,86 @@ function drawMarkers() {
 }
 
 /* ---------- Hidrantes (backend-v2: GET /api/hydrants) ---------- */
-const HY_ST = { operational: ['Operativo', '#0284c7'], low_pressure: ['Baja presión', '#b45309'], damaged: ['Dañado', '#b45309'], obstructed: ['Obstruido', '#b45309'], out_of_service: ['Fuera de servicio', '#b45309'], unverified: ['Sin verificar', '#64748b'] };
+const HY_ST = { operational: ['Operativo', '#0284c7'], low_pressure: ['Baja presión', '#b45309'], damaged: ['Dañado', '#dc2626'], obstructed: ['Obstruido', '#d97706'], out_of_service: ['Fuera de servicio', '#991b1b'], unverified: ['Sin verificar', '#64748b'] };
 const HY_TYPE = { columna: 'Columna (en la calle)', subterraneo: 'Subterráneo' };
-let hydrants = [], hyLayer = null, hyLine = null, hyFilter = 'ALL';
-const hyOk = (h) => h.operationalStatus === 'operational';
+let hydrants = [], hyLayer = null, hyLine = null, hyFilter = 'ALL', hyRenderer = null;
+const hyType = (h) => (String(h?.hydrantType || h?.hydrant_type || 'columna').toLowerCase() === 'subterraneo' ? 'subterraneo' : 'columna');
+const hyStatus = (h) => h?.operationalStatus || h?.operational_status || 'unverified';
+const hyOk = (h) => hyStatus(h) === 'operational';
 function dist(a, b, c, d) { const R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); }
 async function loadHydrants() {
   try {
     const d = await (await api('/api/hydrants')).json();
-    hydrants = (Array.isArray(d) ? d : []).filter((h) => Number.isFinite(h.latitude) && Number.isFinite(h.longitude) && (h.latitude || h.longitude));
+    hydrants = (Array.isArray(d) ? d : []).map((h) => ({
+      ...h,
+      latitude: Number(h.latitude ?? h.lat),
+      longitude: Number(h.longitude ?? h.lng),
+      hydrantType: hyType(h),
+      operationalStatus: hyStatus(h),
+    })).filter((h) => Number.isFinite(h.latitude) && Number.isFinite(h.longitude) && (h.latitude || h.longitude));
   } catch { hydrants = []; toast('No se pudieron cargar los hidrantes'); }
-  drawHydrants(); hydSummary();
+  updateHyFilterLabels();
+  drawHydrants();
+  hydSummary();
+  if (selected) {
+    const selRow = rows.find((x) => x.id === selected);
+    if (selRow) showNearest(selRow);
+  }
 }
-function hyIcon(h) {
-  const c = (HY_ST[h.operationalStatus] || HY_ST.unverified)[1], sub = h.hydrantType === 'subterraneo';
-  return L.divIcon({ className: '', iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12],
-    html: `<div class="hy-pin ${sub ? 'sub' : 'col'}" style="background:${c};--c:${c}"><svg viewBox="0 0 24 24"><path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.3 6-10.5 6-10.5z"/></svg></div>` });
+function updateHyFilterLabels() {
+  const total = hydrants.length;
+  const sub = hydrants.filter((h) => h.hydrantType === 'subterraneo').length;
+  const col = total - sub;
+  const labels = { ALL: `Todos (${total})`, columna: `Columna (${col})`, subterraneo: `Subterráneos (${sub})`, OFF: 'Ocultar' };
+  document.querySelectorAll('[data-hy]').forEach((b) => {
+    if (labels[b.dataset.hy]) b.textContent = labels[b.dataset.hy];
+  });
+}
+function hydrantPopupHtml(h) {
+  const isSub = h.hydrantType === 'subterraneo';
+  const [stTxt] = HY_ST[h.operationalStatus] || HY_ST.unverified;
+  const utility = String(h.waterUtility || 'SAGUAPAC').replace(/_/g, ' ');
+  const flowTxt = h.flowRateLpm ? `${esc(h.flowRateLpm)} L/min` : `Red ${esc(utility)}`;
+  const srcTxt = h.source ? ` · Fuente: ${esc(String(h.source).replace(/_/g, ' '))}` : '';
+  const selInc = selected ? rows.find((x) => x.id === selected) : null;
+  const distTxt = selInc && Number.isFinite(Number(selInc.latitude)) && Number.isFinite(Number(selInc.longitude))
+    ? `<br><b>Distancia al incendio seleccionado:</b> ${Math.round(dist(selInc.latitude, selInc.longitude, h.latitude, h.longitude))} m`
+    : '';
+  return `<b>Hidrante ${esc(h.code)}</b><br>`
+    + `<b>Tipo:</b> ${esc(HY_TYPE[h.hydrantType] || h.hydrantType)}<br>`
+    + `<b>Estado:</b> ${esc(stTxt)}<br>`
+    + `<b>Presión / Caudal:</b> ${flowTxt}<br>`
+    + `<b>Dirección:</b> ${esc(h.addressRef || h.zoneName || 'Santa Cruz de la Sierra')}<br>`
+    + `<small>Fuente: ${esc(utility)}${srcTxt}</small>`
+    + distTxt
+    + (isSub ? '<br><small><b>Subterráneo:</b> verificar que la tapa esté despejada.</small>' : '');
 }
 function drawHydrants() {
   if (!map) return;
   hyLayer?.remove(); hyLayer = null;
   if (hyFilter === 'OFF') return;
+  hyRenderer = hyRenderer || L.canvas({ padding: 0.5 });
   hyLayer = L.layerGroup();
-  hydrants.filter((h) => hyFilter === 'ALL' || h.hydrantType === hyFilter).forEach((h) => {
-    const [stTxt] = HY_ST[h.operationalStatus] || HY_ST.unverified;
-    L.marker([h.latitude, h.longitude], { icon: hyIcon(h), zIndexOffset: -100 }).bindPopup(
-      `<b>Hidrante ${esc(h.code)}</b><br>${esc(HY_TYPE[h.hydrantType] || h.hydrantType)}<br>${esc(stTxt)}${h.flowRateLpm ? ` · ${esc(h.flowRateLpm)} L/min` : ''}<br>${esc(h.addressRef || '')}${h.waterUtility ? `<br><small>${esc(String(h.waterUtility).replace(/_/g, ' '))}</small>` : ''}` +
-      (h.hydrantType === 'subterraneo' ? '<br><small>Subterráneo: verificar que la tapa esté despejada.</small>' : '')).addTo(hyLayer);
+  const visible = hydrants.filter((h) => hyFilter === 'ALL' || h.hydrantType === hyFilter);
+  // Pintar primero columna y encima subterráneos para que no queden tapados en Canvas
+  const ordered = [
+    ...visible.filter((h) => h.hydrantType !== 'subterraneo'),
+    ...visible.filter((h) => h.hydrantType === 'subterraneo'),
+  ];
+  ordered.forEach((h) => {
+    const isSub = h.hydrantType === 'subterraneo';
+    const [, stColor] = HY_ST[h.operationalStatus] || HY_ST.unverified;
+    const fill = isSub && h.operationalStatus === 'operational' ? '#0ea5e9' : stColor;
+    L.circleMarker([h.latitude, h.longitude], {
+      renderer: hyRenderer,
+      radius: isSub ? 7 : 5,
+      color: isSub ? '#123822' : '#FDF9F0',
+      weight: isSub ? 2.5 : 1.5,
+      fillColor: fill,
+      fillOpacity: isSub ? 0.96 : 0.88,
+    })
+      .bindPopup(() => hydrantPopupHtml(h))
+      .addTo(hyLayer);
   });
   hyLayer.addTo(map);
 }
@@ -288,7 +341,7 @@ function showNearest(r) {
   const best = list.find((x) => hyOk(x.h)), worse = list.find((x) => !hyOk(x.h) && (!best || x.d < best.d));
   const fmt = (x) => `${x.h.code} (${x.h.hydrantType === 'subterraneo' ? 'subterráneo' : 'columna'}, ${Math.round(x.d)} m)`;
   el.className = worse ? 'warn' : '';
-  el.textContent = (best ? `Hidrante operativo más cercano: ${fmt(best)}.` : 'No hay hidrantes operativos registrados.') + (worse ? ` Atención: ${fmt(worse)} está más cerca pero no está operativo (${HY_ST[worse.h.operationalStatus][0].toLowerCase()}).` : '') + (best && best.h.hydrantType === 'subterraneo' ? ' Es subterráneo: verifica que la tapa esté despejada.' : '');
+  el.textContent = (best ? `Hidrante operativo más cercano: ${fmt(best)}.` : 'No hay hidrantes operativos registrados.') + (worse ? ` Atención: ${fmt(worse)} está más cerca pero no está operativo (${(HY_ST[worse.h.operationalStatus] || HY_ST.unverified)[0].toLowerCase()}).` : '') + (best && best.h.hydrantType === 'subterraneo' ? ' Es subterráneo: verifica que la tapa esté despejada.' : '');
   if (best && map) hyLine = L.polyline([[r.latitude, r.longitude], [best.h.latitude, best.h.longitude]], { color: '#0284c7', weight: 3, dashArray: '6 6' }).addTo(map);
 }
 
@@ -312,7 +365,7 @@ function showPanel() {
     </div>`;
   document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('pri', x === b)); paint(); }));
   document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
-  map = L.map('map').setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
+  map = L.map('map', { preferCanvas: true }).setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
   document.querySelectorAll('[data-hy]').forEach((b) => b.addEventListener('click', () => { hyFilter = b.dataset.hy; document.querySelectorAll('[data-hy]').forEach((x) => x.classList.toggle('pri', x === b)); drawHydrants(); }));
   loadHydrants();
