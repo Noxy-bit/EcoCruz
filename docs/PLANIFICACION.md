@@ -290,6 +290,8 @@ Se hizo fork y se clonó en esta carpeta, con todo su historial y directorios:
 | Login del ciudadano con Google (hoy el reporte es sin cuenta) | | Pendiente (cambio nuevo del plan) |
 | Lista de alertas con sonido y alarma de incendio | | Pendiente (cambio nuevo del plan) |
 | Panel de administración | | Parcial: login y cambio de estado; sin filtros |
+| Panel de incendios para computadora (`incendios.html`: lista, mapa, alarma con sonido, filtros, estados, Excel y PDF) | | Hecho en modo demo; falta probar con el servidor y el login real |
+| Paneles de desagües (`desagues.html`) y basura (`basura.html`) para computadora, con aviso sonoro suave | | Hecho en modo demo; falta probar con el servidor y el login real |
 | Decisiones técnicas por tomar (tabla 5.2, T1 a T15) | | Pendiente |
 | Pruebas y demo | | Pendiente |
 | Pitch | | Pendiente |
