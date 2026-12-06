@@ -6,9 +6,8 @@
 <title>EcoCruz – Panel de basura</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500&display=swap">
 <style>
-  :root { --marfil:#F4F1EA; --marfil2:#EAE5D9; --verde-osc:#1F4F30; --verde:#5ACD5A; --rojo:#dc2626; --acc:#16a34a; --ambar:#f59e0b; --ok:#16a34a; }
+  :root { --marfil:#F4F1EA; --marfil2:#EAE5D9; --verde-osc:#102A1E; --verde:#34D399; --rojo:#dc2626; --acc:#16a34a; --ambar:#f59e0b; --ok:#16a34a; }
   * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,Arial,sans-serif; }
   html, body { height:100%; background:var(--marfil); color:var(--verde-osc); }
   body { display:flex; flex-direction:column; }
@@ -20,18 +19,18 @@
   header .who { font-size:12px; opacity:.85; }
   .btn { border:0; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; background:var(--marfil2); color:var(--verde-osc); }
   .btn.pri { background:var(--verde); }
-  .btn.dark { background:#2A6340; color:#fff; }
+  .btn.dark { background:#1b3d2d; color:#fff; }
   .btn.red { background:var(--rojo); color:#fff; }
   .btn.on { background:var(--verde); color:var(--verde-osc); }
+  #alarm { display:none; background:var(--acc); color:#fff; padding:12px 24px; font-weight:700; align-items:center; gap:14px; animation:blink 1s steps(2) infinite; }
+  #alarm.show { display:flex; }
   @keyframes blink { 50% { background:#14532d; } }
   .stats { display:flex; gap:12px; padding:14px 24px 0; }
   .stat { background:#fff; border:1px solid var(--marfil2); border-radius:12px; padding:10px 16px; min-width:150px; }
   .stat b { display:block; font-size:24px; }
   .stat span { font-size:12px; opacity:.7; }
   .stat.p b { color:var(--rojo); } .stat.a b { color:#b45309; } .stat.r b { color:var(--ok); }
-  :root { --h:max(540px, calc(100vh - 235px)); }
-  .grid { display:grid; grid-template-columns:460px minmax(0,1fr); align-items:start; gap:16px; padding:14px 24px 20px; }
-  .listcol { height:var(--h); } .mapcol { height:var(--h); }
+  .grid { flex:1; min-height:0; display:grid; grid-template-columns:minmax(380px,460px) 1fr; gap:16px; padding:14px 24px 20px; }
   .col { background:#fff; border:1px solid var(--marfil2); border-radius:14px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
   .col h2 { font-size:14px; padding:12px 14px; border-bottom:1px solid var(--marfil2); display:flex; align-items:center; gap:8px; }
   .filters { display:flex; gap:6px; padding:8px 14px; border-bottom:1px solid var(--marfil2); flex-wrap:wrap; }
@@ -57,9 +56,8 @@
   .empty { padding:24px; text-align:center; font-size:13px; opacity:.7; }
   .hidden { display:none !important; }
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--verde-osc); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
-  @media (max-width:1100px) { .grid { grid-template-columns:1fr; } .listcol { height:560px; } .mapcol { width:100%; height:auto; aspect-ratio:1/1; } .stats { padding:14px 24px 0; } }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; overflow:auto; } #map { min-height:360px; } }
 </style>
-<link rel="stylesheet" href="eco-theme.css">
 </head>
 <body>
 <header>
@@ -67,16 +65,18 @@
   <h1>Panel de basura</h1>
   <span class="sp"></span>
   <span class="who" id="who"></span>
+  <button class="btn dark" id="btnSound">🔇 Activar sonido</button>
   <button class="btn dark hidden" id="btnSim">Simular nueva basura</button>
   <button class="btn dark hidden" id="btnOut">Salir</button>
 </header>
+<div id="alarm"><span style="font-size:22px">🗑️</span><span id="alarmTxt">AVISO: nuevo reporte de basura</span><span class="sp" style="flex:1"></span><button class="btn" id="btnMute">Cerrar aviso</button></div>
 <div id="app"></div>
 <div id="toast" class="hidden"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="icons.js"></script>
+<script src="auth-bar.js"></script>
 <script>
 const CFG = window.ECO_CONFIG;
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -91,7 +91,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove
 function ago(iso) { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
 
 /* ---------- Datos (API real o demo) ---------- */
-const pic = () => picFor('basura');
+const pic = () => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#bbf7d0"/><text x="40" y="55" font-size="42" text-anchor="middle">🗑️</text></svg>');
 const DB = [];
 if (DEMO) {
   const [la, ln] = CFG.MAP_CENTER, mins = (m) => new Date(Date.now() - m * 60000).toISOString();
@@ -105,16 +105,36 @@ async function api(path, opts = {}) {
     if (path.startsWith('/reports/basura')) return { json: async () => [...DB].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) };
     throw new Error('Exportar no está disponible en el modo demo');
   }
-  const headers = { 'Content-Type': 'application/json' };
-  if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  const token = window.ECO_AUTH?.getToken() || session?.access_token;
+  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(CFG.API_URL + path, { ...opts, headers });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Error ${res.status}`);
   return res;
 }
 
-/* ---------- Avisos (sin sonido ni alarma: solo incendios la usan) ---------- */
-function stopSiren() {}
-function raiseAlarm(r) { toast(`Nuevo reporte: ${r.description || 'nuevo reporte de basura'} · ${ago(r.created_at)}`); }
+/* ---------- Sonido y alarma ---------- */
+let audio = null, soundOn = false, sirenTimer = null;
+$('#btnSound').onclick = () => {
+  if (!soundOn) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); soundOn = true; beep(880, .15); }
+  else { soundOn = false; stopSiren(); }
+  $('#btnSound').textContent = soundOn ? '🔊 Sonido activado' : '🔇 Activar sonido';
+  $('#btnSound').classList.toggle('on', soundOn);
+};
+function beep(freq, dur) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'sine'; o.frequency.value = freq; g.gain.value = 0.2;
+  o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+}
+function startSiren() { stopSiren(); beep(660, 0.25); sirenTimer = setTimeout(() => beep(880, 0.35), 280); setTimeout(() => $('#alarm').classList.remove('show'), 10000); }
+function stopSiren() { clearTimeout(sirenTimer); sirenTimer = null; }
+function raiseAlarm(r) {
+  $('#alarmTxt').textContent = `AVISO: ${r.description || 'nuevo reporte de basura'} · ${ago(r.created_at)}`;
+  $('#alarm').classList.add('show');
+  if (soundOn) startSiren(); else toast('Activa el sonido para oír el aviso');
+}
+$('#btnMute').onclick = () => { stopSiren(); $('#alarm').classList.remove('show'); };
 
 /* ---------- Carga y alertas ---------- */
 async function load(first = false) {
@@ -135,7 +155,7 @@ function paint() {
     <div class="card${selected === r.id ? ' sel' : ''}${r._new ? ' new' : ''}" data-id="${esc(r.id)}">
       <img src="${safeUrl(r.imageUrl)}" alt="">
       <div class="info"><b>${esc(r.description || 'Basura')}</b>
-        <div>${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
+        <div>${esc(ago(r.created_at))} · 📍 ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
         <div>${esc(new Date(r.created_at).toLocaleString('es'))}</div>
       </div>
     </div>`).join('') : '<div class="empty">No hay reportes con este filtro.</div>';
@@ -161,12 +181,12 @@ function showPanel() {
   $('#app').innerHTML = `
     <div class="stats"><div class="stat"><b id="stP">0</b><span>Total de reportes</span></div><div class="stat"><b id="stA">0</b><span>Hoy</span></div><div class="stat"><b id="stR">0</b><span>Últimos 7 días</span></div></div>
     <div class="grid">
-      <div class="col listcol"><h2>${IC.trash} Reportes de basura</h2>
+      <div class="col"><h2>🟢 Reportes de basura</h2>
         <div class="filters">${[['ALL', 'Todos'], ['HOY', 'Hoy'], ['SEM', 'Últimos 7 días']].map(([k, v]) => `<button class="btn${k === filter ? ' pri' : ''}" data-f="${k}">${v}</button>`).join('')}</div>
         <div id="list"></div>
-        <div class="exp"><b>${IC.doc} Documento de basura</b><select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
+        <div class="exp"><b>📄 Documento de basura</b><select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
           <button class="btn" data-fmt="xlsx">Excel</button><button class="btn" data-fmt="pdf">PDF</button></div></div>
-      <div class="col mapcol"><h2>${IC.map} Mapa de basura</h2><div id="map"></div></div>
+      <div class="col"><h2>🗺 Mapa de basura</h2><div id="map"></div></div>
     </div>`;
   document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('pri', x === b)); paint(); }));
   document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
@@ -179,26 +199,43 @@ function showPanel() {
 async function exportDoc(fmt) {
   const period = $('#period').value;
   try {
-    toast('Generando documento…');
+    toast('⏳ Generando documento…');
     const blob = await (await api(`/reports/export?period=${period}&format=${fmt}`)).blob();
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `basura-${period}.${fmt}`; a.click(); URL.revokeObjectURL(a.href);
-  } catch (e) { toast(`${e.message}`); }
+  } catch (e) { toast(`❌ ${e.message}`); }
 }
 function showLogin() {
-  $('#btnOut').classList.add('hidden'); $('#btnSim').classList.add('hidden'); $('#who').textContent = '';
-  $('#app').innerHTML = `<div class="login"><b style="font-size:16px">Acceso de cooperativas de residuos</b><span style="font-size:12px;opacity:.7">Solo para cuentas de cooperativas de residuos. Cada institución gestiona su sección.</span>
-    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña"><button class="btn pri" id="go">Entrar</button><a class="btn" href="?demo=1" style="text-align:center;text-decoration:none">Ver en modo demo (sin cuenta)</a></div>`;
+  $('#btnOut').classList.add('hidden'); $('#who').textContent = '';
+  $('#app').innerHTML = `<div class="login"><b style="font-size:16px">Acceso de cooperativas de residuos</b><span style="font-size:12px;opacity:.7">Solo para cuentas de cooperativas de residuos o administradores.</span>
+    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña"><button class="btn pri" id="go">Entrar</button>
+    <a href="login.html" style="font-size:12px;text-align:center;color:inherit">Ir al login unificado</a></div>`;
   $('#go').onclick = async () => {
-    if (!sb) return toast('Falta configurar Supabase en config.js');
-    const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
-    if (error) return toast(`${error.message}`);
+    const email = $('#em').value.trim(), password = $('#pw').value;
+    try {
+      const res = await fetch(CFG.API_URL + '/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (!data.user?.allowedSections?.includes('basura')) {
+          return toast('❌ Esta cuenta no gestiona basura');
+        }
+        window.ECO_AUTH?.setSession(data.access_token, data.user);
+        me = { email: data.user.email, role: data.user.role, sections: data.user.allowedSections };
+        return showPanel();
+      }
+    } catch {}
+    if (!sb) return toast('❌ Credenciales inválidas');
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return toast(`❌ ${error.message}`);
     session = data.session;
     try { me = await (await api('/reports/me')).json(); } catch { me = null; }
-    if (!me || !me.sections.includes('basura')) { await sb.auth.signOut(); session = null; return toast('Esta cuenta no gestiona basura'); }
+    if (!me || !me.sections.includes('basura')) { await sb.auth.signOut(); session = null; return toast('❌ Esta cuenta no gestiona basura'); }
     showPanel();
   };
 }
-$('#btnOut').onclick = async () => { clearInterval(timer); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
+$('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); await window.ECO_AUTH?.logout(); await sb?.auth.signOut(); session = null; me = null; DEMO ? location.reload() : showLogin(); };
 $('#btnSim').onclick = () => {
   const [la, ln] = CFG.MAP_CENTER, n = DB.length;
   DB.push({ id: 'i' + n, description: ['Bolsas junto al contenedor', 'Basural en la esquina', 'Escombros en la vereda'][n % 3], latitude: la + (Math.random() - .5) * .05, longitude: ln + (Math.random() - .5) * .05, created_at: new Date().toISOString(), imageUrl: pic() });
@@ -207,7 +244,12 @@ $('#btnSim').onclick = () => {
 
 (async () => {
   if (DEMO) { me = await (await api('/reports/me')).json(); document.title += ' (DEMO)'; return showPanel(); }
-  if (sb) { const { data } = await sb.auth.getSession(); if (data.session) { session = data.session; try { me = await (await api('/reports/me')).json(); } catch {} if (me?.sections.includes('incendio')) return showPanel(); } }
+  const u = await window.ECO_AUTH?.refreshMe();
+  if (u && (u.allowedSections || []).includes('basura')) {
+    me = { email: u.email, role: u.role, sections: u.allowedSections };
+    return showPanel();
+  }
+  if (sb) { const { data } = await sb.auth.getSession(); if (data.session) { session = data.session; try { me = await (await api('/reports/me')).json(); } catch {} if (me?.sections.includes('basura')) return showPanel(); } }
   showLogin();
 })();
 </script>

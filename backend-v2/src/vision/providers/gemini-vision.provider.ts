@@ -30,7 +30,7 @@ export class GeminiVisionProvider implements VisionProvider {
 
   constructor(private readonly configService: ConfigService) {
     this.apiKey = this.configService.get<string>('GEMINI_API_KEY');
-    this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash';
+    this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
   }
 
   isConfigured(): boolean {

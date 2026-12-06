@@ -140,7 +140,7 @@ export class ReportsExportService {
     }
 
     try {
-      const model = this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash';
+      const model = this.configService.get<string>('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
       const ai = new GoogleGenAI({ apiKey });
       const response = await ai.models.generateContent({
         model,
