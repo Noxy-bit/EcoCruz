@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoCruz – Reporte ambiental</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --verde:#16a34a; --rojo:#dc2626; --celeste:#0ea5e9; --ink:#0f172a; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,Arial,sans-serif; }
+  body { background:linear-gradient(135deg,#1e3a8a,#111827 45%,#065f46); min-height:100vh; display:flex; justify-content:center; padding:16px; }
+  .app { background:#f8fafc; width:100%; max-width:440px; height:calc(100vh - 32px); max-height:900px; border-radius:24px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 15px 45px rgba(0,0,0,.5); }
+  header { background:#0f766e; color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; }
+  header div { flex:1; text-align:center; }
+  header h1 { font-size:18px; } header p { font-size:10px; opacity:.85; }
+  header button { background:rgba(255,255,255,.2); color:#fff; border:0; border-radius:8px; padding:6px 8px; font-size:11px; cursor:pointer; }
+  nav { display:flex; background:#fff; border-bottom:1px solid #e2e8f0; }
+  nav button { flex:1; border:0; background:none; padding:11px 2px; font-size:12px; font-weight:700; cursor:pointer; color:#64748b; border-bottom:3px solid transparent; }
+  nav button.on { color:var(--ink); }
+  nav button[data-tab=basura].on { border-color:var(--verde); }
+  nav button[data-tab=incendio].on { border-color:var(--rojo); }
+  nav button[data-tab=desague].on { border-color:var(--celeste); }
+  nav button[data-tab=mapa].on { border-color:var(--ink); }
+  main { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; }
+  .visor { background:#e2e8f0; height:210px; flex-shrink:0; border-radius:16px; border:3px dashed #cbd5e1; display:flex; align-items:center; justify-content:center; color:#64748b; font-size:15px; cursor:pointer; overflow:hidden; position:relative; text-align:center; }
+  .visor img, .visor video { width:100%; height:100%; object-fit:cover; }
+  .visor .hint { position:absolute; bottom:8px; background:rgba(0,0,0,.75); color:#fff; padding:6px 14px; border-radius:20px; font-size:12px; }
+  input[type=text], input[type=email], input[type=password] { width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:12px; font-size:14px; }
+  .send { border:0; color:#fff; padding:14px; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; }
+  .send:disabled { opacity:.6; cursor:wait; }
+  .gps { font-size:11px; color:#475569; text-align:center; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:10px; display:flex; gap:10px; align-items:center; border-left-width:6px; }
+  .card img { width:54px; height:54px; border-radius:10px; object-fit:cover; background:#cbd5e1; }
+  .card .info { flex:1; font-size:12px; color:#475569; } .card .info b { color:var(--ink); font-size:13px; }
+  .badge { font-size:10px; font-weight:700; color:#fff; padding:3px 7px; border-radius:6px; text-transform:uppercase; white-space:nowrap; }
+  .st-PENDING { background:#dc2626; } .st-IN_PROGRESS { background:#f59e0b; } .st-RESOLVED { background:#16a34a; }
+  .lv-NONE { background:#6b7280; } .lv-LOW { background:#65a30d; } .lv-MEDIUM { background:#16a34a; } .lv-HIGH { background:#166534; }
+  .admin-row { margin-top:6px; display:flex; gap:4px; flex-wrap:wrap; }
+  .admin-row button { font-size:10px; padding:3px 6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; cursor:pointer; }
+  #map { height:100%; min-height:420px; border-radius:14px; }
+  .legend { display:flex; gap:12px; justify-content:center; font-size:12px; font-weight:700; }
+  .dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:4px; }
+  .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; font-size:13px; }
+  .panel select { padding:8px; border-radius:8px; border:1px solid #cbd5e1; }
+  .profile { display:flex; justify-content:center; align-items:center; gap:6px; padding:6px; font-size:11px; font-weight:700; background:#ecfeff; color:#155e75; border-bottom:1px solid #e2e8f0; }
+  .profile.inst { background:#fef3c7; color:#92400e; }
+  .hidden { display:none !important; }
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>EcoCruz</h1><p>Basura · Incendios · Desagües</p></div>
+    <button id="btnLogin">Instituciones</button>
+  </header>
+  <div class="profile" id="profile"></div>
+  <nav>
+    <button data-tab="basura" class="on">🟢 Basura</button>
+    <button data-tab="incendio">🔴 Incendio</button>
+    <button data-tab="desague">🔵 Desagüe</button>
+    <button data-tab="mapa">🗺 Mapa</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="toast" class="hidden"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const CFG = window.ECO_CONFIG;
+const SECTIONS = {
+  basura:   { color:'#16a34a', label:'Basura',   hasStatus:false, ai:true,  hint:'Toma una foto de la basura. La IA contará lo reciclable.' },
+  incendio: { color:'#dc2626', label:'Incendio', hasStatus:true,  ai:false, hint:'Toma una foto del incendio. Se enviará con tu ubicación.' },
+  desague:  { color:'#0ea5e9', label:'Desagüe',  hasStatus:true,  ai:false, hint:'Toma una foto del desagüe. Se enviará con tu ubicación.' },
+};
+const STATUS_LABEL = { PENDING:'Pendiente', IN_PROGRESS:'En atención', RESOLVED:'Resuelto' };
+const LEVEL_LABEL  = { NONE:'Sin reciclables', LOW:'Pocos reciclables', MEDIUM:'Reciclables medios', HIGH:'Muchos reciclables' };
+
+const ROLES = {
+  ADMIN:                { label: 'Administrador de la plataforma', sections: ['basura','incendio','desague'] },
+  BOMBEROS:             { label: 'Bomberos',                        sections: ['incendio'] },
+  COOPERATIVA_AGUA:     { label: 'Cooperativa de agua',             sections: ['desague'] },
+  COOPERATIVA_RESIDUOS: { label: 'Cooperativa de residuos',         sections: ['basura'] },
+};
+let tab = 'basura', session = null, sb = null, map = null, me = null; // me = perfil institucional (null = perfil libre)
+const draft = {}; // por sección: { photo, stream }
+
+try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
+sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; await loadMe(); render(); } });
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const safeUrl = (u) => (/^(https?:\/\/|data:image\/svg\+xml)/.test(u || '') ? esc(u) : '');
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3500); }
+const isInstitution = () => !!me;
+const canManage = (key) => !!me && me.sections.includes(key);   // cambiar estado / ver controles
+function refreshProfile() {
+  const el = $('#profile');
+  el.className = 'profile' + (me ? ' inst' : '');
+  el.textContent = me ? `🏛 Perfil institucional: ${ROLES[me.role]?.label || me.role} · gestiona ${me.sections.join(', ')}` : '🌎 Perfil libre: cualquier persona puede reportar y consultar el mapa';
+  $('#btnLogin').textContent = me ? 'Salir' : 'Instituciones';
+}
+async function loadMe() {
+  try { const r = await (await api('/reports/me')).json(); me = { role: r.role, sections: r.sections, email: r.email }; }
+  catch { me = null; }
+  refreshProfile();
+}
+
+async function api(path, opts = {}) {
+  if (DEMO) return demoApi(path, opts);
+  const headers = { 'Content-Type': 'application/json' };
+  if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  const res = await fetch(CFG.API_URL + path, { ...opts, headers });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Error ${res.status}`);
+  return res;
+}
+
+
+/* ---------- Modo demo: abre index.html?demo=1 para ver reportes simulados sin backend ---------- */
+const DEMO = new URLSearchParams(location.search).has('demo');
+let DEMO_ROLE = null;
+if (DEMO) {
+  const [clat, clng] = CFG.MAP_CENTER;
+  const pic = (emoji, bg) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="${bg}"/><text x="40" y="55" font-size="42" text-anchor="middle">${emoji}</text></svg>`);
+  const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+  const mk = (type, i, dLat, dLng, extra) => ({ id: `${type}-${i}`, type, latitude: clat + dLat, longitude: clng + dLng, created_at: ago(i * 3), ...extra });
+  const lv = (n) => (n <= 0 ? 'NONE' : n <= 3 ? 'LOW' : n <= 7 ? 'MEDIUM' : 'HIGH');
+  const basura = [[2,5,.012,-.018],[0,3,-.02,.01],[5,2,.03,.02],[9,1,-.005,-.03],[4,6,.018,.035],[1,4,-.03,-.015]]
+    .map(([r, n, a, b], i) => mk('basura', i + 1, a, b, { color: 'verde', description: ['Bolsas en la esquina','Escombros','Botellas y cartón','Basural improvisado','Plásticos junto al canal','Residuos mixtos'][i],
+      imageUrl: pic('🗑️', '#bbf7d0'), recyclableCount: r, nonRecyclableCount: n, level: lv(r) }));
+  const st = ['PENDING','IN_PROGRESS','RESOLVED'];
+  const incendio = [[.008,.022],[-.015,-.025],[.025,-.005],[-.028,.03]].map(([a, b], i) => mk('incendio', i + 1, a, b, { color: 'rojo',
+    description: ['Quema de pastizal','Incendio en lote baldío','Humo en depósito','Quema de llantas'][i], imageUrl: pic('🔥', '#fecaca'), status: st[i % 3] }));
+  const desague = [[-.01,.015],[.02,-.028],[.005,.04],[-.022,-.02]].map(([a, b], i) => mk('desague', i + 1, a, b, { color: 'celeste',
+    description: ['Alcantarilla rebosando','Aguas servidas en la calle','Tapón en colector','Desagüe roto'][i], imageUrl: pic('💧', '#bae6fd'), status: st[(i + 1) % 3] }));
+  const DB = { basura, incendio, desague };
+  const json = (d) => ({ ok: true, json: async () => d });
+  globalThis.demoApi = async function (path, opts = {}) {
+    const [, , seg, id, sub] = path.split('?')[0].split('/');
+    if (seg === 'map') return json([...DB.basura, ...DB.incendio, ...DB.desague]);
+    if (seg === 'me') return json({ email: 'demo@institucion.bo', role: DEMO_ROLE, sections: ROLES[DEMO_ROLE].sections });
+    if (opts.method === 'PATCH' && sub === 'status') { DB[seg].find((r) => r.id === id).status = JSON.parse(opts.body).status; return json({}); }
+    if (!opts.method && DB[seg]) return json(DB[seg]);
+    throw new Error('Modo demo: envío desactivado');
+  };
+  // ?demo=1 → perfil libre · ?demo=1&rol=bomberos|agua|residuos|admin → perfil institucional
+  const rol = { bomberos: 'BOMBEROS', agua: 'COOPERATIVA_AGUA', residuos: 'COOPERATIVA_RESIDUOS', admin: 'ADMIN' }[new URLSearchParams(location.search).get('rol')];
+  if (rol) { session = { access_token: 'demo' }; DEMO_ROLE = rol; }
+  document.title += ' (DEMO)';
+}
+
+/* ---------- Navegación ---------- */
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
+  stopCamera(); tab = b.dataset.tab;
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
+  render();
+}));
+$('#btnLogin').addEventListener('click', async () => {
+  if (isInstitution()) { await sb?.auth.signOut(); session = null; me = null; refreshProfile(); tab = 'basura'; syncNav(); return render(); }
+  tab = 'login'; render();
+});
+function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
+
+function render() {
+  const main = $('#main');
+  if (tab === 'mapa') return renderMap(main);
+  if (tab === 'login') return renderLogin(main);
+  renderSection(main, tab);
+}
+
+/* ---------- Sección de reporte ---------- */
+function renderSection(main, key) {
+  const S = SECTIONS[key];
+  main.innerHTML = `
+    <div class="visor" id="visor" style="border-color:${S.color}">📷 Toca para abrir la cámara<br>${esc(S.hint)}</div>
+    <input type="text" id="desc" placeholder="Descripción (opcional)" maxlength="500">
+    <div class="gps" id="gps">📍 Se usará tu ubicación al enviar</div>
+    <button class="send" id="send" style="background:${S.color}">ENVIAR REPORTE DE ${S.label.toUpperCase()}</button>
+    <div id="list"></div>`;
+  const d = draft[key] ||= {};
+  if (d.photo) showPhoto(key);
+  $('#visor').addEventListener('click', () => cameraClick(key));
+  $('#send').addEventListener('click', () => send(key));
+  loadList(key);
+}
+
+async function cameraClick(key) {
+  const d = draft[key], visor = $('#visor');
+  if (d.stream) { // capturar
+    const v = $('video', visor), c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    d.photo = c.toDataURL('image/jpeg', 0.7); stopCamera(); return showPhoto(key);
+  }
+  try {
+    d.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    visor.innerHTML = '<video autoplay playsinline muted></video><span class="hint">📸 Toca para capturar</span>';
+    $('video', visor).srcObject = d.stream;
+  } catch { toast('Permite el acceso a la cámara'); }
+}
+function stopCamera() { for (const d of Object.values(draft)) { d.stream?.getTracks().forEach((t) => t.stop()); d.stream = null; } }
+function showPhoto(key) { $('#visor').innerHTML = `<img src="${draft[key].photo}" alt="foto"><span class="hint">Toca para repetir</span>`; $('#visor').onclick = () => { draft[key].photo = null; cameraClick(key); }; }
+
+function getPosition() {
+  return new Promise((res, rej) => navigator.geolocation
+    ? navigator.geolocation.getCurrentPosition((p) => res(p.coords), rej, { enableHighAccuracy: true, timeout: 10000 })
+    : rej(new Error('Sin geolocalización')));
+}
+
+async function send(key) {
+  const d = draft[key], btn = $('#send');
+  if (!d.photo) return toast('Primero toma una foto');
+  btn.disabled = true; const label = btn.textContent;
+  try {
+    btn.textContent = '⏳ Obteniendo ubicación…';
+    const pos = await getPosition();
+    $('#gps').textContent = `📍 ${pos.latitude.toFixed(5)}, ${pos.longitude.toFixed(5)}`;
+    btn.textContent = SECTIONS[key].ai ? '⏳ La IA analiza la basura…' : '⏳ Enviando…';
+    const r = await (await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify({
+      image: d.photo, description: $('#desc').value || undefined, latitude: pos.latitude, longitude: pos.longitude }) })).json();
+    draft[key] = {};
+    toast(key === 'basura' ? `✅ Enviado: ${r.recyclableCount} elementos reciclables` : '✅ Reporte enviado');
+    renderSection($('#main'), key);
+  } catch (e) {
+    toast(`❌ ${e.message || 'No se pudo enviar'}`); btn.disabled = false; btn.textContent = label;
+  }
+}
+
+/* ---------- Lista ---------- */
+async function loadList(key) {
+  const el = $('#list'); if (!el) return;
+  try {
+    const rows = await (await api(`/reports/${key}`)).json();
+    if (tab !== key) return;
+    el.innerHTML = `<h3 style="font-size:14px;margin:6px 0">Reportes de ${SECTIONS[key].label.toLowerCase()}</h3>` +
+      (rows.length ? rows.map((r) => cardHtml(key, r)).join('') : '<p class="gps">Aún no hay reportes.</p>');
+    el.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', async () => {
+      try { await api(`/reports/${key}/${b.dataset.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.st }) }); loadList(key); }
+      catch (e) { toast(`❌ ${e.message}`); }
+    }));
+  } catch { el.innerHTML = '<p class="gps">No se pudo conectar con el servidor.</p>'; }
+}
+function cardHtml(key, r) {
+  const S = SECTIONS[key], when = new Date(r.created_at).toLocaleString('es');
+  let badge, extra = '';
+  if (S.hasStatus) {
+    badge = `<span class="badge st-${esc(r.status)}">${esc(STATUS_LABEL[r.status] || r.status)}</span>`;
+    if (canManage(key)) extra = `<div class="admin-row">${Object.entries(STATUS_LABEL).map(([k, v]) => `<button data-id="${esc(r.id)}" data-st="${k}">${v}</button>`).join('')}</div>`;
+  } else {
+    badge = `<span class="badge lv-${esc(r.level)}">♻ ${Number(r.recyclableCount)}</span>`;
+    extra = `<div>${esc(LEVEL_LABEL[r.level] || '')} · no reciclables: ${Number(r.nonRecyclableCount)}</div>`;
+  }
+  return `<div class="card" style="border-left-color:${S.color};margin-bottom:8px">
+    <img src="${safeUrl(r.imageUrl)}" alt="">
+    <div class="info"><b>${esc(r.description || S.label)}</b><div>${esc(when)}</div>
+      <div>📍 ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>${extra}</div>${badge}</div>`;
+}
+
+/* ---------- Mapa ---------- */
+async function renderMap(main) {
+  main.innerHTML = `
+    <div class="legend"><span><i class="dot" style="background:#16a34a"></i>Basura</span><span><i class="dot" style="background:#dc2626"></i>Incendio</span><span><i class="dot" style="background:#0ea5e9"></i>Desagüe</span></div>
+    <div id="map"></div>
+    <div class="panel ${isInstitution() ? '' : 'hidden'}" id="exportPanel">
+      <b>📄 Documento de reportes de: ${me ? esc(me.sections.map((k) => SECTIONS[k].label).join(', ')) : ''} (generado con Gemini)</b>
+      <select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
+      <div style="display:flex;gap:8px"><button class="send" data-fmt="xlsx" style="flex:1;background:#15803d;padding:10px;font-size:13px">Excel</button><button class="send" data-fmt="pdf" style="flex:1;background:#b91c1c;padding:10px;font-size:13px">PDF</button></div>
+    </div>`;
+  map = L.map('map').setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+  const COLORS = { verde:'#16a34a', rojo:'#dc2626', celeste:'#0ea5e9' };
+  try {
+    const rows = await (await api('/reports/map')).json();
+    for (const r of rows) {
+      const m = L.circleMarker([r.latitude, r.longitude], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[r.color], fillOpacity: 0.95 }).addTo(map);
+      const detail = r.type === 'basura' ? `♻ ${r.recyclableCount} reciclables` : (STATUS_LABEL[r.status] || '');
+      const pop = document.createElement('div');
+      pop.innerHTML = `<b>${esc(SECTIONS[r.type].label)}</b><br>${esc(detail)}<br>${esc(r.description || '')}<br>${r.imageUrl ? `<img src="${safeUrl(r.imageUrl)}" style="width:140px;border-radius:8px;margin-top:4px">` : ''}`;
+      m.bindPopup(pop);
+    }
+  } catch { toast('No se pudo cargar el mapa'); }
+  $('#exportPanel')?.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
+}
+async function exportDoc(fmt) {
+  const period = $('#period').value;
+  try {
+    toast('⏳ Generando documento…');
+    const blob = await (await api(`/reports/export?period=${period}&format=${fmt}`)).blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `reporte-${period}.${fmt}`; a.click(); URL.revokeObjectURL(a.href);
+  } catch (e) { toast(`❌ ${e.message}`); }
+}
+
+/* ---------- Login de administrador (Supabase Auth) ---------- */
+function renderLogin(main) {
+  main.innerHTML = `<div class="panel"><b>Acceso institucional</b><span class="gps" style="text-align:left">Bomberos · Cooperativas de agua · Cooperativas de residuos. Cada perfil gestiona solo su sección.</span>
+    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña">
+    <button class="send" id="go" style="background:#0f766e">Entrar</button></div>`;
+  $('#go').addEventListener('click', async () => {
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
+    if (error) return toast(`❌ ${error.message}`);
+    session = data.session; await loadMe();
+    if (!me) { await sb.auth.signOut(); session = null; return toast('❌ Tu cuenta no tiene un perfil institucional'); }
+    tab = me.sections[0]; syncNav(); render();
+  });
+}
+
+if (DEMO && DEMO_ROLE) { loadMe().then(() => { tab = me.sections[0]; syncNav(); render(); }); } else { refreshProfile(); render(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id    String  @id @default(uuid())
+  email String  @unique
+  name  String?
+
+  role Role @default(USER)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  incendio_reports IncendioReport[] @relation("Incendio_assignee")
+  desague_reports  DesagueReport[]  @relation("Desague_assignee")
+  invitations      UserInvitation[] @relation("Invitation_creator")
+}
+
+// ADMIN: administrador de la plataforma (todo).
+// Perfiles institucionales: cada uno gestiona solo su sección.
+enum Role {
+  ADMIN
+  BOMBEROS // bomberos voluntarios / cuerpos de bomberos -> incendios
+  COOPERATIVA_AGUA // cooperativas de agua y alcantarillado -> desagües
+  COOPERATIVA_RESIDUOS // cooperativas de control de residuos -> basura
+  USER
+}
+
+// Incendios (rojo en el mapa): foto + ubicación, con estado
+model IncendioReport {
+  id          String  @id @default(uuid())
+  description String?
+  imageUrl    String?
+  latitude    Float
+  longitude   Float
+
+  status     ReportStatus @default(PENDING)
+  created_at DateTime     @default(now())
+
+  assigned_to_id String?
+  assigned_to    User?   @relation("Incendio_assignee", fields: [assigned_to_id], references: [id])
+}
+
+// Desagües de alcantarillado (celeste en el mapa): foto + ubicación, con estado
+model DesagueReport {
+  id          String  @id @default(uuid())
+  description String?
+  imageUrl    String?
+  latitude    Float
+  longitude   Float
+
+  status     ReportStatus @default(PENDING)
+  created_at DateTime     @default(now())
+
+  assigned_to_id String?
+  assigned_to    User?   @relation("Desague_assignee", fields: [assigned_to_id], references: [id])
+}
+
+// Basura (verde en el mapa): sin estado; se clasifica por cantidad de elementos reciclables (IA)
+model BasuraReport {
+  id          String  @id @default(uuid())
+  description String?
+  imageUrl    String?
+  latitude    Float
+  longitude   Float
+
+  recyclableCount    Int             @default(0)
+  nonRecyclableCount Int             @default(0)
+  level              RecyclableLevel @default(NONE)
+  items              Json?
+  aiSummary          String?
+
+  created_at DateTime @default(now())
+}
+
+enum ReportStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum RecyclableLevel {
+  NONE
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model UserInvitation {
+  id String @id @default(uuid())
+
+  email String
+  role  Role
+
+  createdById String?
+  createdBy   User?   @relation("Invitation_creator", fields: [createdById], references: [id])
+
+  status InvitationStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([email])
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
