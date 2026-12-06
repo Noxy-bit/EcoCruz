@@ -1,0 +1,9 @@
+backend-v2
+backend-legacy
+data-v2
+docs
+infra
+node_modules
+**/node_modules
+.env
+**/.env
