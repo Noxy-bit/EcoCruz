@@ -329,29 +329,67 @@ function refreshGps() {
 }
 function renderReportar(main) {
   const S = SECTIONS[cat];
+  const d = draft[cat] ||= {};
   main.innerHTML = `
     <div class="lbl">Ubicación GPS actual</div>
     <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span><button type="button" class="retry" id="gpsRetry">Reintentar</button></div>
     <div class="lbl">Categoría del incidente</div>
     <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
     <div class="dest"><small>Destino automático</small><b>${esc(S.dest)}</b><span>${esc(S.dest)} · ${esc(S.how)}</span></div>
-    <input type="text" id="desc" placeholder="Descripción (opcional)" maxlength="500">
-    <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small>Incluye GPS y hora</small></div><span id="thumb"></span>
-      <button id="pick">+<br>Foto</button></div>
+    <input type="text" id="desc" placeholder="Descripción (siempre editable, opcional)" maxlength="500" value="${esc(d.description || '')}">
+    <input type="file" id="filePick" accept="image/*" class="hidden">
+    <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small id="aiPhotoHint">${d.photo ? 'Foto cargada; al enviar la IA identificará el incidente.' : 'Toma o sube una foto; la IA la analiza al enviar'}</small></div><span id="thumb"></span>
+      <button type="button" id="pick">${d.photo ? 'Repetir<br>foto' : '+<br>Foto'}</button><button type="button" id="pickFile">Subir</button></div>
+    <div id="aiFeedback" class="gps hidden" style="text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px"></div>
     <button class="send" id="send">Enviar reporte ahora</button>`;
   main.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => { cat = t.dataset.cat; renderReportar(main); }));
-  const d = draft[cat] ||= {};
   if (d.photo) $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
+  if (d.lastFeedback) { const fb = $('#aiFeedback'); fb.textContent = d.lastFeedback; fb.classList.remove('hidden'); }
+  $('#desc').addEventListener('input', (e) => { d.description = e.target.value; });
   $('#pick').addEventListener('click', openCamera);
+  $('#pickFile').addEventListener('click', () => $('#filePick').click());
+  $('#filePick').addEventListener('change', (ev) => {
+    const f = ev.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => compressDataUrl(reader.result).then((dataUrl) => setDraftPhoto(cat, dataUrl));
+    reader.readAsDataURL(f);
+  });
   $('#send').addEventListener('click', () => send(cat));
   $('#gpsRetry')?.addEventListener('click', () => { const t = $('#gpsTxt'); if (t) t.textContent = 'Buscando ubicación…'; refreshGps(); });
   gpsChip(); refreshGps();
 }
+function compressDataUrl(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, 1280 / Math.max(img.width || 1, img.height || 1));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round((img.width || 1) * sc));
+      c.height = Math.max(1, Math.round((img.height || 1) * sc));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+function setDraftPhoto(key, dataUrl) {
+  const d = draft[key] ||= {};
+  d.photo = dataUrl;
+  d.lastFeedback = '';
+  const th = $('#thumb');
+  if (th) th.innerHTML = `<img src="${dataUrl}" alt="foto">`;
+  const pk = $('#pick');
+  if (pk) pk.innerHTML = 'Repetir<br>foto';
+  const hint = $('#aiPhotoHint');
+  if (hint) hint.textContent = 'Foto lista. Edita la descripción si quieres y toca Enviar.';
+}
 let camStream = null;
 async function openCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) return toast('Tu navegador no permite usar la cámara (se necesita HTTPS)');
+  if (!navigator.mediaDevices?.getUserMedia) return toast('Tu navegador no permite usar la cámara; usa el botón "Subir"');
   try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
-  catch { return toast('Permite el acceso a la cámara para tomar la foto'); }
+  catch { return toast('Sin acceso a cámara; puedes usar el botón "Subir"'); }
   const v = $('#camVideo'); v.srcObject = camStream; $('#camModal').classList.remove('hidden');
 }
 function stopCamera() { camStream?.getTracks().forEach((t) => t.stop()); camStream = null; $('#camModal')?.classList.add('hidden'); }
@@ -359,8 +397,8 @@ function capturePhoto() {
   const v = $('#camVideo'); if (!v.videoWidth) return toast('La cámara aún no está lista');
   const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
   c.width = v.videoWidth * sc; c.height = v.videoHeight * sc; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-  draft[cat].photo = c.toDataURL('image/jpeg', 0.7); stopCamera();
-  $('#thumb').innerHTML = `<img src="${draft[cat].photo}" alt="foto">`; $('#pick').innerHTML = 'Repetir<br>foto';
+  stopCamera();
+  setDraftPhoto(cat, c.toDataURL('image/jpeg', 0.72));
 }
 
 function getPosition() {
@@ -371,18 +409,33 @@ function getPosition() {
 
 async function send(key) {
   const d = draft[key], btn = $('#send');
-  if (!d.photo) return toast('Primero adjunta una foto');
+  if (!d?.photo) return toast('Primero toma o sube una foto');
+  const manualDesc = ($('#desc')?.value || '').trim();
+  d.description = manualDesc;
   btn.disabled = true; const label = btn.textContent;
   try {
     btn.textContent = 'Obteniendo ubicación…';
-    const pos = await getPosition().catch((e) => { if (!DEMO) throw e; const [la, ln] = CFG.MAP_CENTER; return { latitude: la + (Math.random() - .5) * .04, longitude: ln + (Math.random() - .5) * .04 }; }); gps = { latitude: pos.latitude, longitude: pos.longitude }; gpsChip();
-    btn.textContent = 'Enviando…';
-    await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify({
-      image: d.photo, description: $('#desc').value || undefined, latitude: pos.latitude, longitude: pos.longitude }) });
-    draft[key] = {};
-    toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : '. Inicia sesión para guardarlo en tu historial'));
+    let posFallback = false;
+    const pos = gps || await getPosition().catch(() => {
+      posFallback = true;
+      const [la, ln] = CFG.MAP_CENTER;
+      return { latitude: la, longitude: ln };
+    });
+    gps = { latitude: pos.latitude, longitude: pos.longitude }; gpsChip();
+    if (posFallback) toast('GPS no disponible; se usó ubicación base de Santa Cruz');
+    btn.textContent = 'Analizando foto con IA y enviando…';
+    const created = await (await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify({
+      image: d.photo, description: manualDesc || undefined, latitude: pos.latitude, longitude: pos.longitude }) })).json();
+    const aiText = created?.aiSummary ? `IA detectó: ${created.aiSummary}` : 'La IA no identificó detalles específicos; se registró tu envío manual.';
+    draft[key] = { lastFeedback: aiText };
+    toast(`Reporte enviado a ${SECTIONS[key].dest}. ${aiText}` + (citizen ? ' (Guardado en Mis reportes)' : ''));
     renderReportar($('#main'));
   } catch (e) {
+    const fb = $('#aiFeedback');
+    if (fb) {
+      fb.textContent = `No se pudo completar el envío automático (${e.message || 'error de red'}). Tu descripción sigue editable para reintentar.`;
+      fb.classList.remove('hidden');
+    }
     toast(e.message || 'No se pudo enviar'); btn.disabled = false; btn.textContent = label;
   }
 }
@@ -495,7 +548,7 @@ function renderLogin(main) {
   $('#google').addEventListener('click', async () => {
     if (DEMO) { setCitizen({ email: 'ciudadano@demo.bo', user_metadata: { full_name: 'Ciudadano demo' } }); refreshProfile(); tab = 'reportar'; syncNav(); toast('Sesión iniciada (demo)'); return render(); }
     if (!sb) return toast('Falta configurar Supabase en config.js');
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } });
     if (error) toast(error.message);
   });
 }

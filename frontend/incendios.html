@@ -71,6 +71,10 @@
   .login { margin:80px auto; background:#fff; border:1px solid var(--marfil2); border-radius:14px; padding:24px; width:360px; display:flex; flex-direction:column; gap:10px; }
   .login input { padding:11px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; }
   .empty { padding:24px; text-align:center; font-size:13px; opacity:.7; }
+  .modal-bg { position:fixed; inset:0; background:rgba(31,79,48,.55); display:flex; align-items:center; justify-content:center; z-index:9998; padding:16px; }
+  .modal-card { background:#fff; border:1px solid var(--marfil2); border-radius:20px; max-width:460px; width:100%; padding:18px; display:flex; flex-direction:column; gap:10px; }
+  .modal-card video, .modal-card img { width:100%; max-height:220px; object-fit:cover; border-radius:12px; background:#102A1E; }
+  .modal-card input[type=text] { padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; width:100%; }
   .hidden { display:none !important; }
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--verde-osc); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
   @media (max-width:1100px) { .grid { grid-template-columns:1fr; } .listcol { height:560px; } .mapcol { width:100%; height:auto; aspect-ratio:1/1; } .stats { padding:14px 24px 0; } }
@@ -84,6 +88,7 @@
   <h1>Panel de incendios</h1>
   <span class="sp"></span>
   <span class="who" id="who"></span>
+  <button class="btn pri hidden" id="btnScan">📸 Escanear foto</button>
   <button class="btn dark" id="btnSound"><span data-ic="mute"></span> Activar sonido</button>
   <button class="btn dark hidden" id="btnSim">Simular nuevo incendio</button>
   <button class="btn dark hidden" id="btnOut">Salir</button>
@@ -91,6 +96,26 @@
 <div id="soundWarn"><span data-ic="mute"></span> El navegador bloquea el sonido hasta que hagas clic en la página. Haz clic en cualquier parte para activarlo y deja este panel abierto.</div>
 <div id="alarm"><span style="font-size:24px;display:flex" data-ic="alert"></span><span id="alarmTxt">ALERTA: nuevo incendio reportado</span><span class="sp" style="flex:1"></span><button class="btn" id="btnMute">Silenciar alarma</button></div>
 <div id="app"></div>
+<div class="modal-bg hidden" id="scanModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>📸 Escaneo de foto con IA (Eco-Incendios)</b>
+      <button type="button" class="btn" id="btnCloseScan" style="padding:5px 10px">✕</button>
+    </div>
+    <video id="scanVideo" autoplay playsinline muted class="hidden"></video>
+    <img id="scanPreview" class="hidden" alt="Vista previa">
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn dark" id="btnScanCam" style="flex:1">🎥 Cámara</button>
+      <button type="button" class="btn" id="btnScanSnap" style="flex:1">📸 Capturar</button>
+      <label class="btn" style="flex:1;text-align:center">📁 Subir<input type="file" id="scanFile" accept="image/*" class="hidden"></label>
+    </div>
+    <input type="text" id="scanDesc" placeholder="Descripción del incidente (siempre editable)" maxlength="500">
+    <div id="scanAiMsg" style="font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px">Toma o sube una foto; se enviará a la IA y podrás editar la descripción libremente.</div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn pri" id="btnScanSend" style="flex:1">Enviar / Registrar</button>
+    </div>
+  </div>
+</div>
 <div id="toast" class="hidden"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -269,7 +294,7 @@ function showNearest(r) {
 /* ---------- Pantallas ---------- */
 function showPanel() {
   $('#who').textContent = `${me.email} · Bomberos`;
-  $('#btnOut').classList.remove('hidden'); $('#btnSim').classList.toggle('hidden', !DEMO);
+  $('#btnOut').classList.remove('hidden'); $('#btnScan').classList.remove('hidden'); $('#btnSim').classList.toggle('hidden', !DEMO);
   $('#app').innerHTML = `
     <div class="stats"><div class="stat p"><b id="stP">0</b><span>Pendientes</span></div><div class="stat a"><b id="stA">0</b><span>En atención</span></div><div class="stat r"><b id="stR">0</b><span>Resueltos</span></div></div>
     <div class="grid">
@@ -303,7 +328,7 @@ async function exportDoc(fmt) {
   } catch (e) { toast(`${e.message}`); }
 }
 function showLogin() {
-  $('#btnOut').classList.add('hidden'); $('#btnSim').classList.add('hidden'); $('#who').textContent = '';
+  $('#btnOut').classList.add('hidden'); $('#btnScan').classList.add('hidden'); $('#btnSim').classList.add('hidden'); $('#who').textContent = '';
   $('#app').innerHTML = `<div class="login"><b style="font-size:16px">Acceso de bomberos</b><span style="font-size:12px;opacity:.7">Solo para cuentas de bomberos. Cada institución gestiona su sección.</span>
     <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña"><button class="btn pri" id="go">Entrar</button><a class="btn" href="?demo=1" style="text-align:center;text-decoration:none">Ver en modo demo (sin cuenta)</a></div>`;
   $('#go').onclick = async () => {
@@ -317,6 +342,103 @@ function showLogin() {
   };
 }
 $('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
+let scanStream = null, scanPhoto = '', scanRegistered = false, scanAutoDesc = '';
+function stopScanCam() { scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('#scanVideo').classList.add('hidden'); }
+function setScanPhoto(dataUrl) {
+  scanPhoto = dataUrl;
+  scanRegistered = false;
+  scanAutoDesc = '';
+  $('#scanPreview').src = dataUrl;
+  $('#scanPreview').classList.remove('hidden');
+  stopScanCam();
+  analyzeScanPhoto();
+}
+async function analyzeScanPhoto() {
+  if (!scanPhoto) return;
+  const msg = $('#scanAiMsg');
+  if (DEMO) {
+    msg.textContent = 'Modo demo: puedes editar la descripción y registrar el reporte.';
+    return;
+  }
+  msg.textContent = '⏳ Analizando foto con IA… (puedes editar la descripción mientras tanto)';
+  try {
+    const res = await (await api('/api/vision/analyze', {
+      method: 'POST',
+      body: JSON.stringify({
+        organization_id: CFG.DEMO_ORG_CODE || 'ORG-AGRO-01',
+        zone_id: CFG.DEMO_ZONE_CODE || 'Z-AGRO-01',
+        module: 'eco_incendios',
+        description: $('#scanDesc').value.trim() || undefined,
+        latitude: CFG.MAP_CENTER[0],
+        longitude: CFG.MAP_CENTER[1],
+        source: 'panel_incendios',
+        image_base64: scanPhoto,
+      }),
+    })).json();
+    const ai = res.ai_analysis || {};
+    scanRegistered = true;
+    if (!ai.is_valid_report || ai.provider === 'mock-fallback') {
+      msg.textContent = `⚠️ IA con análisis de respaldo (${ai.recommended_action || 'sin detalle exacto'}). Puedes editar la descripción y registrar manualmente.`;
+    } else {
+      msg.textContent = `✅ IA detectó: ${ai.fire_class && ai.fire_class !== 'none' ? 'Clase ' + ai.fire_class + ' · ' : ''}${ai.recommended_action || res.incident?.title || 'Incidente registrado'}`;
+      if (!$('#scanDesc').value.trim() && res.incident?.title) $('#scanDesc').value = res.incident.title;
+    }
+    scanAutoDesc = $('#scanDesc').value.trim();
+    await load(true);
+  } catch (err) {
+    scanRegistered = false;
+    msg.textContent = `⚠️ La IA no pudo analizar la imagen (${err.message || 'error'}). Puedes editar la descripción y pulsar "Enviar / Registrar" manualmente.`;
+  }
+}
+$('#btnScan').onclick = () => { $('#scanModal').classList.remove('hidden'); };
+$('#btnCloseScan').onclick = () => { stopScanCam(); $('#scanModal').classList.add('hidden'); };
+$('#btnScanCam').onclick = async () => {
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    $('#scanVideo').srcObject = scanStream;
+    $('#scanVideo').classList.remove('hidden');
+    $('#scanPreview').classList.add('hidden');
+  } catch { toast('Sin cámara disponible; usa "Subir"'); }
+};
+$('#btnScanSnap').onclick = () => {
+  const v = $('#scanVideo');
+  if (!v.videoWidth) return toast('Primero abre la cámara o sube una imagen');
+  const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+  c.width = v.videoWidth * sc; c.height = v.videoHeight * sc;
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  setScanPhoto(c.toDataURL('image/jpeg', 0.72));
+};
+$('#scanFile').onchange = (ev) => {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => setScanPhoto(r.result);
+  r.readAsDataURL(f);
+};
+$('#btnScanSend').onclick = async () => {
+  if (!scanPhoto) return toast('Primero toma o sube una foto');
+  const desc = $('#scanDesc').value.trim() || 'Incidente reportado desde panel de incendios';
+  if (scanRegistered && desc === scanAutoDesc) {
+    toast('✅ Incidente ya registrado por la IA');
+    scanPhoto = ''; scanRegistered = false; scanAutoDesc = '';
+    $('#scanPreview').classList.add('hidden'); $('#scanDesc').value = '';
+    $('#btnCloseScan').click();
+    return;
+  }
+  const btn = $('#btnScanSend'); btn.disabled = true;
+  try {
+    await api('/reports/incendio', {
+      method: 'POST',
+      body: JSON.stringify({ image: scanPhoto, description: desc, latitude: CFG.MAP_CENTER[0], longitude: CFG.MAP_CENTER[1] }),
+    });
+    toast('✅ Incidente registrado en el panel');
+    scanPhoto = ''; scanRegistered = false; scanAutoDesc = '';
+    $('#scanPreview').classList.add('hidden'); $('#scanDesc').value = '';
+    $('#btnCloseScan').click();
+    await load(true);
+  } catch (err) { toast(`❌ ${err.message}`); }
+  finally { btn.disabled = false; }
+};
 $('#btnSim').onclick = () => {
   const [la, ln] = CFG.MAP_CENTER, n = DB.length;
   DB.push({ id: 'i' + n, description: ['Humo denso en vivienda', 'Incendio de vehículo', 'Quema cerca de gasolinera'][n % 3], latitude: la + (Math.random() - .5) * .05, longitude: ln + (Math.random() - .5) * .05, created_at: new Date().toISOString(), status: 'PENDING', imageUrl: pic() });
