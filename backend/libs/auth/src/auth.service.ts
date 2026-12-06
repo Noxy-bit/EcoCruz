@@ -50,6 +50,7 @@ this.supabase = createClient(
 
       let user = await this.userService.findUnique(supabaseUser.id)
       if (!user) throw new UserNotFoundError()
+      if (!user.active) throw new UnauthorizedException("Cuenta dada de baja")
 
       const authContext = {
         userId: user.id,

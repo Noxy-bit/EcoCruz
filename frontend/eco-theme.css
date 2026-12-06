@@ -1,0 +1,57 @@
+/* Tema EcoCruz para los paneles de PC: mismo lenguaje que la app del teléfono
+   (tipografía Ubuntu, marfil + verde bosque + menta, tarjetas redondeadas, iconos de línea). */
+:root { --bg:#F4F1EA; --ink:#102A1E; --mint:#33D49A; --sand:#E8E3D6; --muted:#6b7a70; --line:#E3DECF;
+  --marfil:#F4F1EA; --marfil2:#E3DECF; --verde-osc:#102A1E; --verde:#33D49A; }
+* { font-family:'Ubuntu','Segoe UI',system-ui,Arial,sans-serif !important; }
+html, body { background:var(--bg); color:var(--ink); }
+svg { vertical-align:-0.14em; }
+
+/* Encabezado: marfil como el del teléfono */
+header { background:var(--bg) !important; color:var(--ink) !important; border-bottom:1px solid var(--line); padding:12px 24px !important; }
+header .logo { background:none !important; padding:0 !important; }
+header .logo img { height:32px !important; }
+header h1 { font-weight:500 !important; font-size:17px !important; }
+header .who { color:var(--muted); opacity:1 !important; }
+header .tag { background:var(--sand) !important; color:var(--ink) !important; }
+
+/* Botones */
+.btn { border-radius:12px !important; font-weight:400 !important; font-size:14px !important; background:var(--sand) !important; color:var(--ink) !important; display:inline-flex; align-items:center; gap:7px; }
+.btn.dark { background:var(--ink) !important; color:#fff !important; }
+.btn.pri, .btn.on { background:#fff !important; box-shadow:inset 0 0 0 1.5px var(--mint); }
+header .btn.on { background:var(--mint) !important; box-shadow:none; }
+.btn.baja { background:#f8e3dc !important; color:#8a3b25 !important; }
+.btn.alta { background:#D6F5E8 !important; color:#0d6b4a !important; }
+.filters .btn { padding:7px 14px !important; font-size:13px !important; }
+
+/* Tarjetas y contenedores redondeados */
+.col, .stat, .login, .panel, .dlg { background:#fff; border:1px solid var(--line) !important; border-radius:20px !important; box-shadow:none; }
+.col h2 { font-weight:500 !important; font-size:15px !important; border-bottom:1px solid var(--line) !important; }
+.col h2 svg { font-size:19px; }
+.filters, .exp { border-color:var(--line) !important; }
+.stat { padding:12px 18px !important; border-top:1px solid var(--line) !important; }
+.stat b { font-weight:500 !important; }
+.stat span { color:var(--muted); opacity:1 !important; }
+.card { border-radius:16px !important; border-top-color:var(--line) !important; border-right-color:var(--line) !important; border-bottom-color:var(--line) !important; }
+.card img { border-radius:12px !important; }
+.card .info b { font-weight:500 !important; }
+.badge, .kind, .state { font-weight:500 !important; border-radius:8px; }
+.acts button, .admin-row button { border-radius:8px !important; border-color:var(--line) !important; }
+.acts button.cur { background:var(--ink) !important; border-color:var(--ink) !important; }
+input, select { border:1px solid var(--line) !important; border-radius:14px !important; background:#fff; color:var(--ink); }
+#map { border-radius:0 0 20px 20px; }
+th { font-weight:500 !important; }
+td, th { border-color:var(--line) !important; }
+.empty, .hint { color:var(--muted); opacity:1 !important; }
+.cat { border-radius:18px !important; border-width:1.5px !important; background:var(--sand) !important; border-color:transparent !important; font-weight:400 !important; padding:16px 4px 12px !important; }
+.cat span { font-size:26px !important; color:var(--ink); }
+.cat.on { background:#fff !important; border-color:var(--mint) !important; }
+.cat.on span { color:#0f9d6c; }
+.cred { background:#D6F5E8 !important; border-color:var(--mint) !important; border-radius:16px !important; }
+.modal { background:rgba(16,42,30,.55) !important; }
+#toast { background:var(--ink) !important; border-radius:14px !important; }
+
+/* Avisos funcionales (se conservan rojo/ámbar para urgencia) */
+#soundWarn { border-radius:0; }
+
+/* Acción principal: igual que "Enviar reporte ahora" del teléfono */
+#create, #go { background:var(--mint) !important; box-shadow:none !important; justify-content:center; padding:14px !important; border-radius:16px !important; font-size:16px !important; }

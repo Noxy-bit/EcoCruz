@@ -10,6 +10,7 @@ import { DatabaseModule } from 'libs/common/database/database.module';
 import { CommonModule } from '@app/common';
 import { AuthModule } from '@app/auth';
 import { ReportsModule } from './reports/reports.module';
+import { InstitutionsModule } from './institutions/institutions.module';
 
 
 
@@ -22,6 +23,7 @@ import { ReportsModule } from './reports/reports.module';
     CommonModule,
     DatabaseModule,
     ReportsModule,
+    InstitutionsModule,
     ThrottlerModule.forRoot([
       {
         name: 'short',

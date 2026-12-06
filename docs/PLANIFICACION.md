@@ -321,6 +321,7 @@ Ideación → Unificación de proyectos → Desarrollo (reportes, mapa, IA, expo
 - Alertas: lista + sonido de notificación; en incendio, alarma fuerte por las bocinas del computador. A futuro, sirenas en las estaciones.
 - Administrador de la plataforma: el equipo por ahora; a futuro la Gobernación.
 - Diseño visual: paleta marfil, verde oscuro y verde claro (60/30/10) según el boceto del equipo; el nombre y las categorías del boceto están por conciliar con el plan.
+- El sonido de los paneles de computadora está **siempre activo**: no se puede apagar. El navegador exige un primer clic en la página para permitir audio, así que el panel avisa y se desbloquea con cualquier clic. En la computadora de la central, el navegador se puede abrir con la opción `--autoplay-policy=no-user-gesture-required` para que suene sin ese clic.
 - Dispositivos: la interfaz de usuario es para celular y las tres de gestión (incendios, desagües, basura) son para computadora.
 - Cuatro interfaces: usuario y tres de administrador (incendios, desagües, basura) que reciben las alertas. Solo planificación, aún sin construir.
 - Nombre del proyecto: **EcoCruz**.

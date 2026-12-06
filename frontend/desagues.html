@@ -6,6 +6,7 @@
 <title>EcoCruz – Panel de desagües</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500&display=swap">
 <style>
   :root { --marfil:#F4F1EA; --marfil2:#EAE5D9; --verde-osc:#102A1E; --verde:#34D399; --rojo:#dc2626; --acc:#0ea5e9; --ambar:#f59e0b; --ok:#16a34a; }
   * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,Arial,sans-serif; }
@@ -22,15 +23,15 @@
   .btn.dark { background:#1b3d2d; color:#fff; }
   .btn.red { background:var(--rojo); color:#fff; }
   .btn.on { background:var(--verde); color:var(--verde-osc); }
-  #alarm { display:none; background:var(--acc); color:#fff; padding:12px 24px; font-weight:700; align-items:center; gap:14px; animation:blink 1s steps(2) infinite; }
-  #alarm.show { display:flex; }
   @keyframes blink { 50% { background:#075985; } }
   .stats { display:flex; gap:12px; padding:14px 24px 0; }
   .stat { background:#fff; border:1px solid var(--marfil2); border-radius:12px; padding:10px 16px; min-width:150px; }
   .stat b { display:block; font-size:24px; }
   .stat span { font-size:12px; opacity:.7; }
   .stat.p b { color:var(--rojo); } .stat.a b { color:#b45309; } .stat.r b { color:var(--ok); }
-  .grid { flex:1; min-height:0; display:grid; grid-template-columns:minmax(380px,460px) 1fr; gap:16px; padding:14px 24px 20px; }
+  :root { --h:max(540px, calc(100vh - 235px)); }
+  .grid { display:grid; grid-template-columns:460px minmax(0,1fr); align-items:start; gap:16px; padding:14px 24px 20px; }
+  .listcol { height:var(--h); } .mapcol { height:var(--h); }
   .col { background:#fff; border:1px solid var(--marfil2); border-radius:14px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
   .col h2 { font-size:14px; padding:12px 14px; border-bottom:1px solid var(--marfil2); display:flex; align-items:center; gap:8px; }
   .filters { display:flex; gap:6px; padding:8px 14px; border-bottom:1px solid var(--marfil2); flex-wrap:wrap; }
@@ -56,8 +57,9 @@
   .empty { padding:24px; text-align:center; font-size:13px; opacity:.7; }
   .hidden { display:none !important; }
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--verde-osc); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
-  @media (max-width:900px) { .grid { grid-template-columns:1fr; overflow:auto; } #map { min-height:360px; } }
+  @media (max-width:1100px) { .grid { grid-template-columns:1fr; } .listcol { height:560px; } .mapcol { width:100%; height:auto; aspect-ratio:1/1; } .stats { padding:14px 24px 0; } }
 </style>
+<link rel="stylesheet" href="eco-theme.css">
 </head>
 <body>
 <header>
@@ -65,17 +67,16 @@
   <h1>Panel de desagües</h1>
   <span class="sp"></span>
   <span class="who" id="who"></span>
-  <button class="btn dark" id="btnSound">🔇 Activar sonido</button>
   <button class="btn dark hidden" id="btnSim">Simular nuevo desagüe</button>
   <button class="btn dark hidden" id="btnOut">Salir</button>
 </header>
-<div id="alarm"><span style="font-size:22px">💧</span><span id="alarmTxt">AVISO: nuevo desagüe reportado</span><span class="sp" style="flex:1"></span><button class="btn" id="btnMute">Cerrar aviso</button></div>
 <div id="app"></div>
 <div id="toast" class="hidden"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="icons.js"></script>
 <script>
 const CFG = window.ECO_CONFIG;
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -90,7 +91,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove
 function ago(iso) { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
 
 /* ---------- Datos (API real o demo) ---------- */
-const pic = () => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#bae6fd"/><text x="40" y="55" font-size="42" text-anchor="middle">💧</text></svg>');
+const pic = () => picFor('desague');
 const DB = [];
 if (DEMO) {
   const [la, ln] = CFG.MAP_CENTER, mins = (m) => new Date(Date.now() - m * 60000).toISOString();
@@ -111,28 +112,9 @@ async function api(path, opts = {}) {
   return res;
 }
 
-/* ---------- Sonido y alarma ---------- */
-let audio = null, soundOn = false, sirenTimer = null;
-$('#btnSound').onclick = () => {
-  if (!soundOn) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); soundOn = true; beep(880, .15); }
-  else { soundOn = false; stopSiren(); }
-  $('#btnSound').textContent = soundOn ? '🔊 Sonido activado' : '🔇 Activar sonido';
-  $('#btnSound').classList.toggle('on', soundOn);
-};
-function beep(freq, dur) {
-  if (!soundOn || !audio) return;
-  const o = audio.createOscillator(), g = audio.createGain();
-  o.type = 'sine'; o.frequency.value = freq; g.gain.value = 0.2;
-  o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
-}
-function startSiren() { stopSiren(); beep(660, 0.25); sirenTimer = setTimeout(() => beep(880, 0.35), 280); setTimeout(() => $('#alarm').classList.remove('show'), 10000); }
-function stopSiren() { clearTimeout(sirenTimer); sirenTimer = null; }
-function raiseAlarm(r) {
-  $('#alarmTxt').textContent = `AVISO: ${r.description || 'nuevo desagüe'} · ${ago(r.created_at)}`;
-  $('#alarm').classList.add('show');
-  if (soundOn) startSiren(); else toast('Activa el sonido para oír el aviso');
-}
-$('#btnMute').onclick = () => { stopSiren(); $('#alarm').classList.remove('show'); };
+/* ---------- Avisos (sin sonido ni alarma: solo incendios la usan) ---------- */
+function stopSiren() {}
+function raiseAlarm(r) { toast(`Nuevo reporte: ${r.description || 'nuevo desagüe'} · ${ago(r.created_at)}`); }
 
 /* ---------- Carga y alertas ---------- */
 async function load(first = false) {
@@ -152,15 +134,15 @@ function paint() {
     <div class="card${selected === r.id ? ' sel' : ''}${r._new ? ' new' : ''}" data-id="${esc(r.id)}">
       <img src="${safeUrl(r.imageUrl)}" alt="">
       <div class="info"><b>${esc(r.description || 'Desagüe')}</b>
-        <div>${esc(ago(r.created_at))} · 📍 ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
+        <div>${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
         <div class="acts">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" data-id="${esc(r.id)}" class="${r.status === k ? 'cur' : ''}">${v}</button>`).join('')}</div>
       </div><span class="badge st-${esc(r.status)}">${esc(STATUS[r.status])}</span>
     </div>`).join('') : '<div class="empty">No hay desagües con este filtro.</div>';
   list.querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => select(el.dataset.id)));
   list.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', async (e) => {
     e.stopPropagation();
-    try { await api(`/reports/desague/${b.dataset.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.st }) }); if (b.dataset.st !== 'PENDING') { stopSiren(); $('#alarm').classList.remove('show'); } await load(true); }
-    catch (err) { toast(`❌ ${err.message}`); }
+    try { await api(`/reports/desague/${b.dataset.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.st }) }); if (b.dataset.st !== 'PENDING') { } await load(true); }
+    catch (err) { toast(`${err.message}`); }
   }));
   drawMarkers();
 }
@@ -184,12 +166,12 @@ function showPanel() {
   $('#app').innerHTML = `
     <div class="stats"><div class="stat p"><b id="stP">0</b><span>Pendientes</span></div><div class="stat a"><b id="stA">0</b><span>En atención</span></div><div class="stat r"><b id="stR">0</b><span>Resueltos</span></div></div>
     <div class="grid">
-      <div class="col"><h2>🔵 Alertas de desagüe</h2>
+      <div class="col listcol"><h2>${IC.drop} Alertas de desagüe</h2>
         <div class="filters">${[['ALL', 'Todos'], ...Object.entries(STATUS)].map(([k, v]) => `<button class="btn${k === filter ? ' pri' : ''}" data-f="${k}">${v}</button>`).join('')}</div>
         <div id="list"></div>
-        <div class="exp"><b>📄 Documento de desagües</b><select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
+        <div class="exp"><b>${IC.doc} Documento de desagües</b><select id="period"><option value="daily">Diario</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select>
           <button class="btn" data-fmt="xlsx">Excel</button><button class="btn" data-fmt="pdf">PDF</button></div></div>
-      <div class="col"><h2>🗺 Mapa de desagües</h2><div id="map"></div></div>
+      <div class="col mapcol"><h2>${IC.map} Mapa de desagües</h2><div id="map"></div></div>
     </div>`;
   document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('pri', x === b)); paint(); }));
   document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
@@ -202,26 +184,26 @@ function showPanel() {
 async function exportDoc(fmt) {
   const period = $('#period').value;
   try {
-    toast('⏳ Generando documento…');
+    toast('Generando documento…');
     const blob = await (await api(`/reports/export?period=${period}&format=${fmt}`)).blob();
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `desagües-${period}.${fmt}`; a.click(); URL.revokeObjectURL(a.href);
-  } catch (e) { toast(`❌ ${e.message}`); }
+  } catch (e) { toast(`${e.message}`); }
 }
 function showLogin() {
   $('#btnOut').classList.add('hidden'); $('#who').textContent = '';
   $('#app').innerHTML = `<div class="login"><b style="font-size:16px">Acceso de cooperativas de agua</b><span style="font-size:12px;opacity:.7">Solo para cuentas de cooperativas de agua. Cada institución gestiona su sección.</span>
-    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña"><button class="btn pri" id="go">Entrar</button></div>`;
+    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña"><button class="btn pri" id="go">Entrar</button><a class="btn" href="?demo=1" style="text-align:center;text-decoration:none">Ver en modo demo (sin cuenta)</a></div>`;
   $('#go').onclick = async () => {
     if (!sb) return toast('Falta configurar Supabase en config.js');
     const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
-    if (error) return toast(`❌ ${error.message}`);
+    if (error) return toast(`${error.message}`);
     session = data.session;
     try { me = await (await api('/reports/me')).json(); } catch { me = null; }
-    if (!me || !me.sections.includes('desague')) { await sb.auth.signOut(); session = null; return toast('❌ Esta cuenta no gestiona desagües'); }
+    if (!me || !me.sections.includes('desague')) { await sb.auth.signOut(); session = null; return toast('Esta cuenta no gestiona desagües'); }
     showPanel();
   };
 }
-$('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); await sb?.auth.signOut(); session = null; me = null; DEMO ? location.reload() : showLogin(); };
+$('#btnOut').onclick = async () => { clearInterval(timer); await sb?.auth.signOut(); session = null; me = null; DEMO ? location.reload() : showLogin(); };
 $('#btnSim').onclick = () => {
   const [la, ln] = CFG.MAP_CENTER, n = DB.length;
   DB.push({ id: 'i' + n, description: ['Alcantarilla rebosando', 'Aguas servidas en la calle', 'Colector tapado'][n % 3], latitude: la + (Math.random() - .5) * .05, longitude: ln + (Math.random() - .5) * .05, created_at: new Date().toISOString(), status: 'PENDING', imageUrl: pic() });

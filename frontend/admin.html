@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoCruz – Cuentas de instituciones</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500&display=swap">
+<style>
+  :root { --marfil:#F4F1EA; --marfil2:#EAE5D9; --verde-osc:#102A1E; --verde:#34D399; --rojo:#dc2626; --celeste:#0ea5e9; --basura:#16a34a; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,Arial,sans-serif; }
+  html, body { min-height:100%; background:var(--marfil); color:var(--verde-osc); }
+  header { background:var(--verde-osc); color:#fff; padding:10px 24px; display:flex; align-items:center; gap:16px; }
+  header .logo { background:var(--marfil); border-radius:8px; padding:5px 10px; display:flex; }
+  header .logo img { height:28px; display:block; }
+  header h1 { font-size:16px; font-weight:600; }
+  header .tag { font-size:11px; background:#1b3d2d; border-radius:20px; padding:3px 10px; color:var(--verde); }
+  header .sp { flex:1; } header .who { font-size:12px; opacity:.85; }
+  .btn { border:0; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; background:var(--marfil2); color:var(--verde-osc); }
+  .btn.pri { background:var(--verde); } .btn.dark { background:#1b3d2d; color:#fff; }
+  .btn.baja { background:#fee2e2; color:#991b1b; } .btn.alta { background:#d1fae5; color:#065f46; }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .wrap { display:grid; grid-template-columns:380px minmax(0,1fr); gap:16px; padding:18px 24px; align-items:start; }
+  .col { background:#fff; border:1px solid var(--marfil2); border-radius:14px; overflow:hidden; }
+  .col h2 { font-size:14px; padding:12px 16px; border-bottom:1px solid var(--marfil2); display:flex; align-items:center; gap:8px; }
+  form { padding:14px 16px 16px; display:flex; flex-direction:column; gap:10px; }
+  label { font-size:12px; font-weight:600; display:flex; flex-direction:column; gap:5px; }
+  input, select { padding:10px 11px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; background:#fff; color:var(--verde-osc); }
+  .cats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .cat { border:2px solid var(--marfil2); border-radius:12px; padding:10px 4px; text-align:center; font-size:12px; font-weight:600; cursor:pointer; background:#fff; line-height:1.3; }
+  .cat span { display:block; font-size:22px; margin-bottom:4px; }
+  .cat.on { border-color:var(--c); background:color-mix(in srgb, var(--c) 10%, #fff); }
+  .hint { font-size:11px; opacity:.65; line-height:1.4; }
+  .cred { background:#ecfdf5; border:1px solid #6ee7b7; border-radius:12px; padding:12px; font-size:13px; display:flex; flex-direction:column; gap:6px; }
+  .cred code { background:#fff; border:1px solid #a7f3d0; border-radius:8px; padding:7px 9px; font-size:14px; user-select:all; }
+  .filters { display:flex; gap:6px; padding:10px 16px; border-bottom:1px solid var(--marfil2); flex-wrap:wrap; }
+  .filters .btn { padding:5px 10px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.4px; opacity:.6; padding:10px 16px; border-bottom:1px solid var(--marfil2); }
+  td { padding:12px 16px; border-bottom:1px solid var(--marfil2); vertical-align:middle; }
+  tr.off td { opacity:.55; }
+  .kind { display:inline-block; font-size:10px; font-weight:700; color:#fff; background:var(--c); padding:3px 8px; border-radius:6px; text-transform:uppercase; }
+  .state { font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; }
+  .state.ok { background:#d1fae5; color:#065f46; } .state.no { background:#fee2e2; color:#991b1b; }
+  .empty { padding:30px; text-align:center; font-size:13px; opacity:.7; }
+  .login { margin:80px auto; background:#fff; border:1px solid var(--marfil2); border-radius:14px; padding:24px; width:360px; display:flex; flex-direction:column; gap:10px; }
+  .hidden { display:none !important; }
+  .modal { position:fixed; inset:0; background:rgba(16,42,30,.55); display:flex; align-items:center; justify-content:center; z-index:9000; }
+  .dlg { background:#fff; border-radius:16px; padding:22px; width:380px; display:flex; flex-direction:column; gap:12px; }
+  .dlg h3 { font-size:16px; } .dlg p { font-size:13px; line-height:1.5; }
+  .dlg .row { display:flex; gap:8px; justify-content:flex-end; }
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--verde-osc); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; z-index:9999; }
+  @media (max-width:1000px) { .wrap { grid-template-columns:1fr; } }
+</style>
+<link rel="stylesheet" href="eco-theme.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="logo-header.png" alt="EcoCruz"></div>
+  <h1>Cuentas de instituciones</h1>
+  <span class="tag">Administración de la plataforma</span>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <button class="btn dark hidden" id="btnOut">Salir</button>
+</header>
+<div id="app"></div>
+<div class="modal hidden" id="dlgBox"><div class="dlg" id="dlg"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script>
+const CFG = window.ECO_CONFIG;
+const DEMO = new URLSearchParams(location.search).has('demo');
+const CATS = {
+  BOMBEROS:             { label:'Incendio', who:'Bomberos',                icon:IC.flame, color:'#dc2626', hint:'Recibe alertas de incendio con alarma sonora.' },
+  COOPERATIVA_AGUA:     { label:'Desagüe',  who:'Cooperativa de agua',     icon:IC.drop, color:'#0ea5e9', hint:'Recibe reportes de desagües y alcantarillado.' },
+  COOPERATIVA_RESIDUOS: { label:'Basura',   who:'Cooperativa de residuos', icon:IC.trash, color:'#16a34a', hint:'Recibe reportes de basura acumulada.' },
+};
+let sb = null, session = null, me = null, items = [], filter = 'ALL', role = 'BOMBEROS';
+try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3500); }
+const tempPass = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+
+/* ---------- Datos (API real o demo) ---------- */
+const DB = DEMO ? [
+  { id: 'u1', name: 'Bomberos Voluntarios Central', email: 'bomberos.central@demo.bo', role: 'BOMBEROS', active: true },
+  { id: 'u2', name: 'Saguapac', email: 'reclamos@saguapac.demo.bo', role: 'COOPERATIVA_AGUA', active: true },
+  { id: 'u3', name: 'Cooplan LTDA', email: 'operaciones@cooplan.demo.bo', role: 'COOPERATIVA_AGUA', active: false },
+  { id: 'u4', name: 'EMACRUZ', email: 'aseo@emacruz.demo.bo', role: 'COOPERATIVA_RESIDUOS', active: true },
+] : [];
+async function api(path, opts = {}) {
+  if (DEMO) {
+    const m = opts.method || 'GET', id = path.split('/')[2];
+    if (path === '/reports/me') return { json: async () => ({ email: 'admin@demo.bo', role: 'ADMIN' }) };
+    if (m === 'GET') return { json: async () => DB.map((x) => ({ ...x })) };
+    if (m === 'POST') {
+      const b = JSON.parse(opts.body);
+      if (DB.some((x) => x.email === b.email.toLowerCase())) throw new Error('Ya existe una cuenta con ese correo');
+      const u = { id: 'u' + (DB.length + 1), name: b.name, email: b.email.toLowerCase(), role: b.role, active: true }; DB.push(u);
+      return { json: async () => ({ ...u, temporaryPassword: b.password || tempPass() }) };
+    }
+    DB.find((x) => x.id === id).active = path.endsWith('/activate'); return { json: async () => ({}) };
+  }
+  const headers = { 'Content-Type': 'application/json' };
+  if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  const res = await fetch(CFG.API_URL + path, { ...opts, headers });
+  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error([].concat(e.message || `Error ${res.status}`).join(', ')); }
+  return res;
+}
+
+/* ---------- Pantalla ---------- */
+async function loadList() {
+  try { items = await (await api('/institutions')).json(); } catch (e) { toast(`${e.message}`); }
+  paint();
+}
+function paint() {
+  const vis = items.filter((i) => filter === 'ALL' || i.role === filter);
+  const activas = items.filter((i) => i.active).length;
+  $('#count').textContent = `${activas} activas · ${items.length - activas} de baja`;
+  document.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('pri', b.dataset.f === filter));
+  $('#rows').innerHTML = vis.length ? vis.map((i) => { const C = CATS[i.role]; return `
+    <tr class="${i.active ? '' : 'off'}" style="--c:${C.color}">
+      <td><b>${esc(i.name)}</b><div class="hint">${esc(i.email)}</div></td>
+      <td><span class="kind">${C.icon} ${C.label}</span><div class="hint">${esc(C.who)}</div></td>
+      <td><span class="state ${i.active ? 'ok' : 'no'}">${i.active ? 'Activa' : 'De baja'}</span></td>
+      <td style="text-align:right"><button class="btn ${i.active ? 'baja' : 'alta'}" data-act="${i.active ? 'baja' : 'alta'}" data-id="${esc(i.id)}">${i.active ? 'Dar de baja' : 'Reactivar'}</button></td>
+    </tr>`; }).join('') : '<tr><td colspan="4" class="empty">No hay instituciones en esta categoría.</td></tr>';
+  document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => confirmChange(b.dataset.id, b.dataset.act)));
+}
+function dialog(html) { $('#dlg').innerHTML = html; $('#dlgBox').classList.remove('hidden'); }
+function closeDialog() { $('#dlgBox').classList.add('hidden'); }
+function confirmChange(id, act) {
+  const i = items.find((x) => x.id === id);
+  dialog(`<h3>${act === 'baja' ? 'Dar de baja' : 'Reactivar'} a ${esc(i.name)}</h3>
+    <p>${act === 'baja' ? 'Esta institución dejará de poder entrar a su panel y de recibir alertas. Sus datos y el historial de reportes se conservan, y puedes reactivarla cuando quieras.' : 'La institución volverá a entrar a su panel y a recibir las alertas de su categoría.'}</p>
+    <div class="row"><button class="btn" id="no">Cancelar</button><button class="btn ${act === 'baja' ? 'baja' : 'pri'}" id="yes">${act === 'baja' ? 'Sí, dar de baja' : 'Sí, reactivar'}</button></div>`);
+  $('#no').onclick = closeDialog;
+  $('#yes').onclick = async () => {
+    try { await api(`/institutions/${id}/${act === 'baja' ? 'deactivate' : 'activate'}`, { method: 'PATCH' }); closeDialog(); toast(act === 'baja' ? 'Institución dada de baja' : 'Institución reactivada'); await loadList(); }
+    catch (e) { toast(`${e.message}`); }
+  };
+}
+function showPanel() {
+  $('#who').textContent = `${me.email} · Administrador`; $('#btnOut').classList.remove('hidden');
+  $('#app').innerHTML = `
+  <div class="wrap">
+    <div class="col"><h2>Crear cuenta de institución</h2>
+      <form id="form">
+        <div class="cats" id="cats">${Object.entries(CATS).map(([k, c]) => `<button type="button" class="cat${k === role ? ' on' : ''}" data-role="${k}" style="--c:${c.color}"><span>${c.icon}</span>${c.label}</button>`).join('')}</div>
+        <div class="hint" id="catHint"></div>
+        <label>Nombre de la institución<input id="name" required minlength="2" maxlength="120" placeholder="Ej.: Bomberos Voluntarios Central"></label>
+        <label>Correo de acceso<input id="email" type="email" required placeholder="institucion@correo.bo"></label>
+        <label>Contraseña temporal<input id="pass" minlength="8" maxlength="72" placeholder="Vacía = se genera una automáticamente"></label>
+        <button class="btn pri" id="create" type="submit">Crear cuenta</button>
+        <div class="hint">La cuenta solo gestiona la categoría elegida. Entrega la contraseña por un canal seguro; la institución debería cambiarla al entrar.</div>
+        <div id="cred"></div>
+      </form></div>
+    <div class="col"><h2>Instituciones <span class="hint" id="count" style="margin-left:auto"></span></h2>
+      <div class="filters">${[['ALL', 'Todas'], ...Object.entries(CATS).map(([k, c]) => [k, `${c.icon} ${c.label}`])].map(([k, v]) => `<button class="btn" data-f="${k}">${v}</button>`).join('')}</div>
+      <table><thead><tr><th>Institución</th><th>Categoría</th><th>Estado</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>`;
+  const setHint = () => ($('#catHint').textContent = `${CATS[role].who}: ${CATS[role].hint}`); setHint();
+  document.querySelectorAll('.cat').forEach((b) => b.addEventListener('click', () => { role = b.dataset.role; document.querySelectorAll('.cat').forEach((x) => x.classList.toggle('on', x === b)); setHint(); }));
+  document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; paint(); }));
+  $('#form').addEventListener('submit', async (e) => {
+    e.preventDefault(); const btn = $('#create'); btn.disabled = true;
+    try {
+      const body = { name: $('#name').value.trim(), email: $('#email').value.trim(), role }; if ($('#pass').value) body.password = $('#pass').value;
+      const r = await (await api('/institutions', { method: 'POST', body: JSON.stringify(body) })).json();
+      $('#cred').innerHTML = `<div class="cred"><b>${IC.check} Cuenta creada: ${esc(r.name)}</b>Correo<code>${esc(r.email)}</code>Contraseña temporal (se muestra solo ahora)<code>${esc(r.temporaryPassword)}</code></div>`;
+      $('#form').querySelectorAll('input').forEach((x) => (x.value = '')); await loadList();
+    } catch (err) { toast(`${err.message}`); } finally { btn.disabled = false; }
+  });
+  loadList();
+}
+function showLogin() {
+  $('#btnOut').classList.add('hidden'); $('#who').textContent = '';
+  $('#app').innerHTML = `<div class="login"><b style="font-size:16px">Acceso del administrador</b><span class="hint">Solo cuentas administradoras de la plataforma pueden crear y dar de baja instituciones.</span>
+    <input type="email" id="em" placeholder="Correo"><input type="password" id="pw" placeholder="Contraseña"><button class="btn pri" id="go">Entrar</button><a class="btn" href="?demo=1" style="text-align:center;text-decoration:none">Ver en modo demo (sin cuenta)</a></div>`;
+  $('#go').onclick = async () => {
+    if (!sb) return toast('Falta configurar Supabase en config.js');
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value, password: $('#pw').value });
+    if (error) return toast(`${error.message}`);
+    session = data.session;
+    try { me = await (await api('/reports/me')).json(); } catch { me = null; }
+    if (!me || me.role !== 'ADMIN') { await sb.auth.signOut(); session = null; return toast('Esta cuenta no es de administración'); }
+    showPanel();
+  };
+}
+$('#btnOut').onclick = async () => { await sb?.auth.signOut(); session = null; me = null; DEMO ? location.reload() : showLogin(); };
+$('#dlgBox').addEventListener('click', (e) => { if (e.target.id === 'dlgBox') closeDialog(); });
+
+(async () => {
+  if (DEMO) { me = await (await api('/reports/me')).json(); document.title += ' (DEMO)'; return showPanel(); }
+  if (sb) { const { data } = await sb.auth.getSession(); if (data.session) { session = data.session; try { me = await (await api('/reports/me')).json(); } catch {} if (me?.role === 'ADMIN') return showPanel(); } }
+  showLogin();
+})();
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@ model User {
   name  String?
 
   role Role @default(USER)
+  active Boolean @default(true) // false = institución dada de baja (no puede entrar)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
