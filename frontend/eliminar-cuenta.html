@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eliminar cuenta · EcoCruz</title>
+<link rel="stylesheet" href="eco-tokens.css">
+<link rel="stylesheet" href="politicas.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="config.js"></script>
+<script defer src="auth-bar.js"></script>
+<script defer src="eliminar-cuenta.js"></script>
+</head>
+<body>
+<main>
+<a href="index.html">Volver a EcoCruz</a>
+<h1>Eliminar cuenta</h1>
+<p>Solicita la eliminación de tu cuenta de EcoCruz y la revisión de los reportes asociados. La solicitud queda registrada para revisión; no borra la cuenta ni la evidencia en el momento del envío.</p>
+<p>Debes <a href="index.html">iniciar sesión en EcoCruz</a> con la cuenta que quieres eliminar y volver a esta página. La solicitud no elimina tu cuenta de Google.</p>
+<form id="deletion-form">
+  <label><input type="checkbox" required> Confirmo que solicito eliminar mi cuenta de EcoCruz.</label>
+  <p><button type="submit">Enviar solicitud</button></p>
+</form>
+<p id="deletion-status" role="status"></p>
+<nav aria-label="Políticas">
+  <a href="privacidad.html">Privacidad</a>
+  <a href="eliminar-cuenta.html">Eliminar cuenta</a>
+  <a href="terminos.html">Términos</a>
+</nav>
+</main>
+</body>
+</html>

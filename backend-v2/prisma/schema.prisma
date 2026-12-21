@@ -212,9 +212,18 @@ model User {
   reportedIncidents Incident[]         @relation("IncidentReporter")
   assignedIncidents Incident[]         @relation("IncidentAssignee")
   incentives        IncentivesLedger[]
+  deletionRequest   AccountDeletionRequest?
 
   @@index([organizationId])
   @@map("users")
+}
+
+model AccountDeletionRequest {
+  userId      String   @id @map("user_id") @db.Uuid
+  requestedAt DateTime @default(now()) @map("requested_at") @db.Timestamptz(6)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account_deletion_requests")
 }
 
 model LegalFramework {

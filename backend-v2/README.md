@@ -31,6 +31,29 @@ Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with N
 
 ## Core Endpoints
 
+### Solicitudes de eliminación de cuenta
+
+Antes de desplegar `POST /api/auth/account-deletion`, aplica
+[`supabase/account-deletion-requests.sql`](./supabase/account-deletion-requests.sql)
+con el rol propietario de las tablas, después del esquema base. `prisma db push`
+por sí solo no instala los controles RLS de esta tabla.
+
+El usuario debe enviar su token de EcoCruz. La ruta registra una solicitud por cuenta;
+enviar otra vez conserva la fecha original. El modo demo no puede crear solicitudes.
+El responsable del despliegue debe revisar la cola mediante una conexión administrativa a PostgreSQL:
+
+```sql
+SELECT user_id, requested_at
+FROM public.account_deletion_requests
+ORDER BY requested_at;
+```
+
+La solicitud no borra ni desactiva datos por sí sola. Antes de retirar una cuenta,
+verifica la identidad y revisa la cuenta de aplicación, el vínculo con Supabase Auth
+si existe y los datos identificativos en etiquetas, textos, coordenadas y evidencias.
+Quita de la cola la solicitud cuando el caso esté resuelto. Define quién atenderá la
+cola y cómo notificará al solicitante antes de publicar el formulario.
+
 - `GET /api/health` — Readiness check (DB, Supabase Storage, Vision provider)
 - `GET /api/organizations` — Multi-tenant organizations & zones
 - `POST /api/organizations` / `POST /api/organizations/:id/zones` — Provision orgs & zones
