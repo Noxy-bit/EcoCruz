@@ -20,7 +20,7 @@ IFS=$'\n\t'
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ECO_ROOT="${ECO_ROOT:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
-BACKEND_DIR="${BACKEND_DIR:-$ECO_ROOT/backend}"
+BACKEND_DIR="${BACKEND_DIR:-$ECO_ROOT/backend-v2}"
 FRONTEND_DIR="${FRONTEND_DIR:-$ECO_ROOT/frontend}"
 LOG_DIR="${LOG_DIR:-$SCRIPT_DIR/logs}"
 RUNTIME_DIR="${RUNTIME_DIR:-$SCRIPT_DIR/.runtime}"
@@ -230,6 +230,15 @@ command -v curl >/dev/null 2>&1 || die "curl is not installed."
 [[ -f "$BACKEND_DIR/package.json" ]] || die "Missing $BACKEND_DIR/package.json"
 
 if (( NO_TUNNEL == 0 )); then
+  demo_bypass="$(node --env-file="$BACKEND_DIR/.env" -p 'process.env.DEMO_BYPASS_AUTH || ""')"
+  if [[ "$demo_bypass" == true ]]; then
+    [[ "${ALLOW_PUBLIC_DEMO_BYPASS:-0}" == 1 ]] ||
+      die "Refusing public tunnels with DEMO_BYPASS_AUTH=true. Use --no-tunnel or disable the bypass."
+    warn "PUBLIC DEMO: anonymous access is enabled with reporter permissions only. Use disposable data." >&2
+    export PUBLIC_DEMO_REPORTER_ONLY=true
+  else
+    export DEMO_BYPASS_AUTH=false
+  fi
   [[ -n "$CLOUDFLARED_BIN" ]] || die "cloudflared not found. Install it in ~/.local/bin and retry."
 fi
 
@@ -270,7 +279,7 @@ fi
 if (( needs_build == 1 )); then
   info "Building NestJS backend (first run or sources changed)..."
   if ! ( cd "$BACKEND_DIR" && npm run build ); then
-    err "Build failed. If Agy is still editing backend/, wait for him and retry."
+    err "Build failed in backend-v2; review the NestJS output above."
     die "Backend build failed."
   fi
   BACKEND_ENTRY="$(resolve_backend_entry || true)"

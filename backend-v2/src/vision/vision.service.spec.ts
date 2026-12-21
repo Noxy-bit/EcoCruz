@@ -366,7 +366,7 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
         ]),
       },
       incidentDispatch: {
-        create: jest.fn().mockImplementation(async ({ data, include }) => ({
+        create: jest.fn().mockImplementation(async ({ data }) => ({
           id: `disp-${data.institutionId}`,
           ...data,
           dispatchedAt: new Date(),

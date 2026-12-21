@@ -135,17 +135,18 @@ export class AuthGuard implements CanActivate {
   }
 
   private buildDemoContext(orgHeader?: string | string[]): AuthUserContext {
+    const publicDemo = this.configService.get<string>('PUBLIC_DEMO_REPORTER_ONLY') === 'true';
     const rawRole = this.configService.get<string>('DEMO_DEFAULT_ROLE') as UserRole | undefined;
     const validRoles = Object.values(UserRole);
     const role = rawRole && validRoles.includes(rawRole) ? rawRole : UserRole.super_admin;
 
     return {
       userId: null,
-      organizationId: typeof orgHeader === 'string' ? orgHeader : null,
+      organizationId: !publicDemo && typeof orgHeader === 'string' ? orgHeader : null,
       email: 'demo@ecocruz.bo',
       fullName: 'Modo Demo',
-      role,
-      institutionProfile: 'PLATFORM_ADMIN',
+      role: publicDemo ? UserRole.reporter : role,
+      institutionProfile: publicDemo ? null : 'PLATFORM_ADMIN',
       isDemo: true,
     };
   }

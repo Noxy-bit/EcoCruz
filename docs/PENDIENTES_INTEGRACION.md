@@ -1,16 +1,19 @@
-# Integración frontend (diseño de Brayan) + backend-v2 (Noxy-bit)
+# Estado de integración de EcoCruz
 
-Decisión del equipo: **el frontend es el de `frontend/`** (diseño EcoCruz móvil + paneles de PC) y **todo el backend y la base de datos son los de `backend-v2/`**.
-El backend anterior (NestJS v1) se conserva en `backend-legacy/` solo como referencia.
+El frontend activo está en `frontend/` y consume `backend-v2/`. El directorio `backend-legacy/` se conserva como referencia.
 
-`frontend/config.js` apunta ahora a `http://localhost:3001` (puerto de `backend-v2`). Las rutas `/reports/*` de compatibilidad ya cubren: reportar, listar, mapa, `me` y cambio de estado.
-
-## Lo que el frontend usa y `backend-v2` aún no expone
-| Función del frontend | Ruta que espera | Estado en backend-v2 |
+| Funcionalidad | Ruta en v2 | Estado |
 |---|---|---|
-| Mis reportes (historial del ciudadano con Google) | `GET /reports/mine` (devuelve los reportes del usuario autenticado; `type`, `status`, `imageUrl`, `description`, `created_at`) | Falta. Los reportes deben guardar el usuario que reporta |
-| Exportar Excel/PDF por período en los paneles | `GET /reports/export?period=daily\|weekly\|monthly\|yearly&format=xlsx\|pdf` | Falta (existe en `backend-legacy`) |
-| Crear / dar de baja cuentas de instituciones (`admin.html`) | `GET/POST /institutions`, `PATCH /institutions/:id/deactivate` y `/activate` | Falta; en v2 hay `/api/users` y `/organizations`, hay que mapearlo (o adaptar `admin.html`) |
-| Enviar reporte con foto | `POST /reports/:section` con `image` (data URL), `latitude`, `longitude`, `description` | Cubierto por compatibilidad |
+| Envío con imagen y ubicación | `POST /reports/:section` | Implementado para `basura`, `incendio` y `desague`. |
+| Mapa y listas | `GET /reports/map`, `GET /reports/:section` | Implementado. |
+| Historial del ciudadano | `GET /reports/mine` | Implementado; requiere sesión. |
+| Perfil del panel | `GET /reports/me` | Implementado; devuelve las secciones del perfil. |
+| Actualización de estado | `PATCH /reports/:section/:id/status` | Implementado para perfiles institucionales. |
+| Exportación por periodo | `GET /reports/export?period=weekly&format=xlsx` | Implementada en XLSX y PDF; periodos diario, semanal, mensual y anual. |
+| Administración institucional | `GET/POST /institutions`, `PATCH /institutions/:id/deactivate`, `PATCH /institutions/:id/activate` | Implementada; requiere acceso administrativo. |
 
-Tras aplicar el esquema de v2 en Supabase, probar el flujo completo con `?demo` desactivado.
+## Validación pendiente en un entorno integrado
+
+- Probar el flujo sin `?demo` con un proyecto Supabase de desarrollo: iniciar sesión con Google, enviar un reporte desde un móvil y confirmar su aparición en el historial.
+- Comprobar con cuentas institucionales de prueba el cambio de estado, la descarga de XLSX/PDF y la activación y desactivación de cuentas.
+- Revisar las políticas de acceso a datos y evidencias en Supabase antes del despliegue público. Las pruebas con datos simulados no validan los permisos ni las integraciones externas.

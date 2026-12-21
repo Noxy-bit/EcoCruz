@@ -8,7 +8,7 @@
 #   4. First boot: leave RUN_DB_PUSH_ON_BOOT=true so Prisma creates the schema.
 #
 # Railway / Fly.io: they build the same Dockerfile. Point them at
-#   infra/deploy/Dockerfile.backend   (build context: backend/)
+#   infra/deploy/Dockerfile.backend   (contexto: raíz del repositorio)
 # and set the same environment variables.
 #
 # Notes
@@ -28,7 +28,7 @@ services:
     autoDeploy: true
 
     dockerfilePath: ./infra/deploy/Dockerfile.backend
-    dockerContext: ./backend
+    dockerContext: .
     healthCheckPath: /api/health
 
     envVars:
@@ -40,9 +40,7 @@ services:
       - key: CORS_ORIGIN
         value: "*"
       - key: DEMO_BYPASS_AUTH
-        value: "true"
-      - key: DEMO_DEFAULT_ROLE
-        value: org_admin
+        value: "false"
       - key: VISION_PROVIDER
         value: gemini
       - key: VISION_FALLBACK_ON_ERROR
@@ -56,8 +54,12 @@ services:
       # successful deploy to shave a few seconds off cold starts.
       - key: RUN_DB_PUSH_ON_BOOT
         value: "true"
+      - key: RUN_DB_SEED_BASE_ON_BOOT
+        value: "true"
 
       # --- secrets: filled in the Render dashboard, never committed -----------
+      - key: AUTH_JWT_SECRET
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL

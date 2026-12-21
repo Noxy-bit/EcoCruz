@@ -81,11 +81,11 @@ export class HydrantsService {
         : '';
 
     const tacticalNote =
-      closerBrokenWarnings.length > 0
-        ? `ATENCIÓN BOMBEROS: ${closerBrokenWarnings[0].code} (${closerBrokenWarnings[0].distance_m} m) está ${closerBrokenWarnings[0].operationalStatus}. Dirigirse directamente al hidrante operativo ${nearestOp?.code ?? 'más cercano'} [${nearestOp?.hydrantType ?? 'columna'}] (${nearestOp?.distance_m ?? '?'} m).${undergroundRiskNote}`
-        : nearestOp
-          ? `Hidrante operativo más cercano: ${nearestOp.code} [${nearestOp.hydrantType}] (${nearestOp.waterUtility}) a ${nearestOp.distance_m} m.${undergroundRiskNote}`
-          : 'No se encontraron hidrantes operativos registrados en la base.';
+      !nearestOp
+        ? 'No se encontraron hidrantes operativos registrados en la base.'
+        : closerBrokenWarnings.length > 0
+          ? `ATENCIÓN BOMBEROS: ${closerBrokenWarnings[0].code} (${closerBrokenWarnings[0].distance_m} m) está ${closerBrokenWarnings[0].operationalStatus}. Dirigirse directamente al hidrante operativo ${nearestOp.code} [${nearestOp.hydrantType}] (${nearestOp.distance_m} m).${undergroundRiskNote}`
+          : `Hidrante operativo más cercano: ${nearestOp.code} [${nearestOp.hydrantType}] (${nearestOp.waterUtility}) a ${nearestOp.distance_m} m.${undergroundRiskNote}`;
 
     return {
       top_operational_hydrants: topOperational,
