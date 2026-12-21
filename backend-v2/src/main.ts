@@ -4,9 +4,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import { configureTrustProxy } from './common/trust-proxy';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  configureTrustProxy(app.getHttpAdapter().getInstance(), process.env.TRUST_PROXY);
 
   // Allow large base64 frames from live laptop webcam
   app.use(express.json({ limit: '15mb' }));

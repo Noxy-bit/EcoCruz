@@ -12,6 +12,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
@@ -106,6 +107,7 @@ export class ReportsCompatController {
   ) {}
 
   @Public()
+  @Throttle({ default: { limit: 6, ttl: 60_000, blockDuration: 0 } })
   @Post(':section')
   @ApiOperation({ summary: 'Compatibility endpoint for volumedweb/EcoCruz frontend (basura | incendio | desague)' })
   async create(

@@ -31,6 +31,11 @@ Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with N
 
 ## Core Endpoints
 
+`POST /reports/:section` admite seis intentos por minuto por IP observada por
+NestJS, compartidos entre las tres categorías. Al exceder el límite devuelve
+HTTP 429. El contador actual se mantiene en memoria por proceso; con varias
+réplicas, complementa este control con un límite en la entrada del servicio.
+
 - `GET /api/health` — Readiness check (DB, Supabase Storage, Vision provider)
 - `GET /api/organizations` — Multi-tenant organizations & zones
 - `POST /api/organizations` / `POST /api/organizations/:id/zones` — Provision orgs & zones
