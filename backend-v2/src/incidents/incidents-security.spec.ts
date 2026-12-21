@@ -84,6 +84,18 @@ describe('Incident access', () => {
     }));
   });
 
+  it('retains the verified closure time on reassignment of a closed incident', async () => {
+    const { native, prisma } = createHarness();
+    prisma.incident.findUnique.mockResolvedValueOnce({
+      ...incident, status: IncidentStatus.verified_closed, verifiedClosedAt: new Date('2026-01-01'),
+    });
+    prisma.user.findUnique.mockResolvedValue({ organizationId: incident.organizationId, role: UserRole.operator, isActive: true });
+    await native.updateStatus(incident.id, {
+      status: IncidentStatus.verified_closed, assignedToId: 'replacement-operator',
+    }, supervisor);
+    expect(prisma.incident.update.mock.calls[0][0].data).not.toHaveProperty('verifiedClosedAt');
+  });
+
   it('does not serialize reporter or assignee identity and private notes in public results', async () => {
     const { native, compat } = createHarness();
     const results = [

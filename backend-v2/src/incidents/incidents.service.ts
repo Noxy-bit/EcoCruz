@@ -139,7 +139,7 @@ export class IncidentsService {
       if (!existing.assignedAt) data.assignedAt = now;
       if (!existing.inProgressAt) data.inProgressAt = now;
     }
-    if (dto.status === IncidentStatus.verified_closed) {
+    if (dto.status === IncidentStatus.verified_closed && existing.status !== IncidentStatus.verified_closed) {
       if (!existing.assignedAt) data.assignedAt = now;
       if (!existing.inProgressAt) data.inProgressAt = now;
       data.verifiedClosedAt = now;
