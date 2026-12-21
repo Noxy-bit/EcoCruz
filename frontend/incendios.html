@@ -454,12 +454,12 @@ function showLogin() {
   };
 }
 $('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
-let scanStream = null, scanPhoto = '', scanRegistered = false, scanAutoDesc = '';
+let scanStream = null, scanPhoto = '', scanRegistered = false, scanBusy = false;
 function stopScanCam() { scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('#scanVideo').classList.add('hidden'); }
 function setScanPhoto(dataUrl) {
+  if (scanBusy) return toast('Espera a que finalice el registro actual');
   scanPhoto = dataUrl;
   scanRegistered = false;
-  scanAutoDesc = '';
   $('#scanPreview').src = dataUrl;
   $('#scanPreview').classList.remove('hidden');
   stopScanCam();
@@ -473,6 +473,8 @@ async function analyzeScanPhoto() {
     return;
   }
   msg.textContent = '⏳ Analizando foto con IA… (puedes editar la descripción mientras tanto)';
+  const button = $('#btnScanSend');
+  scanBusy = button.disabled = true;
   try {
     const res = await (await api('/api/vision/analyze', {
       method: 'POST',
@@ -490,16 +492,16 @@ async function analyzeScanPhoto() {
     const ai = res.ai_analysis || {};
     scanRegistered = true;
     if (!ai.is_valid_report || ai.provenance === 'fallback' || ai.provenance === 'simulated') {
-      msg.textContent = `⚠️ IA con análisis de respaldo (${ai.recommended_action || 'sin detalle exacto'}). Puedes editar la descripción y registrar manualmente.`;
+      msg.textContent = `Incidente registrado con análisis no verificado (${ai.recommended_action || 'sin detalle exacto'}).`;
     } else {
       msg.textContent = `Análisis IA sin verificar: ${ai.fire_class && ai.fire_class !== 'none' ? 'Clase ' + ai.fire_class + ' · ' : ''}${ai.recommended_action || res.incident?.title || 'Incidente registrado'}`;
       if (!$('#scanDesc').value.trim() && res.incident?.title) $('#scanDesc').value = res.incident.title;
     }
-    scanAutoDesc = $('#scanDesc').value.trim();
     await load(true);
   } catch (err) {
-    scanRegistered = false;
-    msg.textContent = `⚠️ La IA no pudo analizar la imagen (${err.message || 'error'}). Puedes editar la descripción y pulsar "Enviar / Registrar" manualmente.`;
+    if (!scanRegistered) msg.textContent = `⚠️ La IA no pudo analizar la imagen (${err.message || 'error'}). Puedes editar la descripción y pulsar "Enviar / Registrar" manualmente.`;
+  } finally {
+    scanBusy = button.disabled = false;
   }
 }
 $('#btnScan').onclick = () => { $('#scanModal').classList.remove('hidden'); };
@@ -528,28 +530,29 @@ $('#scanFile').onchange = (ev) => {
   r.readAsDataURL(f);
 };
 $('#btnScanSend').onclick = async () => {
+  if (scanBusy) return;
   if (!scanPhoto) return toast('Primero toma o sube una foto');
   const desc = $('#scanDesc').value.trim() || 'Incidente reportado desde panel de incendios';
-  if (scanRegistered && desc === scanAutoDesc) {
+  if (scanRegistered) {
     toast('✅ Incidente ya registrado por la IA');
-    scanPhoto = ''; scanRegistered = false; scanAutoDesc = '';
+    scanPhoto = ''; scanRegistered = false;
     $('#scanPreview').classList.add('hidden'); $('#scanDesc').value = '';
     $('#btnCloseScan').click();
     return;
   }
-  const btn = $('#btnScanSend'); btn.disabled = true;
+  const btn = $('#btnScanSend'); scanBusy = btn.disabled = true;
   try {
     await api('/reports/incendio', {
       method: 'POST',
       body: JSON.stringify({ image: scanPhoto, description: desc, latitude: CFG.MAP_CENTER[0], longitude: CFG.MAP_CENTER[1] }),
     });
     toast('✅ Incidente registrado en el panel');
-    scanPhoto = ''; scanRegistered = false; scanAutoDesc = '';
+    scanPhoto = ''; scanRegistered = false;
     $('#scanPreview').classList.add('hidden'); $('#scanDesc').value = '';
     $('#btnCloseScan').click();
     await load(true);
   } catch (err) { toast(`❌ ${err.message}`); }
-  finally { btn.disabled = false; }
+  finally { scanBusy = btn.disabled = false; }
 };
 $('#btnSim').onclick = () => {
   const [la, ln] = CFG.MAP_CENTER, n = DB.length;
