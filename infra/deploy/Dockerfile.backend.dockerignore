@@ -1,0 +1,13 @@
+**
+!backend-v2/
+!backend-v2/package.json
+!backend-v2/package-lock.json
+!backend-v2/tsconfig.json
+!backend-v2/tsconfig.build.json
+!backend-v2/nest-cli.json
+!backend-v2/prisma/
+!backend-v2/prisma/**
+!backend-v2/src/
+!backend-v2/src/**
+!data-v2/
+!data-v2/**

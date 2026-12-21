@@ -1,44 +1,60 @@
 # EcoCruz
 
-MVP de control ambiental: los ciudadanos reportan **basura**, **incendios** y **desagües** con foto + ubicación.
-Une dos proyectos base: `uagrm-clean-backend` (NestJS + Prisma + Supabase) y `EcoUAGRM-App` (frontend de cámara + GPS).
+EcoCruz permite registrar residuos, incendios y problemas de alcantarillado con fotografía y ubicación. Incluye un mapa ciudadano y paneles institucionales para revisar incidentes y exportar informes.
 
-| Sección | Color del mapa | Estado | IA |
-|---|---|---|---|
-| Basura | Verde | No; se clasifica por cantidad de reciclables | Gemini (visión): reciclable / no reciclable |
-| Incendio | Rojo | Pendiente → En atención → Resuelto | No |
-| Desagüe | Celeste | Pendiente → En atención → Resuelto | No |
+- `backend-v2/`: API activa en NestJS, Prisma y PostgreSQL; integra Supabase y Gemini.
+- `frontend/`: sitio estático HTML, CSS y JavaScript con Leaflet.
+- `data-v2/`: datos de demostración y capas GIS.
+- `infra/`: preparación local, demostración y despliegue.
+- `backend-legacy/`: implementación histórica; no se utiliza para ejecutar v2.
 
-## Perfiles
-| Perfil | Acceso | Qué puede hacer |
-|---|---|---|
-| **Libre** | Sin login, cualquier persona | Reportar basura, incendio o desagüe y ver el mapa |
-| **Bomberos** (`BOMBEROS`) | Login institucional | Gestionar el estado de los **incendios** y exportar su documento |
-| **Cooperativa de agua** (`COOPERATIVA_AGUA`) | Login institucional | Gestionar el estado de los **desagües** y exportar su documento |
-| **Cooperativa de residuos** (`COOPERATIVA_RESIDUOS`) | Login institucional | Ver la **basura** (niveles de reciclables) y exportar su documento |
-| **Administrador** (`ADMIN`) | Login | Todo; invita y asigna los perfiles institucionales |
+## Entorno local
 
-Ver el modo demo: `frontend/index.html?demo=1` (perfil libre) o `?demo=1&rol=bomberos|agua|residuos|admin`.
+Requisitos: Node.js 22, npm, PostgreSQL de desarrollo y Python 3 para servir el frontend.
 
-## Estructura
-- `backend/` API NestJS: reportes, IA de basura, exportación Excel/PDF, autenticación con Supabase.
-- `frontend/` web móvil (HTML + Leaflet/OpenStreetMap + supabase-js).
+```sh
+cd backend-v2
+npm ci
+cp .env.example .env
+```
 
-## Puesta en marcha
-1. Crear un proyecto en Supabase y un bucket público llamado `reportes` (Storage).
-2. `cd backend && cp .env.example .env` y completar las claves (Supabase y `GEMINI_API_KEY`, gratis en Google AI Studio).
-3. `npx prisma migrate deploy` (crea las tablas) y `npm run start:dev`.
-4. En `frontend/config.js` poner la URL del API y las claves públicas de Supabase.
-5. Servir `frontend/` con cualquier servidor estático (la cámara y el GPS exigen https o localhost).
+En `backend-v2/.env`, configure `DATABASE_URL` con una base **de desarrollo**, `NODE_ENV=development` y `VISION_PROVIDER=mock`. Retire las variables de Supabase de ejemplo si no conecta un proyecto propio. Use `DEMO_BYPASS_AUTH=true` únicamente para pruebas locales, nunca en una instancia pública.
 
-## API
-| Método | Ruta | Acceso |
-|---|---|---|
-| POST | `/reports/basura` · `/incendio` · `/desague` | público |
-| GET | `/reports/map` · `/basura` · `/incendio` · `/desague` | público |
-| GET | `/reports/me` (perfil y secciones que gestiona) | cualquier perfil institucional |
-| PATCH | `/reports/incendio/:id/status` | ADMIN, BOMBEROS |
-| PATCH | `/reports/desague/:id/status` | ADMIN, COOPERATIVA_AGUA |
-| GET | `/reports/export?period=daily\|weekly\|monthly\|yearly&format=xlsx\|pdf` | perfiles institucionales; cada uno exporta solo su sección |
+```sh
+npm run prisma:generate
+npm run prisma:push
+npm run prisma:seed
+npm run start:dev
+```
 
-Niveles de reciclables (basura): 0 → NONE, 1–3 → LOW, 4–7 → MEDIUM, 8+ → HIGH.
+El seed carga datos y cuentas de demostración; no debe ejecutarse en producción. La API escucha en `http://localhost:3001`; consulte `/api/health` y `/api/gis/layers`. Desde la raíz, en otra terminal:
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1 --directory frontend
+```
+
+Abra `http://localhost:8080/`. El modo `?demo=1` usa datos locales del navegador; para probar OAuth con la API, configure la URL de la API y los valores públicos de su proyecto Supabase de desarrollo en `frontend/config.js`. Nunca exponga la clave `service_role` en el frontend. Cámara y GPS requieren HTTPS o localhost.
+
+## Verificación
+
+Desde `backend-v2/`:
+
+```sh
+npm run build
+npm test -- --runInBand
+npm run lint
+# Con la API local en ejecución y la base de demostración sembrada:
+npm run test:smoke
+```
+
+Desde la raíz, `node infra/check-frontend-syntax.mjs` comprueba los archivos JavaScript y los scripts de HTML. GitHub Actions ejecuta build, Jest, lint y sintaxis en cada push y PR, sin credenciales de producción.
+
+## Despliegue
+
+Desde la raíz:
+
+```sh
+docker build -f infra/deploy/Dockerfile.backend -t ecocruz-backend .
+```
+
+En Render, seleccione `infra/deploy/render.yaml` como ruta del Blueprint. El contexto Docker es la raíz para incluir v2 y `data-v2/`. Configure las credenciales en el proveedor, mantenga el bypass desactivado y use un secreto JWT exclusivo del entorno. Consulte la [guía de infraestructura](infra/README.md) y el [estado de integración](docs/PENDIENTES_INTEGRACION.md).

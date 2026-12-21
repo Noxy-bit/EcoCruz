@@ -20,7 +20,7 @@ IFS=$'\n\t'
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ECO_ROOT="${ECO_ROOT:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
-BACKEND_DIR="${BACKEND_DIR:-$ECO_ROOT/backend}"
+BACKEND_DIR="${BACKEND_DIR:-$ECO_ROOT/backend-v2}"
 FRONTEND_DIR="${FRONTEND_DIR:-$ECO_ROOT/frontend}"
 LOG_DIR="${LOG_DIR:-$SCRIPT_DIR/logs}"
 RUNTIME_DIR="${RUNTIME_DIR:-$SCRIPT_DIR/.runtime}"
@@ -270,7 +270,7 @@ fi
 if (( needs_build == 1 )); then
   info "Building NestJS backend (first run or sources changed)..."
   if ! ( cd "$BACKEND_DIR" && npm run build ); then
-    err "Build failed. If Agy is still editing backend/, wait for him and retry."
+    err "Build failed in backend-v2; review the NestJS output above."
     die "Backend build failed."
   fi
   BACKEND_ENTRY="$(resolve_backend_entry || true)"

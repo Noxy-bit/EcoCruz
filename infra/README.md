@@ -1,11 +1,11 @@
 # EcoCruz — capa de infraestructura
 
 Todo lo necesario para pasar de "código en la laptop" a "demo viva en HTTPS en
-un celular", sin tocar `backend/`, `frontend/`, `data/` ni `_refs/`.
+un celular", sin tocar `backend-legacy/`.
 
 ```
 infra/
-├── setup-env.sh           Asistente seguro -> backend/.env (secretos ocultos)
+├── setup-env.sh           Asistente seguro -> backend-v2/.env (secretos ocultos)
 ├── bootstrap-supabase.sh  schema.sql + prisma generate/db push + seed + PASS/FAIL
 ├── start-live-demo.sh     Backend 3001 + frontend 8080 + 2 túneles Cloudflare
 ├── stop-live-demo.sh      Apaga todo si se cerró la terminal a la fuerza
@@ -13,7 +13,7 @@ infra/
 ├── .runtime/              pids y URLs de la última ejecución
 └── deploy/
     ├── Dockerfile.backend      Imagen multi-stage Node 22 + Prisma + NestJS
-    ├── backend.dockerignore    Copiar a backend/.dockerignore antes de buildear
+    ├── Dockerfile.backend.dockerignore  Contexto mínimo de la imagen
     ├── render.yaml             Blueprint para Render (Railway/Fly usan el Dockerfile)
     ├── cloudflare-pages-vercel.md  Frontend permanente en ~30 s
     └── MERGE_CHECKLIST.md      Merge seguro a volumedweb/EcoCruz
@@ -50,7 +50,7 @@ Opcionales: `ALERT_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 ## Flags útiles
 
 ```bash
-./setup-env.sh --check                 # valida backend/.env sin escribir nada
+./setup-env.sh --check                 # valida backend-v2/.env sin escribir nada
 ./bootstrap-supabase.sh --count-only    # solo verifica conteos (PASS/FAIL)
 ./bootstrap-supabase.sh --skip-seed     # esquema + Prisma, sin seed
 ./start-live-demo.sh --no-tunnel        # demo local sin URLs públicas
@@ -74,6 +74,6 @@ través del túnel y no por `http://192.168.x.x`.
 
 - Los scripts resuelven la raíz del proyecto desde su propia ubicación. Podés
   sobreescribirla con `ECO_ROOT=/ruta/al/repo`.
-- Nada de esto escribe en `backend/` salvo `setup-env.sh` (crea `.env`) y
+- Nada de esto escribe en `backend-v2/` salvo `setup-env.sh` (crea `.env`) y
   `bootstrap-supabase.sh` (Prisma escribe en `node_modules/.prisma`).
 - `.env` nunca se imprime, nunca se loguea y debe quedar fuera de git.

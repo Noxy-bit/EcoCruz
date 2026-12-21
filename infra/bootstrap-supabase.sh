@@ -8,7 +8,7 @@
 #   ./bootstrap-supabase.sh --help
 #
 # What it does
-#   1. Loads <root>/backend/.env
+#   1. Loads <root>/backend-v2/.env
 #   2. Applies supabase/schema.sql through psql when available; otherwise
 #      prints the exact SQL Editor steps and keeps going
 #   3. npx prisma generate -> npx prisma db push -> npm run prisma:seed
@@ -26,7 +26,7 @@ IFS=$'\n\t'
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ECO_ROOT="${ECO_ROOT:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
-BACKEND_DIR="${BACKEND_DIR:-$ECO_ROOT/backend}"
+BACKEND_DIR="${BACKEND_DIR:-$ECO_ROOT/backend-v2}"
 DATA_DIR="${DATA_DIR:-$ECO_ROOT/data}"
 ENV_FILE="${ENV_FILE:-$BACKEND_DIR/.env}"
 SCHEMA_SQL="$BACKEND_DIR/supabase/schema.sql"
@@ -58,7 +58,7 @@ Usage:
   ./bootstrap-supabase.sh --skip-seed    Do not run npm run prisma:seed
   ./bootstrap-supabase.sh --help
 
-Requires backend/.env (run ./setup-env.sh first).
+Requires backend-v2/.env (run ./setup-env.sh first).
 USAGE
 }
 
@@ -154,7 +154,7 @@ resolve_db_url() {
     chosen="${DATABASE_URL:-}"
     if [[ "${chosen}" == *":6543"* || "${chosen}" == *"pooler.supabase.com"* ]]; then
       warn "DATABASE_URL points at the pgBouncer pooler (6543)."
-      warn "Prisma DDL may fail. Add DIRECT_URL to backend/.env if it does."
+      warn "Prisma DDL may fail. Add DIRECT_URL to backend-v2/.env if it does."
     fi
   fi
   [[ -n "$chosen" ]] || die "DATABASE_URL is empty in $ENV_FILE."
@@ -218,7 +218,7 @@ run_prisma() {
 
   info "npx prisma generate"
   if ! npx prisma generate; then
-    die "prisma generate failed. Check backend/prisma/schema.prisma."
+    die "prisma generate failed. Check backend-v2/prisma/schema.prisma."
   fi
   ok "Prisma client generated"
 
@@ -229,7 +229,7 @@ run_prisma() {
   else
     err "prisma db push failed."
     printf '%s\n' "  Common causes:"
-    printf '%s\n' "    - pgBouncer port 6543: set DIRECT_URL in backend/.env and re-run"
+    printf '%s\n' "    - pgBouncer port 6543: set DIRECT_URL in backend-v2/.env and re-run"
     printf '%s\n' "    - Destructive drift: inspect, then run 'npx prisma db push --accept-data-loss' manually"
     printf '%s\n' "    - Wrong password: URL-encode special characters (@ -> %40)"
     continue_prompt
@@ -314,7 +314,7 @@ NODE
   hr
   printf '%s\n' "${C_RED}${C_BOLD}FAIL${C_RESET} — one or more tables are empty or missing."
   printf '%s\n' "  Hints:"
-  printf '%s\n' "    - 'table missing'  -> schema not applied: paste backend/supabase/schema.sql in the SQL Editor"
+  printf '%s\n' "    - 'table missing'  -> schema not applied: paste backend-v2/supabase/schema.sql in the SQL Editor"
   printf '%s\n' "    - count 0          -> seed did not run: ./bootstrap-supabase.sh --skip-schema"
   printf '%s\n' "    - P1001/P1000      -> network/credentials: check DATABASE_URL and sslmode=require"
   return 1
