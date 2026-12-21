@@ -275,13 +275,15 @@ export class ReportsCompatController {
     @Param('section') section: string,
     @Param('id') id: string,
     @Body() dto: LegacyUpdateStatusDto,
+    @CurrentUser() user?: AuthUserContext,
   ) {
-    if (!SECTION_TO_MODULE[section as LegacySection]) {
+    const mod = SECTION_TO_MODULE[section as LegacySection];
+    if (!mod) {
       throw new NotFoundException(`Unknown section '${section}'`);
     }
     const updated = await this.incidentsService.updateStatus(id, {
       status: LEGACY_TO_STATUS[dto.status],
-    });
+    }, user, mod);
     return this.toLegacyReport(updated, updated.aiAnalyses?.[0], updated.fireAssessment);
   }
 

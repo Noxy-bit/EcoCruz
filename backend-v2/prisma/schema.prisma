@@ -240,6 +240,67 @@ model LegalFramework {
   @@map("legal_frameworks")
 }
 
+enum RewardCategory {
+  ropa
+  utiles
+  calculadora
+  cuaderno
+}
+
+enum RedemptionStatus {
+  pending
+  approved
+  rejected
+  delivered
+}
+
+model RewardCatalogItem {
+  id         String         @id @default(uuid()) @db.Uuid
+  name       String
+  photoUrl   String?        @map("photo_url")
+  category   RewardCategory
+  pointsCost Int            @map("points_cost")
+  stock      Int
+  active     Boolean        @default(true)
+
+  @@map("reward_catalog_items")
+}
+
+model RewardProfile {
+  userId      String           @id @map("user_id") @db.Uuid
+  alias       String           @unique @default(uuid()) @db.Uuid
+  preferences RewardCategory[] @default([])
+
+  @@map("reward_profiles")
+}
+
+model RewardPointEntry {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  eventKey   String   @unique @map("event_key")
+  points     Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  incidentId String?  @unique @map("incident_id") @db.Uuid
+
+  @@index([userId, createdAt])
+  @@map("reward_point_entries")
+}
+
+model RewardRedemption {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  rewardId   String           @map("reward_id") @db.Uuid
+  requestId  String           @map("request_id") @db.Uuid
+  pointsCost Int              @map("points_cost")
+  rewardName String           @map("reward_name")
+  status     RedemptionStatus @default(pending)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([userId, requestId])
+  @@index([status, createdAt])
+  @@map("reward_redemptions")
+}
+
 model Incident {
   id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   externalCode     String?          @unique @map("external_code")

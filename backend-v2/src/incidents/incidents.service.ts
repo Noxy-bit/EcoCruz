@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { IncidentStatus, Prisma } from '@prisma/client';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { EcoCruzModule, IncidentStatus, Prisma, UserRole } from '@prisma/client';
+import { AuthUserContext } from '../auth/auth.decorators';
+import { RewardsService } from '../incentives/rewards.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
@@ -17,6 +19,7 @@ export class IncidentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly organizationsService: OrganizationsService,
+    private readonly rewards: RewardsService,
   ) {}
 
   async list(query: ListIncidentsQueryDto) {
@@ -96,10 +99,34 @@ export class IncidentsService {
     return this.enrichIncident(incident);
   }
 
-  async updateStatus(id: string, dto: UpdateIncidentStatusDto) {
+  async updateStatus(id: string, dto: UpdateIncidentStatusDto, user?: AuthUserContext, expectedModule?: EcoCruzModule) {
+    if (!user?.userId || user.isDemo) throw new UnauthorizedException();
+    if (user.role === UserRole.reporter) throw new ForbiddenException();
     const existing = await this.prisma.incident.findUnique({ where: { id } });
-    if (!existing) {
+    if (!existing || (expectedModule && existing.module !== expectedModule)) {
       throw new NotFoundException(`Incident '${id}' not found`);
+    }
+    if (user.role !== UserRole.super_admin && user.organizationId !== existing.organizationId) {
+      throw new ForbiddenException('Organization is outside your scope');
+    }
+    const scopedModule = (new Map([
+      ['BOMBEROS', EcoCruzModule.eco_incendios],
+      ['SAGUAPAC', EcoCruzModule.eco_alcantarillado],
+      ['COOPERATIVA_AGUA', EcoCruzModule.eco_alcantarillado],
+      ['EMACRUZ', EcoCruzModule.eco_basura],
+      ['COOPERATIVA_RESIDUOS', EcoCruzModule.eco_basura],
+    ])).get(user.institutionProfile?.toUpperCase() ?? '');
+    if (user.role !== UserRole.super_admin && scopedModule && scopedModule !== existing.module) {
+      throw new ForbiddenException('Module is outside your scope');
+    }
+    if (user.role === UserRole.operator && (existing.assignedToId !== user.userId || dto.assignedToId)) {
+      throw new ForbiddenException('Operators can only update incidents assigned to them');
+    }
+    if (dto.assignedToId) {
+      const assignee = await this.prisma.user.findUnique({ where: { id: dto.assignedToId } });
+      if (!assignee?.isActive || assignee.role !== UserRole.operator || assignee.organizationId !== existing.organizationId) {
+        throw new ForbiddenException('The assignee must be an active operator in the incident organization');
+      }
     }
 
     if (existing.status === dto.status) {
@@ -114,9 +141,9 @@ export class IncidentsService {
     }
 
     const now = new Date();
-    const data: Prisma.IncidentUpdateInput = {
+    const data: Prisma.IncidentUncheckedUpdateManyInput = {
       status: dto.status,
-      ...(dto.assignedToId ? { assignedTo: { connect: { id: dto.assignedToId } } } : {}),
+      ...(dto.assignedToId ? { assignedToId: dto.assignedToId } : {}),
       ...(dto.closureNotes ? { closureNotes: dto.closureNotes } : {}),
     };
 
@@ -133,9 +160,14 @@ export class IncidentsService {
       data.verifiedClosedAt = now;
     }
 
-    await this.prisma.incident.update({
-      where: { id },
-      data,
+    const verifierId = user.userId;
+    await this.prisma.$transaction(async tx => {
+      const updated = await tx.incident.updateMany({
+        where: { id, status: existing.status, module: existing.module, organizationId: existing.organizationId, assignedToId: existing.assignedToId },
+        data,
+      });
+      if (!updated.count) throw new ConflictException('El incidente cambió. Vuelve a cargarlo antes de continuar.');
+      if (dto.status === IncidentStatus.verified_closed) await this.rewards.award(tx, existing, verifierId, now);
     });
 
     return this.findOne(id);

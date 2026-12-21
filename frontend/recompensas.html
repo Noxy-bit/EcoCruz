@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recompensas · EcoCruz</title>
+<style>
+body{font:1rem/1.6 system-ui;max-width:54rem;margin:0 auto;padding:1.25rem;background:#f6f0e3;color:#123b24}
+button,input{font:inherit}button{min-height:44px;margin:.25rem}section{margin:1rem 0;padding:1rem;background:white;border-radius:.75rem}
+a{color:#165b39} :focus-visible{outline:3px solid #165b39;outline-offset:3px}
+</style>
+<a href="index.html">Volver al portal</a>
+<main>
+<h1>Recompensas EcoCruz</h1>
+<p>Los reportes elegibles generan puntos cuando una persona autorizada los verifica y cierra. Los resultados simulados no generan puntos.</p>
+<p id="status" role="status"></p>
+<section id="own" hidden>
+<h2>Mis puntos</h2><p id="balance"></p>
+<form id="preferences">
+<fieldset><legend>Categorías preferidas</legend>
+<label><input type="checkbox" name="category" value="ropa"> Ropa</label>
+<label><input type="checkbox" name="category" value="utiles"> Útiles</label>
+<label><input type="checkbox" name="category" value="calculadora"> Calculadoras</label>
+<label><input type="checkbox" name="category" value="cuaderno"> Cuadernos</label>
+</fieldset>
+<button>Guardar preferencias</button>
+</form>
+<h3>Historial de puntos</h3><ul id="history"></ul>
+<h3>Mis canjes</h3><ul id="redemptions"></ul>
+</section>
+<section><h2>Catálogo</h2><ul id="catalog"></ul></section>
+<section><h2>Clasificación pública</h2><ol id="leaderboard"></ol></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="config.js"></script>
+<script defer src="rewards.js"></script>
+</html>
