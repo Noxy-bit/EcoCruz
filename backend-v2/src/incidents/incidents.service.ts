@@ -104,7 +104,6 @@ export class IncidentsService {
         id,
         reporterId: user.userId,
         source: 'panel_incendios',
-        ...(user.organizationId ? { organizationId: user.organizationId } : {}),
       },
       data: { description: description.trim() },
     });
