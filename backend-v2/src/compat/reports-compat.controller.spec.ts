@@ -213,9 +213,7 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
     const rows = await controller.mine(citizenUser);
     expect(prisma.incident.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          OR: [{ reporterId: 'user-citizen-1' }, { reportedByLabel: 'maria@gmail.com' }],
-        },
+        where: { reporterId: 'user-citizen-1' },
         orderBy: { detectedAt: 'desc' },
       }),
     );

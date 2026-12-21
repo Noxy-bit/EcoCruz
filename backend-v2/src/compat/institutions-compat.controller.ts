@@ -6,12 +6,13 @@ import {
   Logger,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { randomBytes } from 'crypto';
 import { Roles } from '../auth/auth.decorators';
 import { hashPassword } from '../auth/password.util';
@@ -37,9 +38,11 @@ const PROFILE_TO_LEGACY_ROLE: Record<string, LegacyInstitutionRole> = {
 class CreateInstitutionCompatDto {
   @IsString()
   @MinLength(2)
+  @MaxLength(100)
   name: string;
 
   @IsEmail()
+  @MaxLength(254)
   email: string;
 
   @IsIn(['BOMBEROS', 'COOPERATIVA_AGUA', 'COOPERATIVA_RESIDUOS'])
@@ -48,6 +51,7 @@ class CreateInstitutionCompatDto {
   @IsOptional()
   @IsString()
   @MinLength(8)
+  @MaxLength(128)
   password?: string;
 }
 
@@ -134,13 +138,13 @@ export class InstitutionsCompatController {
 
   @Patch(':id/deactivate')
   @ApiOperation({ summary: 'Deactivate an institutional account' })
-  async deactivate(@Param('id') id: string) {
+  async deactivate(@Param('id', ParseUUIDPipe) id: string) {
     return this.setActive(id, false);
   }
 
   @Patch(':id/activate')
   @ApiOperation({ summary: 'Reactivate an institutional account' })
-  async activate(@Param('id') id: string) {
+  async activate(@Param('id', ParseUUIDPipe) id: string) {
     return this.setActive(id, true);
   }
 
