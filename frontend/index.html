@@ -207,22 +207,35 @@ const ROLES = {
   COOPERATIVA_RESIDUOS: { label: 'Cooperativa de residuos',         sections: ['basura'] },
 };
 let citizen = null, tab = 'reportar', cat = 'incendio', session = null, sb = null, map = null, me = null; // me = perfil institucional (null = perfil libre)
-const draftKey = 'ecocruz_report_drafts_v1';
-const draft = loadDrafts();
+const draftPrefix = 'ecocruz_report_drafts_v1';
+let draft = {};
 
-function loadDrafts() {
-  try { return JSON.parse(localStorage.getItem(draftKey)) || {}; }
-  catch { return {}; }
+function draftStorageKey() {
+  return session?.user?.id ? `${draftPrefix}:${session.user.id}` : null;
+}
+function restoreDrafts() {
+  const key = draftStorageKey();
+  try { draft = key ? JSON.parse(localStorage.getItem(key)) || {} : {}; }
+  catch { draft = {}; }
+}
+function clearDrafts() {
+  const key = draftStorageKey();
+  try { if (key) localStorage.removeItem(key); } catch {}
+  draft = {};
+  gps = null;
 }
 function saveDrafts() {
-  try { localStorage.setItem(draftKey, JSON.stringify(draft, (key, value) => key === 'sending' ? undefined : value)); }
+  const storageKey = draftStorageKey();
+  if (!storageKey) return;
+  try { localStorage.setItem(storageKey, JSON.stringify(draft, (key, value) => key === 'sending' ? undefined : value)); }
   catch { toast('No se pudo guardar el borrador en este dispositivo. No cierres esta página.'); }
 }
+try { localStorage.removeItem(draftPrefix); } catch {}
 
 try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
 const PANEL = { BOMBEROS: 'incendios.html', COOPERATIVA_AGUA: 'desagues.html', COOPERATIVA_RESIDUOS: 'basura.html', ADMIN: 'admin.html' };
 function setCitizen(user) { const m = user?.user_metadata || {}; citizen = user ? { name: m.full_name || m.name || (user.email || 'ciudadano').split('@')[0], email: user.email } : null; }
-sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
+sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; gps = null; restoreDrafts(); await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -312,7 +325,7 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
   stopCamera(); tab = b.dataset.tab; syncNav(); render();
 }));
 $('#btnLogin').addEventListener('click', async () => {
-  if (me || citizen) { await sb?.auth.signOut(); session = null; me = null; citizen = null; refreshProfile(); tab = 'login'; syncNav(); return render(); }
+  if (session || me || citizen) { clearDrafts(); session = null; me = null; citizen = null; stopCamera(); refreshProfile(); tab = 'login'; syncNav(); render(); await sb?.auth.signOut(); return; }
   tab = 'login'; render();
 });
 function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
@@ -490,6 +503,7 @@ async function send(key) {
       if (!/401|unauthor|token/i.test(err.message || '')) throw err;
       await api(`/reports/${key}`, { method: 'POST', skipAuth: true, body: JSON.stringify(payload) });
     }
+    if (draft[key] !== d) return;
     delete draft[key];
     saveDrafts();
     toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : ''));
@@ -520,7 +534,7 @@ async function renderReportes(main) {
     $('#list').innerHTML = rows.length ? rows.map(mineCard).join('') : '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12.5h5M9.5 16h5"/></svg><b>Aún no has hecho reportes</b><span>Los que envíes con tu sesión iniciada aparecerán aquí.</span></div>';
   } catch (e) {
     if (/token|sesi[oó]n|unauthor|401/i.test(e.message || '')) { // sesión vencida o cuenta dada de baja: volver a pedir login
-      await sb?.auth.signOut().catch(() => {}); session = null; me = null; citizen = null; refreshProfile();
+      clearDrafts(); session = null; me = null; citizen = null; await sb?.auth.signOut().catch(() => {}); refreshProfile();
       toast('Tu sesión expiró. Vuelve a iniciar sesión'); tab = 'login'; syncNav(); return render();
     }
     $('#list').innerHTML = `<p class="gps">${esc(e.message || 'No se pudo cargar tu historial')}</p>`;
