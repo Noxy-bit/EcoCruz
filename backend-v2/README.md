@@ -4,6 +4,8 @@ Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with N
 
 Para mostrar despachos recibidos de otras organizaciones en los paneles, configure el `externalCode` de la organización receptora con el `code` de su institución de enrutamiento. Por ejemplo, el cuerpo policial de bomberos puede utilizar `INST-BOMBEROS-POL`. Esta relación no cambia el propietario del incidente ni concede permisos de escritura o de exportación.
 
+`DEFAULT_INTAKE_ORG_CODE` identifica la municipalidad activa que recibe los reportes ciudadanos (valor predeterminado: `ORG-MUNI-04`). Si cambia el código externo de esa municipalidad para vincularla con el enrutamiento, actualice esta variable. El reporte utiliza la zona activa más cercana con coordenadas; si ninguna está georreferenciada, se utiliza la primera por código.
+
 ## Quick Setup
 
 1. **Create your Supabase project** and run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL Editor (creates all tables, enums, indexes, the `evidences` Storage bucket, and Realtime publication).

@@ -9,6 +9,8 @@ import { ReportsCompatController } from './reports-compat.controller';
 import { ReportsExportService } from './reports-export.service';
 
 describe('ReportsCompatController & InstitutionsCompatController', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   const citizenUser: AuthUserContext = {
     userId: 'user-citizen-1',
     organizationId: null,
@@ -51,9 +53,16 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
 
   it('forwards the authenticated reporter and strips identity from the public submission response', async () => {
     const prisma = makePrismaMock();
+    jest.replaceProperty(process, 'env', { ...process.env, DEFAULT_INTAKE_ORG_CODE: 'INST-GAMSCS' });
     prisma.organization.findFirst.mockImplementationOnce(async ({ where }) => {
-      if (where.externalCode || where.type !== 'municipality' || !where.zones?.some?.isActive) return null;
-      return { id: 'municipality-production', zones: [{ id: 'active-zone' }] };
+      if (where.type !== 'municipality' || !where.zones?.some?.isActive) return null;
+      if (where.externalCode !== 'INST-GAMSCS') {
+        return { id: 'earlier-municipality', zones: [{ id: 'other-zone' }] };
+      }
+      return { id: 'municipality-production', zones: [
+        { id: 'far-zone', latitude: -17.2, longitude: -63.2 },
+        { id: 'active-zone', latitude: -17.781, longitude: -63.181 },
+      ] };
     });
     const visionService = {
       analyzeAndPersist: jest.fn().mockResolvedValue({

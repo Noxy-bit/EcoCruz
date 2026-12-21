@@ -11,7 +11,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { EcoCruzModule, IncidentStatus, OrganizationType, UserRole } from '@prisma/client';
+import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
 import type { Response } from 'express';
@@ -21,6 +21,7 @@ import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
 import { VisionService } from '../vision/vision.service';
+import { intakeOrganizationFilter, nearestIntakeZone } from './intake-organization';
 import { ExportFormat, ExportPeriod, LegacySection, ReportsExportService } from './reports-export.service';
 
 type LegacyStatus = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
@@ -104,21 +105,20 @@ export class ReportsCompatController {
     const staffOrg = user && user.role !== UserRole.reporter ? user.organizationId : undefined;
     const defaultOrg = await this.prisma.organization.findFirst({
       where: {
-        isActive: true,
-        ...(staffOrg ? { id: staffOrg } : { type: OrganizationType.municipality }),
+        ...(staffOrg ? { id: staffOrg, isActive: true } : intakeOrganizationFilter()),
         zones: { some: { isActive: true } },
       },
-      orderBy: { id: 'asc' },
-      include: { zones: { where: { isActive: true }, orderBy: { id: 'asc' }, take: 1 } },
+      include: { zones: { where: { isActive: true }, orderBy: { externalCode: 'asc' } } },
     });
-    if (!defaultOrg || !defaultOrg.zones[0]) {
+    const zone = defaultOrg && nearestIntakeZone(defaultOrg.zones, dto.latitude, dto.longitude);
+    if (!defaultOrg || !zone) {
       throw new NotFoundException('No active intake organization with an active zone is configured');
     }
 
     const result = await this.visionService.analyzeAndPersist(
       {
         organization_id: defaultOrg.id,
-        zone_id: defaultOrg.zones[0].id,
+        zone_id: zone.id,
         module: mod,
         description: dto.description,
         image_base64: dto.image,
