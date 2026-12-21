@@ -61,6 +61,8 @@ TUNNEL_PROTOCOL=http2 ./start-live-demo.sh   # si la red bloquea QUIC/UDP 7844
 
 ## Cómo funciona el túnel
 
+El túnel rechaza `DEMO_BYPASS_AUTH=true` de forma predeterminada. Use `--no-tunnel` para una demo local. Solo en un entorno desechable, `ALLOW_PUBLIC_DEMO_BYPASS=1` permite el túnel con una advertencia: los usuarios anónimos reciben únicamente el perfil ciudadano, sin organización ni permisos administrativos.
+
 `cloudflared tunnel --url http://localhost:PORT` crea un *Quick Tunnel*: HTTPS
 público, sin cuenta ni dominio, con una URL `https://<aleatoria>.trycloudflare.com`.
 Es efímera a propósito: cada arranque genera una URL nueva. Para producción

@@ -230,6 +230,15 @@ command -v curl >/dev/null 2>&1 || die "curl is not installed."
 [[ -f "$BACKEND_DIR/package.json" ]] || die "Missing $BACKEND_DIR/package.json"
 
 if (( NO_TUNNEL == 0 )); then
+  demo_bypass="$(node --env-file="$BACKEND_DIR/.env" -p 'process.env.DEMO_BYPASS_AUTH || ""')"
+  if [[ "$demo_bypass" == true ]]; then
+    [[ "${ALLOW_PUBLIC_DEMO_BYPASS:-0}" == 1 ]] ||
+      die "Refusing public tunnels with DEMO_BYPASS_AUTH=true. Use --no-tunnel or disable the bypass."
+    warn "PUBLIC DEMO: anonymous access is enabled with reporter permissions only. Use disposable data." >&2
+    export PUBLIC_DEMO_REPORTER_ONLY=true
+  else
+    export DEMO_BYPASS_AUTH=false
+  fi
   [[ -n "$CLOUDFLARED_BIN" ]] || die "cloudflared not found. Install it in ~/.local/bin and retry."
 fi
 
