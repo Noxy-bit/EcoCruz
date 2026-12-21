@@ -27,10 +27,15 @@ export class GeminiVisionProvider implements VisionProvider {
   readonly name = 'gemini';
   private readonly modelName: string;
   private readonly apiKey?: string;
+  private readonly timeoutMs: number;
 
   constructor(private readonly configService: ConfigService) {
     this.apiKey = this.configService.get<string>('GEMINI_API_KEY');
     this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
+    const timeout = Number(this.configService.get<string>('GEMINI_TIMEOUT_MS'));
+    this.timeoutMs = Number.isSafeInteger(timeout) && timeout >= 1000 && timeout <= 60_000
+      ? timeout
+      : 15_000;
   }
 
   isConfigured(): boolean {
@@ -43,7 +48,10 @@ export class GeminiVisionProvider implements VisionProvider {
     }
 
     const start = Date.now();
-    const ai = new GoogleGenAI({ apiKey: this.apiKey });
+    const ai = new GoogleGenAI({
+      apiKey: this.apiKey,
+      httpOptions: { timeout: this.timeoutMs, retryOptions: { attempts: 1 } },
+    });
 
     const regulationsList = input.availableRegulations
       .map((r) => `- ${r.code} (${r.lawName}, ${r.articleRef}, category=${r.category}): ${r.summary}`)
@@ -140,10 +148,21 @@ export class GeminiVisionProvider implements VisionProvider {
           ],
         },
       },
+    }).catch(() => {
+      throw new ServiceUnavailableException('No se pudo completar el análisis de Gemini');
     });
 
-    const rawText = response.text?.trim() || '{}';
-    const parsed = JSON.parse(rawText) as Record<string, any>;
+    let parsed: Record<string, any>;
+    try {
+      parsed = JSON.parse(response.text?.trim() ?? '');
+      if (!parsed || typeof parsed.title !== 'string' || !parsed.title.trim() ||
+          typeof parsed.is_valid_report !== 'boolean' ||
+          typeof parsed.confidence !== 'number' || !Number.isFinite(parsed.confidence)) {
+        throw new Error('Incomplete analysis');
+      }
+    } catch {
+      throw new ServiceUnavailableException('Gemini no devolvió un análisis válido');
+    }
 
     const ecocruzModule = VALID_MODULES.has(parsed.ecocruz_module)
       ? (parsed.ecocruz_module as EcoCruzModule)
