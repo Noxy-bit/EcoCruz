@@ -149,15 +149,15 @@ resolve_db_url() {
   local chosen url
   if [[ -n "${DIRECT_URL:-}" ]]; then
     chosen="$DIRECT_URL"
-    ok "Using DIRECT_URL (port 5432) for schema/DDL/prisma"
+    ok "Using DIRECT_URL (port 5432) for schema/DDL/prisma" >&2
   else
     chosen="${DATABASE_URL:-}"
     if [[ "${chosen}" == *":6543"* || "${chosen}" == *"pooler.supabase.com"* ]]; then
-      warn "DATABASE_URL points at the pgBouncer pooler (6543)."
-      warn "Prisma DDL may fail. Add DIRECT_URL to backend-v2/.env if it does."
+      warn "DATABASE_URL points at the pgBouncer pooler (6543)." >&2
+      warn "Prisma DDL may fail. Add DIRECT_URL to backend-v2/.env if it does." >&2
     fi
   fi
-  [[ -n "$chosen" ]] || die "DATABASE_URL is empty in $ENV_FILE."
+  [[ -n "$chosen" ]] || die "DATABASE_URL is empty in $ENV_FILE." >&2
   printf '%s' "$chosen"
 }
 
