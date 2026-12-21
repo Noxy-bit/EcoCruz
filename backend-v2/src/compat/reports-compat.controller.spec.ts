@@ -1,7 +1,8 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
-import { THROTTLER_LIMIT, THROTTLER_TTL } from '@nestjs/throttler/dist/throttler.constants';
+import { ThrottlerStorageService } from '@nestjs/throttler';
+import { THROTTLER_BLOCK_DURATION, THROTTLER_LIMIT, THROTTLER_TTL } from '@nestjs/throttler/dist/throttler.constants';
 import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
 import { ROLES_KEY, AuthUserContext } from '../auth/auth.decorators';
 import { InstitutionsCompatController } from './institutions-compat.controller';
@@ -9,10 +10,26 @@ import { ReportsCompatController } from './reports-compat.controller';
 import { ReportsExportService } from './reports-export.service';
 
 describe('ReportsCompatController & InstitutionsCompatController', () => {
+  it('admits a new attempt as soon as the oldest attempt expires', async () => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(0);
+    try {
+      const storage = new ThrottlerStorageService();
+      const attempt = () => storage.increment('client', 60_000, 6, 0, 'default');
+      for (let i = 0; i < 6; i++) expect((await attempt()).isBlocked).toBe(false);
+      clock.mockReturnValue(59_000);
+      expect((await attempt()).isBlocked).toBe(true);
+      clock.mockReturnValue(60_001);
+      expect((await attempt()).isBlocked).toBe(false);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('applies the stricter throttling policy to public report creation', () => {
     const handler = ReportsCompatController.prototype.create;
     expect(Reflect.getMetadata(THROTTLER_LIMIT + 'default', handler)).toBe(6);
     expect(Reflect.getMetadata(THROTTLER_TTL + 'default', handler)).toBe(60_000);
+    expect(Reflect.getMetadata(THROTTLER_BLOCK_DURATION + 'default', handler)).toBe(0);
   });
 
   const citizenUser: AuthUserContext = {

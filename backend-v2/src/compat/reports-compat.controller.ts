@@ -107,7 +107,7 @@ export class ReportsCompatController {
   ) {}
 
   @Public()
-  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @Throttle({ default: { limit: 6, ttl: 60_000, blockDuration: 0 } })
   @Post(':section')
   @ApiOperation({ summary: 'Compatibility endpoint for volumedweb/EcoCruz frontend (basura | incendio | desague)' })
   async create(
