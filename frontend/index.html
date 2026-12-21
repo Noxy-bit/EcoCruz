@@ -10,6 +10,10 @@
 <style>
   :root { --bg:#F6F0E3; --card:#FCF8EE; --surface:#F8F3E6; --ink:#123B24; --forest:#0B2617; --mint:#22AE5C; --emerald:#178E48; --mint-soft:#D8F3E3; --sand:#EBE3D0; --muted:#586B5E; --line:#DFD4BC; }
   * { box-sizing:border-box; margin:0; padding:0; font-family:'Ubuntu','Segoe UI',system-ui,Arial,sans-serif; }
+  :focus-visible { outline:3px solid #166a40; outline-offset:3px; }
+  .skip-link { position:fixed; top:12px; left:12px; z-index:1000; background:#fff; color:#123B24; padding:12px; border-radius:8px; }
+  .skip-link:not(:focus) { clip-path:inset(50%); }
+  #btnLogin, #gpsRetry { min-height:44px; }
   body { background:#18241d; min-height:100vh; display:flex; justify-content:center; padding:16px; color:var(--ink); }
   .app { background:var(--bg); width:100%; max-width:440px; height:calc(100vh - 32px); max-height:900px; border-radius:28px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 16px 48px rgba(11,38,23,.38); }
   header { background:var(--bg); padding:12px 18px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); }
@@ -19,6 +23,7 @@
   .profile { text-align:center; padding:6px 18px; font-size:11px; color:var(--muted); letter-spacing:.2px; }
   .profile.inst { color:var(--ink); background:var(--sand); }
   main { flex:1; overflow-y:auto; padding:6px 18px 16px; display:flex; flex-direction:column; gap:10px; }
+  #main { scroll-margin-top: 100px; }
   .lbl { font-size:13px; color:var(--muted); letter-spacing:.4px; margin-top:6px; }
   .box { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .box .t { font-size:16px; }
@@ -141,6 +146,7 @@
 <link rel="stylesheet" href="eco-logo.css">
 </head>
 <body>
+<a href="#main" class="skip-link">Saltar al contenido</a>
 <div class="app">
   <header>
     <div class="brand"><span class="eco-logo"><img src="logo-header.png" alt="EcoCruz – Una iniciativa para una SCZ más verde"><svg class="eco-hat" viewBox="0 0 44 28" aria-hidden="true" focusable="false"><ellipse cx="22" cy="22.500" rx="21" ry="4.800" fill="#D9AE5C" stroke="#9A7027" stroke-width="1"/><path d="M10 21.500C10 9 14 3.500 22 3.500S34 9 34 21.500z" fill="#E8C57A" stroke="#9A7027" stroke-width="1" stroke-linejoin="round"/><path d="M10.200 17.200c7 2.800 16.600 2.800 23.600 0l.2 4.300H10z" fill="#1F9D5B"/><path d="M15 11c4-2 10-2 14 0" fill="none" stroke="#B98A3E" stroke-width="1" stroke-linecap="round"/></svg></span></div>
@@ -151,7 +157,7 @@
   <section class="hero" aria-label="Cómo funciona EcoCruz">
     <div>
       <h1>Reporta en segundos.<br><em>Tu ciudad responde.</em></h1>
-      <p>Una foto y tu ubicación bastan: EcoCruz envía el reporte directo a la institución que debe atenderlo en Santa Cruz de la Sierra.</p>
+      <p>Agrega una foto y la ubicación de un incendio, un desagüe o residuos en Santa Cruz de la Sierra.</p>
       <ol><li><b>1</b>Elige la categoría</li><li><b>2</b>Toma la foto</li><li><b>3</b>Enviamos el aviso</li></ol>
     </div>
     <div class="route" aria-hidden="true">
@@ -160,11 +166,11 @@
       <div><i style="background:#4ade80"></i><span><small>Basura</small><b>Cooperativa de residuos</b></span></div>
     </div>
   </section>
-  <main id="main"></main>
+  <main id="main" tabindex="-1"></main>
   <nav aria-label="Secciones">
-    <button data-tab="reportar" class="on">Reportar</button>
-    <button data-tab="mapa">Mapa</button>
-    <button data-tab="reportes">Mis reportes</button>
+    <button data-tab="reportar" class="on" aria-pressed="true">Reportar</button>
+    <button data-tab="mapa" aria-pressed="false">Mapa</button>
+    <button data-tab="reportes" aria-pressed="false">Mis reportes</button>
   </nav>
   <footer class="foot"><span>EcoCruz · Santa Cruz de la Sierra</span><span>Reporta incendios, desagües y basura. Cada aviso llega a quien puede atenderlo.</span></footer>
 </div>
@@ -304,9 +310,15 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
 }));
 $('#btnLogin').addEventListener('click', async () => {
   if (me || citizen) { await sb?.auth.signOut(); session = null; me = null; citizen = null; refreshProfile(); tab = 'login'; syncNav(); return render(); }
-  tab = 'login'; render();
+  tab = 'login'; syncNav(); render();
 });
-function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
+function syncNav() {
+  document.querySelectorAll('nav button').forEach((button) => {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle('on', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
 
 function render() {
   document.body.dataset.tab = tab;
@@ -338,13 +350,15 @@ function renderReportar(main) {
       <div class="nfpa-chips">${Object.entries(NFPA_SHORT).map(([k, lbl]) => `<button type="button" class="nfpa-chip nfpa-${k}${d.fireClass === k ? ' on' : ''}" data-nfpa="${k}">${k} · ${lbl}</button>`).join('')}</div>
     </div>` : '';
   main.innerHTML = `
+    <p class="box">Si hay peligro inmediato, usa los canales de emergencia.</p>
     <div class="lbl">Ubicación GPS actual</div>
     <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span><button type="button" class="retry" id="gpsRetry">Reintentar</button></div>
     <div class="lbl">Categoría del incidente</div>
     <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
     <div class="dest"><small>Destino automático</small><b>${esc(S.dest)}</b><span>${esc(S.dest)} · ${esc(S.how)}</span></div>
     ${nfpaHtml}
-    <input type="text" id="desc" placeholder="Descripción (opcional)" maxlength="500" value="${esc(d.description || '')}">
+    <label class="lbl" for="desc">Descripción (opcional)</label>
+    <input type="text" id="desc" placeholder="Ej. frente al parque" maxlength="500" value="${esc(d.description || '')}">
     <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small>Incluye GPS y hora</small></div><span id="thumb"></span>
       <button type="button" id="pick">${d.photo ? 'Repetir<br>foto' : '+<br>Foto'}</button></div>
     <button class="send" id="send">Enviar reporte ahora</button>`;
