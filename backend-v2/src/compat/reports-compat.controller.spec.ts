@@ -35,6 +35,7 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
 
   const makePrismaMock = () => ({
     organization: {
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue({
         id: 'org-1',
         zones: [{ id: 'zone-1' }],
@@ -103,6 +104,7 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
         image: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
         latitude: -17.78,
         longitude: -63.18,
+        locationSource: 'gps',
         description: 'Fuego en maleza',
       },
       citizenUser,
@@ -117,6 +119,15 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
       }),
       undefined,
       citizenUser,
+    );
+    await controller.create('incendio', {
+      image: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      latitude: -17.78,
+      longitude: -63.18,
+      locationSource: 'fallback',
+    }, citizenUser);
+    expect(visionService.analyzeAndPersist).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zone_id: 'zone-1' }), undefined, citizenUser,
     );
     expect(created).toMatchObject({
       id: 'inc-1',

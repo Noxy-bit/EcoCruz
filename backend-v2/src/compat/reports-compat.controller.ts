@@ -13,7 +13,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EcoCruzModule, IncidentStatus, Prisma, UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsIn, IsNumber, IsOptional, IsString } from 'class-validator';
 import type { Response } from 'express';
 import { canUpdateIncidentStatus, INCIDENT_STAFF, moduleScope, organizationScope, requireActor } from '../auth/access-scope';
 import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
@@ -21,7 +21,7 @@ import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
 import { VisionService } from '../vision/vision.service';
-import { intakeOrganizationFilter, nearestIntakeZone } from './intake-organization';
+import { nearestIntakeZone, resolveIntakeOrganization } from './intake-organization';
 import { ExportFormat, ExportPeriod, LegacySection, ReportsExportService } from './reports-export.service';
 
 type LegacyStatus = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
@@ -68,6 +68,10 @@ class LegacyCreateReportDto {
   longitude: number;
 
   @IsOptional()
+  @IsIn(['gps', 'manual', 'fallback'])
+  locationSource?: 'gps' | 'manual' | 'fallback';
+
+  @IsOptional()
   @IsString()
   fireClass?: string;
 
@@ -103,14 +107,17 @@ export class ReportsCompatController {
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
 
     const staffOrg = user && user.role !== UserRole.reporter ? user.organizationId : undefined;
-    const defaultOrg = await this.prisma.organization.findFirst({
+    const defaultOrg = staffOrg ? await this.prisma.organization.findFirst({
       where: {
-        ...(staffOrg ? { id: staffOrg, isActive: true } : intakeOrganizationFilter()),
+        id: staffOrg, isActive: true,
         zones: { some: { isActive: true } },
       },
       include: { zones: { where: { isActive: true }, orderBy: { externalCode: 'asc' } } },
-    });
-    const zone = defaultOrg && nearestIntakeZone(defaultOrg.zones, dto.latitude, dto.longitude);
+    }) : await resolveIntakeOrganization(this.prisma);
+    const hasExplicitLocation = dto.locationSource === 'gps' || dto.locationSource === 'manual';
+    const zone = hasExplicitLocation && defaultOrg
+      ? nearestIntakeZone(defaultOrg.zones, dto.latitude, dto.longitude)
+      : defaultOrg?.zones[0];
     if (!defaultOrg || !zone) {
       throw new NotFoundException('No active intake organization with an active zone is configured');
     }
