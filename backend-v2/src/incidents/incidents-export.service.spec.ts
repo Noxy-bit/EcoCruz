@@ -59,6 +59,19 @@ describe('IncidentsExportService (CAP XML & GeoJSON)', () => {
     expect(await service.exportCapXml('inc-export-1')).toContain('<status>Exercise</status>');
   });
 
+  it('keeps a field-dispatched hydrant maintenance ticket without vision analysis actionable', async () => {
+    const findUnique = jest.fn().mockResolvedValue({
+      ...sampleIncident, module: EcoCruzModule.eco_alcantarillado,
+      category: IncidentCategory.hydrant_failure, source: 'hydrant_field_check',
+      status: IncidentStatus.assigned, aiAnalyses: [],
+    });
+    const service = new IncidentsExportService({ incident: { findUnique } } as any, {} as any);
+    const xml = await service.exportCapXml('inc-export-1');
+    expect(xml).toContain('<status>Actual</status>');
+    expect(xml).toContain('<scope>Public</scope>');
+    expect(xml).toContain('<certainty>Observed</certainty>');
+  });
+
   it('exports GeoJSON FeatureCollection with incident, smoke plume LineString, and hydrants (NFPA 950 / ISO 22320)', async () => {
     const prisma = {
       incident: { findMany: jest.fn().mockResolvedValue([sampleIncident]) },
