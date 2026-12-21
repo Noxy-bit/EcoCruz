@@ -222,7 +222,6 @@ function clearDrafts() {
   const key = draftStorageKey();
   try { if (key) localStorage.removeItem(key); } catch {}
   draft = {};
-  gps = null;
 }
 function saveDrafts() {
   const storageKey = draftStorageKey();
@@ -235,7 +234,7 @@ try { localStorage.removeItem(draftPrefix); } catch {}
 try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
 const PANEL = { BOMBEROS: 'incendios.html', COOPERATIVA_AGUA: 'desagues.html', COOPERATIVA_RESIDUOS: 'basura.html', ADMIN: 'admin.html' };
 function setCitizen(user) { const m = user?.user_metadata || {}; citizen = user ? { name: m.full_name || m.name || (user.email || 'ciudadano').split('@')[0], email: user.email } : null; }
-sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; gps = null; restoreDrafts(); await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
+sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; restoreDrafts(); await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -341,18 +340,23 @@ function render() {
 }
 
 /* ---------- Reportar ---------- */
-let gps = null, locationPicker = null;
+let locationPicker = null;
 function gpsChip() {
   const el = $('#gpsChip'), tx = $('#gpsTxt'); if (!el) return;
-  const manual = draft[cat]?.location;
-  const position = manual || gps;
-  el.textContent = manual ? 'Manual' : gps ? 'GPS OK' : 'Sin GPS';
+  const position = draft[cat]?.location;
+  el.textContent = position ? (position.source === 'gps' ? 'GPS OK' : 'Manual') : 'Sin GPS';
   el.classList.toggle('off', !position);
   tx.textContent = position ? `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}` : 'Selecciona el punto en el mapa o usa el GPS.';
 }
-function refreshGps() {
-  return getPosition().then((p) => { gps = { latitude: p.latitude, longitude: p.longitude }; gpsChip(); return true; })
-    .catch(() => { gps = null; gpsChip(); return false; });
+async function refreshGps(key, d) {
+  try {
+    const p = await getPosition();
+    if (draft[key] !== d) return false;
+    d.location = { latitude: p.latitude, longitude: p.longitude, source: 'gps' };
+    saveDrafts();
+    gpsChip();
+    return true;
+  } catch { gpsChip(); return false; }
 }
 function openLocationPicker(d) {
   if (!window.L) return toast('El mapa no está disponible. Reintenta la conexión.');
@@ -364,14 +368,14 @@ function openLocationPicker(d) {
   const hint = document.createElement('p');
   hint.textContent = 'Toca el mapa para marcar el lugar del incidente.';
   container.append(hint, element);
-  const initial = d.location || gps;
+  const initial = d.location;
   const picker = locationPicker = L.map(element).setView(initial ? [initial.latitude, initial.longitude] : CFG.MAP_CENTER, CFG.MAP_ZOOM);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(picker);
   let pin = d.location ? L.marker([d.location.latitude, d.location.longitude]).addTo(picker) : null;
   picker.on('click', ({ latlng }) => {
     if (pin) pin.setLatLng(latlng);
     else pin = L.marker(latlng).addTo(picker);
-    d.location = { latitude: latlng.lat, longitude: latlng.lng };
+    d.location = { latitude: latlng.lat, longitude: latlng.lng, source: 'manual' };
     saveDrafts(); gpsChip();
     hint.textContent = 'Ubicación seleccionada. Puedes tocar otro punto para corregirla.';
   });
@@ -379,8 +383,8 @@ function openLocationPicker(d) {
 const NFPA_SHORT = { A:'Sólidos', B:'Líquidos', C:'Eléctrico', D:'Metales', K:'Cocina' };
 function renderReportar(main) {
   locationPicker?.remove(); locationPicker = null;
-  const S = SECTIONS[cat];
-  const d = draft[cat] ||= {};
+  const key = cat, S = SECTIONS[key];
+  const d = draft[key] ||= {};
   const nfpaHtml = cat === 'incendio' ? `
     <div class="nfpa-wrap" id="nfpaBox">
       <div class="nfpa-wrap-head"><span>Tipo de fuego (opcional · NFPA)</span><span>NFPA 10 · SIPPCI</span></div>
@@ -427,8 +431,7 @@ function renderReportar(main) {
   $('#send').addEventListener('click', () => send(cat));
   $('#gpsRetry').addEventListener('click', async () => {
     $('#gpsTxt').textContent = 'Buscando ubicación…';
-    if (await refreshGps()) { delete d.location; saveDrafts(); gpsChip(); }
-    else toast('GPS no disponible. Elige la ubicación en el mapa.');
+    if (!await refreshGps(key, d) && draft[key] === d) toast('GPS no disponible. Elige la ubicación en el mapa.');
   });
   $('#chooseLocation').addEventListener('click', () => openLocationPicker(d));
   gpsChip();
@@ -485,27 +488,27 @@ async function send(key) {
   d.sending = btn.disabled = true;
   btn.textContent = 'Enviando...';
   try {
-    if (!d.location && !gps) await refreshGps();
-    const pos = d.location || gps;
+    if (!d.location) await refreshGps(key, d);
+    if (draft[key] !== d) return;
+    const pos = d.location;
     if (!pos) throw new Error('GPS no disponible. Elige la ubicación en el mapa antes de enviar.');
     const lat = Number(pos.latitude), lng = Number(pos.longitude);
     const payload = {
       image: d.photo,
       latitude: lat,
       longitude: lng,
-      locationSource: d.location ? 'manual' : 'gps',
+      locationSource: pos.source || 'manual',
       ...(manualDesc ? { description: manualDesc } : {}),
       ...(key === 'incendio' && d.fireClass ? { fireClass: d.fireClass } : {}),
     };
     try {
       await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify(payload) });
     } catch (err) {
-      if (!/401|unauthor|token/i.test(err.message || '')) throw err;
+      if (draft[key] !== d || !/401|unauthor|token/i.test(err.message || '')) throw err;
       await api(`/reports/${key}`, { method: 'POST', skipAuth: true, body: JSON.stringify(payload) });
     }
     if (draft[key] !== d) return;
     delete draft[key];
-    gps = null;
     saveDrafts();
     toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : ''));
     if (tab === 'reportar' && cat === key) renderReportar($('#main'));
