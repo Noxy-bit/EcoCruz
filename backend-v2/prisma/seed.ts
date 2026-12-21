@@ -14,6 +14,7 @@ import {
 } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomBytes } from 'node:crypto';
 import { hashPassword } from '../src/auth/password.util';
 
 const prisma = new PrismaClient();
@@ -956,7 +957,7 @@ async function main() {
 
   const agroOrgUuid = orgIdMap.get('ORG-AGRO-01')!;
   const muniOrgUuid = orgIdMap.get('ORG-MUNI-04')!;
-  const demoPasswordHash = hashPassword('EcoCruz2026!');
+  const demoPasswordHash = hashPassword(process.env.DEMO_SEED_PASSWORD || randomBytes(24).toString('base64url'));
 
   const seedUsers = [
     {

@@ -53,11 +53,14 @@ Opcionales: `ALERT_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 ./setup-env.sh --check                 # valida backend-v2/.env sin escribir nada
 ./bootstrap-supabase.sh --count-only    # solo verifica conteos (PASS/FAIL)
 ./bootstrap-supabase.sh --skip-seed     # esquema + Prisma, sin seed
+./bootstrap-supabase.sh --demo          # seed completo; solo en una base desechable
 ./start-live-demo.sh --no-tunnel        # demo local sin URLs públicas
 ./start-live-demo.sh --rebuild          # fuerza nest build
 ./start-live-demo.sh --patch-config     # reescribe API_URL en frontend/config.js
 TUNNEL_PROTOCOL=http2 ./start-live-demo.sh   # si la red bloquea QUIC/UDP 7844
 ```
+
+El modo predeterminado solo carga y verifica el seed base. Para iniciar sesión con las cuentas de demostración, establezca una contraseña temporal propia mediante la variable de entorno `DEMO_SEED_PASSWORD` antes de ejecutar `--demo`. Si no se configura, el seed genera una contraseña aleatoria y no la registra.
 
 ## Cómo funciona el túnel
 

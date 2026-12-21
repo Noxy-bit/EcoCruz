@@ -55,7 +55,8 @@ Usage:
   ./bootstrap-supabase.sh                Apply schema, push Prisma, seed, verify
   ./bootstrap-supabase.sh --count-only   Verify row counts only (no writes)
   ./bootstrap-supabase.sh --skip-schema  Do not run supabase/schema.sql
-  ./bootstrap-supabase.sh --skip-seed    Do not run npm run prisma:seed
+  ./bootstrap-supabase.sh --skip-seed    Do not seed
+  ./bootstrap-supabase.sh --demo         Seed demo accounts and data (disposable databases only)
   ./bootstrap-supabase.sh --help
 
 Requires backend-v2/.env (run ./setup-env.sh first).
@@ -65,12 +66,14 @@ USAGE
 COUNT_ONLY=0
 SKIP_SCHEMA=0
 SKIP_SEED=0
+DEMO_SEED=0
 
 while (( $# > 0 )); do
   case "$1" in
     --count-only) COUNT_ONLY=1 ;;
     --skip-schema) SKIP_SCHEMA=1 ;;
     --skip-seed)   SKIP_SEED=1 ;;
+    --demo)        DEMO_SEED=1 ;;
     --help|-h)     usage; exit 0 ;;
     *)             err "Unknown option: $1"; usage; exit 2 ;;
   esac
@@ -237,21 +240,22 @@ run_prisma() {
 }
 
 seed_database() {
-  step "Seeding demo data"
+  step "Seeding database"
 
   if [[ ! -d "$DATA_DIR" ]]; then
     warn "Missing data directory: $DATA_DIR"
-    warn "prisma/seed.ts reads JSON from there. Skipping seed."
+    warn "The seed reads JSON from there. Skipping seed."
     return 0
   fi
 
   cd "$BACKEND_DIR"
-  if npm run prisma:seed; then
-    ok "Seed finished"
+  if (( DEMO_SEED == 1 )); then
+    warn "Seeding demo accounts and data; use only a disposable database." >&2
+    npm run prisma:seed || die "Demo seed failed."
   else
-    err "Seed failed. Fix the error above, then re-run: ./bootstrap-supabase.sh --skip-schema"
-    continue_prompt
+    ECOCRUZ_DATA_DIR="$DATA_DIR" ./node_modules/.bin/tsx prisma/seed-base.ts || die "Base seed failed."
   fi
+  ok "Seed finished"
 }
 
 # --------------------------------------------------------------------------- #
@@ -263,16 +267,19 @@ verify_counts() {
 
   local output rc=0
   output="$(
-    cd "$BACKEND_DIR" && DATABASE_URL="$DB_URL" node - <<'NODE' 2>&1
+    cd "$BACKEND_DIR" && DATABASE_URL="$DB_URL" DEMO_SEED="$DEMO_SEED" node - <<'NODE' 2>&1
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const targets = [
   ['organizations',    () => prisma.organization.count()],
+  ['zones',            () => prisma.zone.count()],
   ['hydrants',         () => prisma.hydrant.count()],
+];
+if (process.env.DEMO_SEED === '1') targets.push(
   ['legal_frameworks', () => prisma.legalFramework.count()],
   ['institutions',     () => prisma.institution.count()],
-];
+);
 
 (async () => {
   let failed = 0;
@@ -307,7 +314,7 @@ NODE
 
   if (( rc == 0 )); then
     hr
-    printf '%s\n' "${C_GREEN}${C_BOLD}PASS${C_RESET} — Supabase is seeded and ready for the live demo."
+    printf '%s\n' "${C_GREEN}${C_BOLD}PASS${C_RESET} — Required seed records are present."
     return 0
   fi
 
@@ -342,8 +349,4 @@ fi
 run_prisma
 (( SKIP_SEED == 0 )) && seed_database
 
-if verify_counts; then
-  printf '\n%s\n' "Next: ${C_CYAN}$SCRIPT_DIR/start-live-demo.sh${C_RESET}"
-  exit 0
-fi
-exit 1
+verify_counts
