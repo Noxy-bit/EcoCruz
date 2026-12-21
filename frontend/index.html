@@ -157,7 +157,7 @@
   <section class="hero" aria-label="Cómo funciona EcoCruz">
     <div>
       <h1>Reporta en segundos.<br><em>Tu ciudad responde.</em></h1>
-      <p>Agrega una foto y la ubicación de un incendio, un desagüe o residuos en Santa Cruz de la Sierra. Si hay peligro inmediato, usa los canales de emergencia.</p>
+      <p>Agrega una foto y la ubicación de un incendio, un desagüe o residuos en Santa Cruz de la Sierra.</p>
       <ol><li><b>1</b>Elige la categoría</li><li><b>2</b>Toma la foto</li><li><b>3</b>Enviamos el aviso</li></ol>
     </div>
     <div class="route" aria-hidden="true">
@@ -350,6 +350,7 @@ function renderReportar(main) {
       <div class="nfpa-chips">${Object.entries(NFPA_SHORT).map(([k, lbl]) => `<button type="button" class="nfpa-chip nfpa-${k}${d.fireClass === k ? ' on' : ''}" data-nfpa="${k}">${k} · ${lbl}</button>`).join('')}</div>
     </div>` : '';
   main.innerHTML = `
+    <p class="box">Si hay peligro inmediato, usa los canales de emergencia.</p>
     <div class="lbl">Ubicación GPS actual</div>
     <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span><button type="button" class="retry" id="gpsRetry">Reintentar</button></div>
     <div class="lbl">Categoría del incidente</div>
