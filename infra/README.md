@@ -62,6 +62,8 @@ TUNNEL_PROTOCOL=http2 ./start-live-demo.sh   # si la red bloquea QUIC/UDP 7844
 
 El modo predeterminado solo carga y verifica el seed base. Para iniciar sesión con las cuentas de demostración, establezca una contraseña temporal propia mediante la variable de entorno `DEMO_SEED_PASSWORD` antes de ejecutar `--demo`. Si no se configura, el seed genera una contraseña aleatoria para las cuentas nuevas y conserva las contraseñas de las cuentas existentes. No imprime las contraseñas.
 
+Como excepción, cualquier cuenta de demo que todavía use la contraseña histórica publicada se rota automáticamente. Para recuperar acceso después de esa rotación, ejecute `--demo` con una contraseña temporal nueva configurada mediante `DEMO_SEED_PASSWORD`.
+
 ## Cómo funciona el túnel
 
 El túnel rechaza `DEMO_BYPASS_AUTH=true` de forma predeterminada. Use `--no-tunnel` para una demo local. Solo en un entorno desechable, `ALLOW_PUBLIC_DEMO_BYPASS=1` permite el túnel con una advertencia: los usuarios anónimos reciben únicamente el perfil ciudadano, sin organización ni permisos administrativos.

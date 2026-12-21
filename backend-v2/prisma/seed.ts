@@ -15,7 +15,7 @@ import {
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomBytes } from 'node:crypto';
-import { hashPassword } from '../src/auth/password.util';
+import { hashPassword, verifyPassword } from '../src/auth/password.util';
 
 const prisma = new PrismaClient();
 
@@ -1004,7 +1004,13 @@ async function main() {
   ];
 
   const userIdByEmail = new Map<string, string>();
+  let rotatedLegacyPasswords = 0;
   for (const u of seedUsers) {
+    const existing = demoPassword ? null : await prisma.user.findUnique({
+      where: { email: u.email },
+      select: { passwordHash: true },
+    });
+    const hasLegacyPassword = verifyPassword('EcoCruz2026!', existing?.passwordHash);
     const upserted = await prisma.user.upsert({
       where: { email: u.email },
       update: {
@@ -1012,7 +1018,7 @@ async function main() {
         role: u.role,
         institutionProfile: u.institutionProfile,
         organizationId: u.organizationId,
-        ...(demoPassword ? { passwordHash: demoPasswordHash } : {}),
+        ...(demoPassword || hasLegacyPassword ? { passwordHash: demoPasswordHash } : {}),
         isActive: true,
       },
       create: {
@@ -1027,6 +1033,10 @@ async function main() {
       },
     });
     userIdByEmail.set(u.email, upserted.id);
+    if (hasLegacyPassword) rotatedLegacyPasswords += 1;
+  }
+  if (rotatedLegacyPasswords) {
+    console.warn(`Rotated ${rotatedLegacyPasswords} demo credentials that used the historical default. Set DEMO_SEED_PASSWORD explicitly to enable sign-in.`);
   }
   const operatorUserId = userIdByEmail.get('operador@agroindustrial.bo')!;
 
