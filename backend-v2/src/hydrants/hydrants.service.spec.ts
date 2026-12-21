@@ -54,6 +54,17 @@ describe('HydrantsService', () => {
     expect(all.filter((h) => h.hydrantType === HydrantType.subterraneo)).toHaveLength(2);
   });
 
+  it('does not recommend an operational hydrant when none are verified as operational', async () => {
+    const findMany = jest.fn().mockResolvedValue(
+      sampleHydrants.map((hydrant) => ({ ...hydrant, operationalStatus: HydrantOperationalStatus.unverified })),
+    );
+    const service = new HydrantsService({ hydrant: { findMany } } as any, {} as any);
+    const support = await service.getTacticalHydrantSupport(-17.783, -63.182);
+    expect(support.top_operational_hydrants).toEqual([]);
+    expect(support.closer_non_operational_warnings).toHaveLength(3);
+    expect(support.tactical_hydrant_note).toBe('No se encontraron hidrantes operativos registrados en la base.');
+  });
+
   it('enriches nearby hydrants with hydrant_type and subterranean legal warnings', async () => {
     const prisma = {
       hydrant: { findMany: jest.fn().mockResolvedValue(sampleHydrants) },
