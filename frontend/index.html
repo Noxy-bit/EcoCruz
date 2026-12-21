@@ -505,6 +505,7 @@ async function send(key) {
     }
     if (draft[key] !== d) return;
     delete draft[key];
+    gps = null;
     saveDrafts();
     toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : ''));
     if (tab === 'reportar' && cat === key) renderReportar($('#main'));
