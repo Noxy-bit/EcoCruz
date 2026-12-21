@@ -11,7 +11,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
+import { EcoCruzModule, IncidentStatus, OrganizationType, UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
 import type { Response } from 'express';
@@ -103,11 +103,16 @@ export class ReportsCompatController {
 
     const staffOrg = user && user.role !== UserRole.reporter ? user.organizationId : undefined;
     const defaultOrg = await this.prisma.organization.findFirst({
-      where: { isActive: true, ...(staffOrg ? { id: staffOrg } : { externalCode: 'ORG-MUNI-04' }) },
-      include: { zones: { where: { isActive: true }, take: 1 } },
+      where: {
+        isActive: true,
+        ...(staffOrg ? { id: staffOrg } : { type: OrganizationType.municipality }),
+        zones: { some: { isActive: true } },
+      },
+      orderBy: { id: 'asc' },
+      include: { zones: { where: { isActive: true }, orderBy: { id: 'asc' }, take: 1 } },
     });
     if (!defaultOrg || !defaultOrg.zones[0]) {
-      throw new NotFoundException('No default organization/zone seeded yet');
+      throw new NotFoundException('No active intake organization with an active zone is configured');
     }
 
     const result = await this.visionService.analyzeAndPersist(

@@ -51,6 +51,10 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
 
   it('forwards the authenticated reporter and strips identity from the public submission response', async () => {
     const prisma = makePrismaMock();
+    prisma.organization.findFirst.mockImplementationOnce(async ({ where }) => {
+      if (where.externalCode || where.type !== 'municipality' || !where.zones?.some?.isActive) return null;
+      return { id: 'municipality-production', zones: [{ id: 'active-zone' }] };
+    });
     const visionService = {
       analyzeAndPersist: jest.fn().mockResolvedValue({
         incident: {
@@ -97,6 +101,8 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
 
     expect(visionService.analyzeAndPersist).toHaveBeenCalledWith(
       expect.objectContaining({
+        organization_id: 'municipality-production',
+        zone_id: 'active-zone',
         module: EcoCruzModule.eco_incendios,
         source: 'volumedweb_frontend',
       }),

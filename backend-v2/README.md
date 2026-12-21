@@ -2,6 +2,8 @@
 
 Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with NestJS, Prisma, Supabase (PostgreSQL + Storage + Realtime), and Gemini Vision.
 
+Para mostrar despachos recibidos de otras organizaciones en los paneles, configure el `externalCode` de la organización receptora con el `code` de su institución de enrutamiento. Por ejemplo, el cuerpo policial de bomberos puede utilizar `INST-BOMBEROS-POL`. Esta relación no cambia el propietario del incidente ni concede permisos de escritura o de exportación.
+
 ## Quick Setup
 
 1. **Create your Supabase project** and run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL Editor (creates all tables, enums, indexes, the `evidences` Storage bucket, and Realtime publication).
