@@ -83,8 +83,7 @@
   .send { min-height:54px; font-weight:500; box-shadow:var(--shadow-btn); }
   .send:hover:not(:disabled) { background:var(--emerald); transform:translateY(-1px); }
   .lbl { font-weight:500; text-transform:uppercase; font-size:11.5px; letter-spacing:.8px; }
-  .retry { display:none; border:1px solid var(--line); background:var(--sand); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:12px; cursor:pointer; }
-  .chip.off + .retry { display:inline-flex; }
+  .retry { border:1px solid var(--line); background:var(--sand); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:12px; cursor:pointer; }
   .gps-help { font-size:12px; color:var(--muted); line-height:1.4; }
   .empty-state { margin-top:12px; }
   #toast { max-width:min(92vw,460px); text-align:center; }
@@ -127,7 +126,7 @@
     body[data-tab="reportar"] main > * { grid-column:1; }
     body[data-tab="reportar"] main > .dest { grid-column:2; grid-row:1 / span 9; position:sticky; top:100px; align-self:start; padding:30px; gap:6px; border-radius:24px; background:radial-gradient(120% 120% at 0% 0%, #1d5735, var(--forest) 60%); box-shadow:var(--shadow-md); }
     .dest b { font-size:26px; letter-spacing:-.4px; }
-    .dest::after { content:"Se envía con tu ubicación GPS.\A La foto viaja como evidencia.\A Recibes confirmación al instante."; white-space:pre-line; margin-top:16px; padding-top:16px; border-top:1px solid rgba(255,255,255,.16); font-size:13.5px; line-height:1.7; color:#cfe0d2; }
+    .dest::after { content:"Se envía con la ubicación que indiques.\A La foto viaja como evidencia.\A Recibes confirmación al instante."; white-space:pre-line; margin-top:16px; padding-top:16px; border-top:1px solid rgba(255,255,255,.16); font-size:13.5px; line-height:1.7; color:#cfe0d2; }
     #map { min-height:max(420px, calc(100vh - 230px)); }
     #list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
     #list .card { margin-bottom:0; }
@@ -208,12 +207,34 @@ const ROLES = {
   COOPERATIVA_RESIDUOS: { label: 'Cooperativa de residuos',         sections: ['basura'] },
 };
 let citizen = null, tab = 'reportar', cat = 'incendio', session = null, sb = null, map = null, me = null; // me = perfil institucional (null = perfil libre)
-const draft = {}; // por sección: { photo, stream }
+const draftPrefix = 'ecocruz_report_drafts_v1';
+let draft = {};
+
+function draftStorageKey() {
+  return session?.user?.id ? `${draftPrefix}:${session.user.id}` : null;
+}
+function restoreDrafts() {
+  const key = draftStorageKey();
+  try { draft = key ? JSON.parse(localStorage.getItem(key)) || {} : {}; }
+  catch { draft = {}; }
+}
+function clearDrafts() {
+  const key = draftStorageKey();
+  try { if (key) localStorage.removeItem(key); } catch {}
+  draft = {};
+}
+function saveDrafts() {
+  const storageKey = draftStorageKey();
+  if (!storageKey) return;
+  try { localStorage.setItem(storageKey, JSON.stringify(draft, (key, value) => key === 'sending' ? undefined : value)); }
+  catch { toast('No se pudo guardar el borrador en este dispositivo. No cierres esta página.'); }
+}
+try { localStorage.removeItem(draftPrefix); } catch {}
 
 try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
 const PANEL = { BOMBEROS: 'incendios.html', COOPERATIVA_AGUA: 'desagues.html', COOPERATIVA_RESIDUOS: 'basura.html', ADMIN: 'admin.html' };
 function setCitizen(user) { const m = user?.user_metadata || {}; citizen = user ? { name: m.full_name || m.name || (user.email || 'ciudadano').split('@')[0], email: user.email } : null; }
-sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
+sb?.auth.getSession().then(async ({ data }) => { if (!DEMO && data.session) { session = data.session; restoreDrafts(); await loadMe(); if (!me) setCitizen(data.session.user); refreshProfile(); render(); } });
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -303,12 +324,13 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
   stopCamera(); tab = b.dataset.tab; syncNav(); render();
 }));
 $('#btnLogin').addEventListener('click', async () => {
-  if (me || citizen) { await sb?.auth.signOut(); session = null; me = null; citizen = null; refreshProfile(); tab = 'login'; syncNav(); return render(); }
+  if (session || me || citizen) { clearDrafts(); session = null; me = null; citizen = null; stopCamera(); refreshProfile(); tab = 'login'; syncNav(); render(); await sb?.auth.signOut(); return; }
   tab = 'login'; render();
 });
 function syncNav() { document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab)); }
 
 function render() {
+  if (map && tab !== 'mapa') { map.remove(); map = null; }
   document.body.dataset.tab = tab;
   const main = $('#main');
   if (tab === 'mapa') return renderMap(main);
@@ -318,28 +340,61 @@ function render() {
 }
 
 /* ---------- Reportar ---------- */
-let gps = null; // { latitude, longitude }
+let locationPicker = null;
 function gpsChip() {
   const el = $('#gpsChip'), tx = $('#gpsTxt'); if (!el) return;
-  el.textContent = gps ? 'GPS OK' : 'Sin GPS'; el.classList.toggle('off', !gps);
-  tx.textContent = gps ? `${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}` : 'Buscando ubicación…';
+  const position = draft[cat]?.location;
+  el.textContent = position ? (position.source === 'gps' ? 'GPS OK' : 'Manual') : 'Sin GPS';
+  el.classList.toggle('off', !position);
+  tx.textContent = position ? `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}` : 'Selecciona el punto en el mapa o usa el GPS.';
 }
-function refreshGps() {
-  getPosition().then((p) => { gps = { latitude: p.latitude, longitude: p.longitude }; gpsChip(); })
-    .catch(() => { gps = null; gpsChip(); const t = $('#gpsTxt'); if (t) t.textContent = 'Ubicación desactivada. Actívala para que sepan dónde acudir.'; });
+async function refreshGps(key, d) {
+  try {
+    const p = await getPosition();
+    if (draft[key] !== d) return false;
+    d.location = { latitude: p.latitude, longitude: p.longitude, source: 'gps' };
+    saveDrafts();
+    gpsChip();
+    return true;
+  } catch { gpsChip(); return false; }
+}
+function openLocationPicker(d) {
+  if (!window.L) return toast('El mapa no está disponible. Reintenta la conexión.');
+  const container = $('#locationPicker');
+  if (container.firstChild) return;
+  container.hidden = false;
+  const element = document.createElement('div');
+  element.style.height = '240px';
+  const hint = document.createElement('p');
+  hint.textContent = 'Toca el mapa para marcar el lugar del incidente.';
+  container.append(hint, element);
+  const initial = d.location;
+  const picker = locationPicker = L.map(element).setView(initial ? [initial.latitude, initial.longitude] : CFG.MAP_CENTER, CFG.MAP_ZOOM);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(picker);
+  let pin = d.location ? L.marker([d.location.latitude, d.location.longitude]).addTo(picker) : null;
+  picker.on('click', ({ latlng }) => {
+    if (pin) pin.setLatLng(latlng);
+    else pin = L.marker(latlng).addTo(picker);
+    d.location = { latitude: latlng.lat, longitude: latlng.lng, source: 'manual' };
+    saveDrafts(); gpsChip();
+    hint.textContent = 'Ubicación seleccionada. Puedes tocar otro punto para corregirla.';
+  });
 }
 const NFPA_SHORT = { A:'Sólidos', B:'Líquidos', C:'Eléctrico', D:'Metales', K:'Cocina' };
 function renderReportar(main) {
-  const S = SECTIONS[cat];
-  const d = draft[cat] ||= {};
+  locationPicker?.remove(); locationPicker = null;
+  const key = cat, S = SECTIONS[key];
+  const d = draft[key] ||= {};
   const nfpaHtml = cat === 'incendio' ? `
     <div class="nfpa-wrap" id="nfpaBox">
       <div class="nfpa-wrap-head"><span>Tipo de fuego (opcional · NFPA)</span><span>NFPA 10 · SIPPCI</span></div>
       <div class="nfpa-chips">${Object.entries(NFPA_SHORT).map(([k, lbl]) => `<button type="button" class="nfpa-chip nfpa-${k}${d.fireClass === k ? ' on' : ''}" data-nfpa="${k}">${k} · ${lbl}</button>`).join('')}</div>
     </div>` : '';
   main.innerHTML = `
-    <div class="lbl">Ubicación GPS actual</div>
+    <div class="lbl">Ubicación del incidente</div>
     <div class="box"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span class="t" id="gpsTxt" style="flex:1">Buscando ubicación…</span><span class="chip off" id="gpsChip">Sin GPS</span><button type="button" class="retry" id="gpsRetry">Reintentar</button></div>
+    <button type="button" class="retry" id="chooseLocation">Elegir en el mapa</button>
+    <div id="locationPicker" hidden></div>
     <div class="lbl">Categoría del incidente</div>
     <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k === cat ? 'on' : ''}" data-cat="${k}"><span class="ic">${v.icon}</span>${v.label}</button>`).join('')}</div>
     <div class="dest"><small>Destino automático</small><b>${esc(S.dest)}</b><span>${esc(S.dest)} · ${esc(S.how)}</span></div>
@@ -347,18 +402,39 @@ function renderReportar(main) {
     <input type="text" id="desc" placeholder="Descripción (opcional)" maxlength="500" value="${esc(d.description || '')}">
     <div class="evid"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></span><div class="tx">Adjuntar evidencia fotográfica<small>Incluye GPS y hora</small></div><span id="thumb"></span>
       <button type="button" id="pick">${d.photo ? 'Repetir<br>foto' : '+<br>Foto'}</button></div>
-    <button class="send" id="send">Enviar reporte ahora</button>`;
+    <button type="button" class="retry" id="gallery">Subir desde galería</button>
+    <input type="file" accept="image/*" id="galleryFile" hidden>
+    <button class="send" id="send">Enviar reporte ahora</button>
+    <p id="sendError" role="alert" hidden></p>`;
   main.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => { cat = t.dataset.cat; renderReportar(main); }));
   main.querySelectorAll('[data-nfpa]').forEach((b) => b.addEventListener('click', () => {
     d.fireClass = d.fireClass === b.dataset.nfpa ? '' : b.dataset.nfpa;
+    saveDrafts();
     main.querySelectorAll('[data-nfpa]').forEach((x) => x.classList.toggle('on', x.dataset.nfpa === d.fireClass));
   }));
-  if (d.photo) $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
-  $('#desc').addEventListener('input', (e) => { d.description = e.target.value; });
+  if (d.photo) $('#thumb').innerHTML = `<img src="${safeUrl(d.photo)}" alt="foto">`;
+  $('#desc').addEventListener('input', (e) => { d.description = e.target.value; saveDrafts(); });
   $('#pick').addEventListener('click', openCamera);
+  $('#gallery').addEventListener('click', () => $('#galleryFile').click());
+  $('#galleryFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image(); image.src = url; await image.decode();
+      d.photo = encodePhoto(image, image.naturalWidth, image.naturalHeight);
+      saveDrafts();
+      if (tab === 'reportar' && draft[cat] === d) showPhoto(d);
+    } catch { toast('No se pudo abrir la imagen seleccionada. Prueba otro archivo.'); }
+    finally { URL.revokeObjectURL(url); e.target.value = ''; }
+  });
   $('#send').addEventListener('click', () => send(cat));
-  $('#gpsRetry')?.addEventListener('click', () => { const t = $('#gpsTxt'); if (t) t.textContent = 'Buscando ubicación…'; refreshGps(); });
-  gpsChip(); refreshGps();
+  $('#gpsRetry').addEventListener('click', async () => {
+    $('#gpsTxt').textContent = 'Buscando ubicación…';
+    if (!await refreshGps(key, d) && draft[key] === d) toast('GPS no disponible. Elige la ubicación en el mapa.');
+  });
+  $('#chooseLocation').addEventListener('click', () => openLocationPicker(d));
+  gpsChip();
 }
 function encodeCanvasBelowLimit(canvas, maxBytes = 900000) {
   for (const q of [0.72, 0.56, 0.42]) {
@@ -369,23 +445,30 @@ function encodeCanvasBelowLimit(canvas, maxBytes = 900000) {
 }
 let camStream = null;
 async function openCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) return toast('Tu navegador no permite usar la cámara (se necesita HTTPS)');
+  if (!navigator.mediaDevices?.getUserMedia) return toast('La cámara no está disponible. Puedes subir una foto desde la galería.');
   try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
-  catch { return toast('Permite el acceso a la cámara para tomar la foto'); }
+  catch { return toast('No se pudo abrir la cámara. Puedes subir una foto desde la galería.'); }
   const v = $('#camVideo'); v.srcObject = camStream; $('#camModal').classList.remove('hidden');
 }
 function stopCamera() { camStream?.getTracks().forEach((t) => t.stop()); camStream = null; $('#camModal')?.classList.add('hidden'); }
+function encodePhoto(image, width, height) {
+  const sc = Math.min(1, 960 / Math.max(width, height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(width * sc));
+  c.height = Math.max(1, Math.round(height * sc));
+  c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
+  return encodeCanvasBelowLimit(c);
+}
+function showPhoto(d) {
+  $('#thumb').innerHTML = `<img src="${safeUrl(d.photo)}" alt="foto">`;
+  $('#pick').innerHTML = 'Repetir<br>foto';
+}
 function capturePhoto() {
   const v = $('#camVideo'); if (!v.videoWidth) return toast('La cámara aún no está lista');
-  const sc = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(v.videoWidth * sc));
-  c.height = Math.max(1, Math.round(v.videoHeight * sc));
-  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
   const d = draft[cat] ||= {};
-  d.photo = encodeCanvasBelowLimit(c);
+  d.photo = encodePhoto(v, v.videoWidth, v.videoHeight);
+  saveDrafts();
   stopCamera();
-  $('#thumb').innerHTML = `<img src="${d.photo}" alt="foto">`;
-  $('#pick').innerHTML = 'Repetir<br>foto';
+  showPhoto(d);
 }
 
 function getPosition() {
@@ -397,40 +480,45 @@ function getPosition() {
 async function send(key) {
   const d = draft[key], btn = $('#send');
   if (!d?.photo) return toast('Primero adjunta una foto');
-  if (btn.disabled) return;
+  if (d.sending) return;
   const manualDesc = ($('#desc')?.value || '').trim();
   d.description = manualDesc;
-  btn.disabled = true; const label = btn.textContent;
+  const error = $('#sendError');
+  error.hidden = true;
+  d.sending = btn.disabled = true;
   btn.textContent = 'Enviando...';
   try {
-    let pos = gps;
-    if (!pos || !Number.isFinite(Number(pos.latitude)) || !Number.isFinite(Number(pos.longitude))) {
-      pos = await getPosition().catch(() => {
-        const [la, ln] = CFG.MAP_CENTER;
-        return { latitude: la, longitude: ln };
-      });
-    }
+    if (!d.location) await refreshGps(key, d);
+    if (draft[key] !== d) return;
+    const pos = d.location;
+    if (!pos) throw new Error('GPS no disponible. Elige la ubicación en el mapa antes de enviar.');
     const lat = Number(pos.latitude), lng = Number(pos.longitude);
-    gps = { latitude: lat, longitude: lng }; gpsChip();
     const payload = {
       image: d.photo,
       latitude: lat,
       longitude: lng,
+      locationSource: pos.source || 'manual',
       ...(manualDesc ? { description: manualDesc } : {}),
       ...(key === 'incendio' && d.fireClass ? { fireClass: d.fireClass } : {}),
     };
     try {
       await api(`/reports/${key}`, { method: 'POST', body: JSON.stringify(payload) });
     } catch (err) {
-      if (!/401|unauthor|token/i.test(err.message || '')) throw err;
+      if (draft[key] !== d || !/401|unauthor|token/i.test(err.message || '')) throw err;
       await api(`/reports/${key}`, { method: 'POST', skipAuth: true, body: JSON.stringify(payload) });
     }
-    draft[key] = {};
+    if (draft[key] !== d) return;
+    delete draft[key];
+    saveDrafts();
     toast(`Reporte de ${SECTIONS[key].label.toLowerCase()} enviado a ${SECTIONS[key].dest}` + (citizen ? '. Guardado en Mis reportes' : ''));
-    renderReportar($('#main'));
+    if (tab === 'reportar' && cat === key) renderReportar($('#main'));
   } catch (e) {
-    toast(e.message || 'No se pudo enviar');
-    btn.disabled = false; btn.textContent = label;
+    error.textContent = `${e.message || 'No se pudo enviar'}. Tu borrador sigue disponible; reintenta cuando puedas.`;
+    error.hidden = false;
+    btn.textContent = 'Reintentar envío';
+  } finally {
+    delete d.sending;
+    btn.disabled = false;
   }
 }
 
@@ -450,7 +538,7 @@ async function renderReportes(main) {
     $('#list').innerHTML = rows.length ? rows.map(mineCard).join('') : '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12.5h5M9.5 16h5"/></svg><b>Aún no has hecho reportes</b><span>Los que envíes con tu sesión iniciada aparecerán aquí.</span></div>';
   } catch (e) {
     if (/token|sesi[oó]n|unauthor|401/i.test(e.message || '')) { // sesión vencida o cuenta dada de baja: volver a pedir login
-      await sb?.auth.signOut().catch(() => {}); session = null; me = null; citizen = null; refreshProfile();
+      clearDrafts(); session = null; me = null; citizen = null; await sb?.auth.signOut().catch(() => {}); refreshProfile();
       toast('Tu sesión expiró. Vuelve a iniciar sesión'); tab = 'login'; syncNav(); return render();
     }
     $('#list').innerHTML = `<p class="gps">${esc(e.message || 'No se pudo cargar tu historial')}</p>`;
@@ -464,10 +552,13 @@ function mineCard(r) {
   const fc = r.type === 'incendio' && NFPA_SHORT[rawFc] ? rawFc : '';
   const fcName = fc ? (r.fireClassMeta?.shortName || NFPA_SHORT[fc] || '') : '';
   const nfpa = fc ? `<div style="margin:4px 0 2px"><span class="nfpa-badge nfpa-${esc(fc)}">NFPA Clase ${esc(fc)}${fcName ? ' · ' + esc(fcName) : ''}</span></div>` : '';
+  const steps = r.timeline || [{ label: 'Recibido', at: r.created_at }];
+  const timeline = `<details><summary>Seguimiento</summary><ol>${steps.map(({ label, at }) =>
+    `<li>${esc(label)} · ${esc(new Date(at).toLocaleString('es'))}</li>`).join('')}</ol></details>`;
   return `<div class="card" style="border-left:5px solid ${S.color}">
     <img src="${safeUrl(r.imageUrl)}" alt="">
     <div class="info"><b>${S.icon} ${esc(S.label)}${r.description ? ' · ' + esc(r.description) : ''}</b>${nfpa}<div>${esc(when)}</div>
-      <div>Enviado a ${esc(S.dest)}</div></div>${badge}</div>`;
+      <div>Enviado a ${esc(S.dest)}</div>${timeline}</div>${badge}</div>`;
 }
 
 /* ---------- Lista ---------- */
@@ -518,39 +609,45 @@ async function renderMap(main) {
   setTimeout(() => map?.invalidateSize(), 120);
   const COLORS = { verde:'#16a34a', rojo:'#dc2626', celeste:'#0ea5e9' };
   const TYPE_COLOR = { basura:'verde', incendio:'rojo', desague:'celeste' };
-  const endpoint = mapSection === 'todas' ? '/reports/map' : `/reports/${mapSection}`;
+  const activeMap = map, category = mapSection;
+  const markers = L.layerGroup().addTo(activeMap);
+  let request = 0;
+  async function loadVisibleReports() {
+  const id = ++request;
+  const visible = activeMap.getBounds();
+  const query = new URLSearchParams({ category, bbox: visible.toBBoxString() });
+  const current = () => map === activeMap && tab === 'mapa' && request === id;
   try {
-    const raw = await (await api(endpoint)).json();
+    const raw = await (await api(`/reports/map?${query}`)).json();
+    if (!current()) return;
     const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : []);
-    const bounds = [];
+    markers.clearLayers();
     for (const r of list) {
-      const sec = String(r.type || (mapSection === 'todas' ? 'basura' : mapSection)).toLowerCase();
-      if (mapSection !== 'todas' && sec !== mapSection) continue;
+      const sec = String(r.type || '').toLowerCase();
+      if (category !== 'todas' && sec !== category) continue;
       const lat = Number(r.latitude ?? r.lat);
       const lng = Number(r.longitude ?? r.lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) continue;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !visible.contains([lat, lng])) continue;
       const col = r.color || TYPE_COLOR[sec] || 'rojo';
-      const m = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[col] || '#dc2626', fillOpacity: 0.95 }).addTo(map);
+      const m = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 2, fillColor: COLORS[col] || '#dc2626', fillOpacity: 0.95 }).addTo(markers);
       const detail = sec === 'basura' ? '' : (STATUS_LABEL[r.status] || '');
       const pop = document.createElement('div');
       pop.innerHTML = `<b>${esc(SECTIONS[sec]?.label || sec)}</b><br>${esc(detail)}<br>${esc(r.description || '')}<br>${r.imageUrl ? `<img src="${safeUrl(r.imageUrl)}" style="width:140px;border-radius:8px;margin-top:4px">` : ''}`;
       m.bindPopup(pop);
-      bounds.push([lat, lng]);
     }
-    if (bounds.length) {
-      map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
-    } else {
-      const st = $('#mapStatus');
-      st.style.background = '#fff'; st.style.color = 'var(--muted)'; st.style.borderColor = 'var(--line)';
-      st.textContent = 'No hay reportes con coordenadas válidas en esta sección todavía.';
-      st.classList.remove('hidden');
-    }
+    const st = $('#mapStatus');
+    st.textContent = 'No hay reportes de esta categoría en el área visible.';
+    st.classList.toggle('hidden', markers.getLayers().length > 0);
   } catch (err) {
+    if (!current()) return;
     const st = $('#mapStatus');
     st.textContent = `No se pudieron cargar los reportes del mapa (${err?.message || 'error de red con el backend'}). Verifica que el backend/túnel esté activo.`;
     st.classList.remove('hidden');
     toast('No se pudo cargar el mapa');
   }
+  }
+  activeMap.on('moveend', loadVisibleReports);
+  loadVisibleReports();
   $('#exportPanel')?.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
 }
 async function exportDoc(fmt) {

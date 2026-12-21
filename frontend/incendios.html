@@ -122,6 +122,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="icons.js"></script>
+<script src="panel-polling.js"></script>
 <script>
 const CFG = window.ECO_CONFIG;
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -133,7 +134,8 @@ const NFPA = {
   D: { code:'D', shortName:'Metales', label:'Clase D — Metales combustibles', extinguisher:'Polvo seco especial Clase D', warning:'NO usar agua' },
   K: { code:'K', shortName:'Cocina', label:'Clase K — Aceites y grasas de cocina', extinguisher:'Químico húmedo (Acetato de potasio)', warning:'NO usar agua' },
 };
-let sb = null, session = null, me = null, rows = [], filter = 'ALL', nfpaFilter = 'ALL', selected = null, map = null, markers = {}, known = new Set(), timer = null;
+let sb = null, session = null, me = null, rows = [], filter = 'ALL', nfpaFilter = 'ALL', selected = null, map = null, markers = {}, known = new Set();
+const polling = ecoVisiblePolling(load);
 function fireInfo(r) {
   const raw = String(r?.fireClass || r?.fire_class || '').toUpperCase();
   const code = NFPA[raw] ? raw : 'A';
@@ -410,7 +412,7 @@ function showPanel() {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
   document.querySelectorAll('[data-hy]').forEach((b) => b.addEventListener('click', () => { hyFilter = b.dataset.hy; document.querySelectorAll('[data-hy]').forEach((x) => x.classList.toggle('pri', x === b)); drawHydrants(); }));
   loadHydrants();
-  load(true).then(() => { timer = setInterval(() => load(false), 5000); });
+  polling.start();
   setTimeout(() => map.invalidateSize(), 100);
   window.addEventListener('resize', () => map?.invalidateSize());
 }
@@ -452,7 +454,7 @@ function showLogin() {
     showPanel();
   };
 }
-$('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
+$('#btnOut').onclick = async () => { polling.stop(); stopSiren(); $('#alarm').classList.remove('show'); localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
 let scanStream = null, scanPhoto = '', scanRegistered = false, scanAutoDesc = '';
 function stopScanCam() { scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('#scanVideo').classList.add('hidden'); }
 function setScanPhoto(dataUrl) {
