@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -180,16 +181,33 @@ export class ReportsCompatController {
       take: 100,
     });
 
-    return incidents.map((inc) =>
-      this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
-    );
+    return incidents.map((inc) => ({
+      ...this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
+      timeline: [
+        { label: 'Recibido', at: inc.detectedAt },
+        { label: 'Asignado', at: inc.assignedAt },
+        { label: 'En proceso', at: inc.inProgressAt },
+        { label: 'Resuelto', at: inc.verifiedClosedAt },
+      ].filter(({ at }) => at),
+    }));
   }
 
   @Public()
   @Get('map')
   @ApiOperation({ summary: 'Compatibility map endpoint returning all 3 verticals with color coding' })
-  async map() {
+  async map(@Query('category') category?: string, @Query('bbox') bbox?: string) {
+    const module = category && category !== 'todas' && Object.hasOwn(SECTION_TO_MODULE, category)
+      ? SECTION_TO_MODULE[category as LegacySection] : undefined;
+    if (category && category !== 'todas' && !module) throw new BadRequestException('Invalid category');
+    const coordinates = typeof bbox === 'string' ? bbox.split(',') : [];
+    const [west, south, east, north] = coordinates.map(Number);
+    if (bbox !== undefined && (coordinates.length !== 4 || coordinates.some((value) => !value.trim() || !Number.isFinite(Number(value)))
+      || south > north || west > east)) throw new BadRequestException('Invalid bbox');
     const incidents = await this.prisma.incident.findMany({
+      where: {
+        ...(module ? { module } : {}),
+        ...(bbox ? { latitude: { gte: south, lte: north }, longitude: { gte: west, lte: east } } : {}),
+      },
       include: {
         aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
         fireAssessment: true,

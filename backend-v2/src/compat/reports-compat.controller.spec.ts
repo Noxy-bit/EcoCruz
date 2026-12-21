@@ -225,7 +225,22 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
       type: 'basura',
       status: 'PENDING',
       reporterId: 'user-citizen-1',
+      timeline: [{ label: 'Recibido', at: expect.any(Date) }],
     });
+  });
+
+  it('queries only reports of the requested category inside the visible map bounds', async () => {
+    const prisma = makePrismaMock();
+    const controller = new ReportsCompatController(prisma as any, {} as any, {} as any, {} as any);
+    await controller.map('incendio', '-64,-18,-63,-17');
+    expect(prisma.incident.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        module: EcoCruzModule.eco_incendios,
+        latitude: { gte: -18, lte: -17 },
+        longitude: { gte: -64, lte: -63 },
+      },
+    }));
+    await expect(controller.map('incendio', '-63,-17,-64,-18')).rejects.toThrow('Invalid bbox');
   });
 
   it('registers GET mine and GET export strictly before GET :section', () => {

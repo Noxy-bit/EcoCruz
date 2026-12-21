@@ -79,11 +79,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="icons.js"></script>
+<script src="panel-polling.js"></script>
 <script>
 const CFG = window.ECO_CONFIG;
 const DEMO = new URLSearchParams(location.search).has('demo');
 const STATUS = { PENDING:'Pendiente', IN_PROGRESS:'En atención', RESOLVED:'Resuelto' };
-let sb = null, session = null, me = null, rows = [], filter = 'ALL', selected = null, map = null, markers = {}, known = new Set(), timer = null;
+let sb = null, session = null, me = null, rows = [], filter = 'ALL', selected = null, map = null, markers = {}, known = new Set();
+const polling = ecoVisiblePolling(load);
 try { sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); } catch {}
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -180,7 +182,7 @@ function showPanel() {
   document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportDoc(b.dataset.fmt)));
   map = L.map('map').setView(CFG.MAP_CENTER, CFG.MAP_ZOOM);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
-  load(true).then(() => { timer = setInterval(() => load(false), 5000); });
+  polling.start();
   setTimeout(() => map.invalidateSize(), 100);
   window.addEventListener('resize', () => map?.invalidateSize());
 }
@@ -222,7 +224,7 @@ function showLogin() {
     showPanel();
   };
 }
-$('#btnOut').onclick = async () => { clearInterval(timer); localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
+$('#btnOut').onclick = async () => { polling.stop(); localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
 $('#btnSim').onclick = () => {
   const [la, ln] = CFG.MAP_CENTER, n = DB.length;
   DB.push({ id: 'i' + n, description: ['Alcantarilla rebosando', 'Aguas servidas en la calle', 'Colector tapado'][n % 3], latitude: la + (Math.random() - .5) * .05, longitude: ln + (Math.random() - .5) * .05, created_at: new Date().toISOString(), status: 'PENDING', imageUrl: pic() });
