@@ -249,6 +249,8 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
 
     expect(geminiProvider.analyze).toHaveBeenCalledTimes(1);
     expect(result.ai_analysis.provider).toBe('mock-fallback');
+    expect(result.ai_analysis.is_valid_report).toBe(false);
+    expect(result.automation.points_awarded).toBe(0);
     expect(result.ai_analysis.fire_class).toBe(FireClass.B);
     expect(result.ai_analysis.recommended_extinguishing_agent).toBe(ExtinguishingAgent.afff_foam);
     expect(result.ai_analysis.severity).toBe(IncidentSeverity.critical);

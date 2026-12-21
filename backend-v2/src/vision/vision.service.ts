@@ -217,7 +217,9 @@ export class VisionService {
         matchedRegulationText,
         analysis.recommended_action,
       ),
-      this.incentivesService.creditForValidIncident(incident, organization, user?.userId),
+      analysis.provider === 'mock-fallback'
+        ? Promise.resolve(null)
+        : this.incentivesService.creditForValidIncident(incident, organization, user?.userId),
     ]);
 
     return {
@@ -299,6 +301,7 @@ export class VisionService {
       return {
         ...mockResult,
         provider: 'mock-fallback',
+        is_valid_report: false,
       };
     }
   }
