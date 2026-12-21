@@ -1,4 +1,4 @@
-const CACHE = 'ecocruz-offline-v1';
+const CACHE = 'ecocruz-offline-v2';
 const OFFLINE = './offline.html';
 const publicPages = new Set([
   '',
