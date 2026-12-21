@@ -15,7 +15,7 @@ import { EcoCruzModule, IncidentStatus, OrganizationType, UserRole } from '@pris
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
 import type { Response } from 'express';
-import { INCIDENT_STAFF, moduleScope, organizationScope, requireActor } from '../auth/access-scope';
+import { canUpdateIncidentStatus, INCIDENT_STAFF, moduleScope, organizationScope, requireActor } from '../auth/access-scope';
 import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
 import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -242,11 +242,19 @@ export class ReportsCompatController {
           select: { externalCode: true },
         })
       : null;
-    return this.listByScope(mod, organizationId, organization?.externalCode);
+    return (await this.findReports(mod, organizationId, organization?.externalCode)).map((inc) => ({
+      ...this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
+      canUpdateStatus: canUpdateIncidentStatus(actor, inc),
+    }));
   }
 
   private async listByScope(mod: EcoCruzModule, organizationId?: string, institutionCode?: string | null) {
-    const incidents = await this.prisma.incident.findMany({
+    const incidents = await this.findReports(mod, organizationId, institutionCode);
+    return incidents.map((inc) => this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment));
+  }
+
+  private findReports(mod: EcoCruzModule, organizationId?: string, institutionCode?: string | null) {
+    return this.prisma.incident.findMany({
       where: {
         module: mod,
         ...(organizationId && institutionCode
@@ -264,9 +272,6 @@ export class ReportsCompatController {
       take: 100,
     });
 
-    return incidents.map((inc) =>
-      this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
-    );
   }
 
   @ApiBearerAuth()

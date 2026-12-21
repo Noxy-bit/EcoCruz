@@ -21,6 +21,7 @@ describe('Incident access', () => {
 
   function createHarness() {
     const prisma = {
+      organization: { findFirst: jest.fn().mockResolvedValue(null) },
       incident: {
         findUnique: jest.fn().mockResolvedValue(incident),
         findMany: jest.fn().mockResolvedValue([incident]),
@@ -94,6 +95,19 @@ describe('Incident access', () => {
       status: IncidentStatus.verified_closed, assignedToId: 'replacement-operator',
     }, supervisor);
     expect(prisma.incident.update.mock.calls[0][0].data).not.toHaveProperty('verifiedClosedAt');
+  });
+
+  it.each([null, 'another-operator'])('omits status controls when the managed incident is assigned to %s', async (assignedToId) => {
+    const { native, compat, prisma } = createHarness();
+    const operator = { ...supervisor, role: UserRole.operator, userId: 'operator-1' };
+    const assignment = { ...incident, assignedToId };
+    prisma.incident.findUnique.mockResolvedValueOnce(assignment);
+    prisma.incident.findMany.mockResolvedValueOnce([assignment, { ...incident, id: 'own-incident' }]);
+    await expect(native.updateStatus(incident.id, { status: IncidentStatus.in_progress }, operator))
+      .rejects.toThrow(ForbiddenException);
+    const rows = await compat.listManaged('incendio', operator);
+    expect(rows).toEqual([expect.objectContaining({ canUpdateStatus: false }), expect.objectContaining({ canUpdateStatus: true })]);
+    expect(rows[1]).not.toHaveProperty('assignedToId');
   });
 
   it('does not serialize reporter or assignee identity and private notes in public results', async () => {

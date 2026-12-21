@@ -260,7 +260,7 @@ function paint() {
         <div style="margin:4px 0 2px">${nfpaBadgeHtml(r)}</div>
         ${nfpaExtHtml(r)}
         <div style="margin-top:3px">${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
-        <div class="acts">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" data-id="${esc(r.id)}" class="${r.status === k ? 'cur' : ''}">${v}</button>`).join('')}</div>
+        ${DEMO || r.canUpdateStatus === true ? `<div class="acts">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" data-id="${esc(r.id)}" class="${r.status === k ? 'cur' : ''}">${v}</button>`).join('')}</div>` : ''}
       </div><span class="badge st-${esc(r.status)}">${esc(STATUS[r.status])}</span>
     </div>`).join('') : '<div class="empty">No hay incendios con este filtro.</div>';
   list.querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => select(el.dataset.id)));

@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { EcoCruzModule, IncidentStatus, Prisma, UserRole } from '@prisma/client';
-import { moduleScope, organizationScope, requireActor } from '../auth/access-scope';
+import { canUpdateIncidentStatus, moduleScope, organizationScope, requireActor } from '../auth/access-scope';
 import { AuthUserContext } from '../auth/auth.decorators';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -103,7 +103,7 @@ export class IncidentsService {
     if (expectedModule && expectedModule !== existing.module) {
       throw new NotFoundException(`Incident '${id}' not found in this section`);
     }
-    if (user.role === UserRole.operator && (existing.assignedToId !== user.userId || dto.assignedToId)) {
+    if (!canUpdateIncidentStatus(user, existing) || (user.role === UserRole.operator && dto.assignedToId)) {
       throw new ForbiddenException('Operators can only update incidents assigned to them');
     }
     if (dto.assignedToId) {

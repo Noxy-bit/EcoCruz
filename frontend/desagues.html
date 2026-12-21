@@ -138,7 +138,7 @@ function paint() {
       <img src="${safeUrl(r.imageUrl)}" alt="">
       <div class="info"><b>${esc(r.description || 'Desagüe')}</b>
         <div>${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
-        <div class="acts">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" data-id="${esc(r.id)}" class="${r.status === k ? 'cur' : ''}">${v}</button>`).join('')}</div>
+        ${DEMO || r.canUpdateStatus === true ? `<div class="acts">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" data-id="${esc(r.id)}" class="${r.status === k ? 'cur' : ''}">${v}</button>`).join('')}</div>` : ''}
       </div><span class="badge st-${esc(r.status)}">${esc(STATUS[r.status])}</span>
     </div>`).join('') : '<div class="empty">No hay desagües con este filtro.</div>';
   list.querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => select(el.dataset.id)));

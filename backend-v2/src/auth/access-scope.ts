@@ -49,3 +49,11 @@ export function requireAdministrator(actor?: AuthUserContext) {
   }
   return user;
 }
+
+export function canUpdateIncidentStatus(
+  actor: AuthUserContext,
+  incident: { organizationId: string; assignedToId: string | null },
+) {
+  return (actor.role === UserRole.super_admin || actor.organizationId === incident.organizationId)
+    && (actor.role !== UserRole.operator || (actor.userId !== null && actor.userId === incident.assignedToId));
+}
