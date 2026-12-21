@@ -1,6 +1,7 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
+import { THROTTLER_LIMIT, THROTTLER_TTL } from '@nestjs/throttler/dist/throttler.constants';
 import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
 import { ROLES_KEY, AuthUserContext } from '../auth/auth.decorators';
 import { InstitutionsCompatController } from './institutions-compat.controller';
@@ -8,6 +9,12 @@ import { ReportsCompatController } from './reports-compat.controller';
 import { ReportsExportService } from './reports-export.service';
 
 describe('ReportsCompatController & InstitutionsCompatController', () => {
+  it('applies the stricter throttling policy to public report creation', () => {
+    const handler = ReportsCompatController.prototype.create;
+    expect(Reflect.getMetadata(THROTTLER_LIMIT + 'default', handler)).toBe(6);
+    expect(Reflect.getMetadata(THROTTLER_TTL + 'default', handler)).toBe(60_000);
+  });
+
   const citizenUser: AuthUserContext = {
     userId: 'user-citizen-1',
     organizationId: null,
