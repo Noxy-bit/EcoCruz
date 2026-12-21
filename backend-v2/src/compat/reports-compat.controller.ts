@@ -230,12 +230,27 @@ export class ReportsCompatController {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
     moduleScope(actor, mod);
-    return this.listByScope(mod, organizationScope(actor));
+    const organizationId = organizationScope(actor);
+    const organization = organizationId
+      ? await this.prisma.organization.findFirst({
+          where: { id: organizationId, isActive: true },
+          select: { externalCode: true },
+        })
+      : null;
+    return this.listByScope(mod, organizationId, organization?.externalCode);
   }
 
-  private async listByScope(mod: EcoCruzModule, organizationId?: string) {
+  private async listByScope(mod: EcoCruzModule, organizationId?: string, institutionCode?: string | null) {
     const incidents = await this.prisma.incident.findMany({
-      where: { module: mod, ...(organizationId ? { organizationId } : {}) },
+      where: {
+        module: mod,
+        ...(organizationId && institutionCode
+          ? { OR: [
+              { organizationId },
+              { dispatches: { some: { dispatchStatus: 'dispatched', institution: { code: institutionCode, isActive: true } } } },
+            ] }
+          : organizationId ? { organizationId } : {}),
+      },
       include: {
         aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
         fireAssessment: true,

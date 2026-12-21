@@ -342,9 +342,28 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
     const exportService = { generate: jest.fn().mockResolvedValue(Buffer.from('pdf')) };
     const controller = new ReportsCompatController(prisma as any, {} as any, {} as any, exportService as any);
     await expect(controller.listManaged('desague', fireSupervisor)).rejects.toThrow(ForbiddenException);
-    await controller.listManaged('incendio', fireSupervisor);
+    prisma.organization.findFirst.mockResolvedValueOnce({ externalCode: 'INST-BOMBEROS-POL' });
+    prisma.incident.findMany.mockImplementationOnce(async ({ where }) => {
+      const dispatchedTo = 'INST-BOMBEROS-POL';
+      const filters = where.OR ?? [where];
+      const matches = filters.some((filter: any) =>
+        filter.organizationId === 'industrial-org'
+        || (filter.dispatches?.some?.institution?.code === dispatchedTo
+          && filter.dispatches.some.dispatchStatus === 'dispatched'),
+      );
+      return matches ? [{ id: 'industrial-fire', module: EcoCruzModule.eco_incendios, aiAnalyses: [] }] : [];
+    });
+    await expect(controller.listManaged('incendio', fireSupervisor)).resolves.toEqual([
+      expect.objectContaining({ id: 'industrial-fire' }),
+    ]);
     expect(prisma.incident.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { organizationId: 'org-1', module: EcoCruzModule.eco_incendios },
+      where: {
+        module: EcoCruzModule.eco_incendios,
+        OR: [
+          { organizationId: 'org-1' },
+          { dispatches: { some: { dispatchStatus: 'dispatched', institution: { code: 'INST-BOMBEROS-POL', isActive: true } } } },
+        ],
+      },
     }));
     const response = { set: jest.fn(), send: jest.fn() } as unknown as Response;
     await controller.exportReports('daily', 'pdf', response, fireSupervisor);
