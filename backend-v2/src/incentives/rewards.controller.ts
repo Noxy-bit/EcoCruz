@@ -1,4 +1,4 @@
-import { ArrayUnique, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUrl, IsUUID, Length, Max, MaxLength, Min } from 'class-validator';
+import { ArrayUnique, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUrl, IsUUID, Length, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Body, Controller, ForbiddenException, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { RedemptionStatus, RewardCategory, UserRole } from '@prisma/client';
 import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
@@ -9,8 +9,16 @@ class SaveRewardDto {
   @IsOptional() @IsUrl({ protocols: ['https'], require_protocol: true }) @MaxLength(500) photoUrl?: string;
   @IsEnum(RewardCategory) category: RewardCategory;
   @IsInt() @Min(1) @Max(1_000_000) pointsCost: number;
-  @IsInt() @Min(0) @Max(1_000_000) stock: number;
   @IsBoolean() active: boolean;
+}
+
+class CreateRewardDto extends SaveRewardDto {
+  @IsInt() @Min(0) @Max(1_000_000) stock: number;
+}
+
+class EditRewardDto extends SaveRewardDto {
+  @ValidateIf(o => o.stock !== undefined || o.expectedStock !== undefined) @IsInt() @Min(0) @Max(1_000_000) stock?: number;
+  @ValidateIf(o => o.stock !== undefined || o.expectedStock !== undefined) @IsInt() @Min(0) @Max(2_147_483_647) expectedStock?: number;
 }
 
 class PreferencesDto {
@@ -55,13 +63,13 @@ export class RewardsController {
   }
 
   @Roles(UserRole.super_admin) @Post('catalog')
-  add(@Body() body: SaveRewardDto, @CurrentUser() user?: AuthUserContext) {
+  add(@Body() body: CreateRewardDto, @CurrentUser() user?: AuthUserContext) {
     this.requireAdmin(user);
     return this.rewards.saveCatalog(body);
   }
 
   @Roles(UserRole.super_admin) @Put('catalog/:id')
-  edit(@Param('id', ParseUUIDPipe) id: string, @Body() body: SaveRewardDto, @CurrentUser() user?: AuthUserContext) {
+  edit(@Param('id', ParseUUIDPipe) id: string, @Body() body: EditRewardDto, @CurrentUser() user?: AuthUserContext) {
     this.requireAdmin(user);
     return this.rewards.saveCatalog(body, id);
   }

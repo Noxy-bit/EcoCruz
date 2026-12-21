@@ -60,9 +60,29 @@ export class RewardsService {
     return this.prisma.rewardCatalogItem.findMany({ where: { active: true }, orderBy: { name: 'asc' }, take: 100 });
   }
 
-  saveCatalog(data: { name: string; photoUrl?: string; category: RewardCategory; pointsCost: number; stock: number; active: boolean }, id?: string) {
-    return id ? this.prisma.rewardCatalogItem.update({ where: { id }, data }) :
-      this.prisma.rewardCatalogItem.create({ data });
+  async saveCatalog({ stock, expectedStock, ...fields }: {
+    name: string; photoUrl?: string; category: RewardCategory; pointsCost: number; active: boolean;
+    stock?: number; expectedStock?: number;
+  }, id?: string) {
+    if (!id) {
+      if (stock === undefined) throw new BadRequestException('Indica el stock inicial');
+      return this.prisma.rewardCatalogItem.create({ data: { ...fields, stock } });
+    }
+    if ((stock === undefined) !== (expectedStock === undefined)) {
+      throw new BadRequestException('Indica el stock actual y el nuevo stock');
+    }
+    try {
+      return await this.prisma.rewardCatalogItem.update({
+        where: { id, ...(expectedStock !== undefined && { stock: expectedStock }) },
+        data: { ...fields, ...(stock !== undefined && { stock }) },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        if (expectedStock !== undefined) throw new ConflictException('El stock cambió o el premio ya no existe. Recarga el catálogo.');
+        throw new NotFoundException('Premio no encontrado');
+      }
+      throw error;
+    }
   }
 
   preferences(user: AuthUserContext | undefined, preferences: RewardCategory[]) {
