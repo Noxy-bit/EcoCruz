@@ -27,7 +27,7 @@ IFS=$'\n\t'
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ECO_ROOT="${ECO_ROOT:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
 BACKEND_DIR="${BACKEND_DIR:-$ECO_ROOT/backend-v2}"
-DATA_DIR="${DATA_DIR:-$ECO_ROOT/data}"
+DATA_DIR="${DATA_DIR:-$ECO_ROOT/data-v2}"
 ENV_FILE="${ENV_FILE:-$BACKEND_DIR/.env}"
 SCHEMA_SQL="$BACKEND_DIR/supabase/schema.sql"
 
