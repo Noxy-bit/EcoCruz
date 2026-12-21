@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EcoCruzModule, IncidentCategory, IncidentSeverity, IncidentStatus } from '@prisma/client';
-import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class ListIncidentsQueryDto {
   @ApiPropertyOptional({ description: 'Organization UUID, externalCode, or slug' })
@@ -54,6 +54,12 @@ export class ExportGeoJsonQueryDto {
   @IsOptional()
   @IsEnum(EcoCruzModule)
   module?: EcoCruzModule;
+}
+
+export class UpdateIncidentDescriptionDto {
+  @IsString()
+  @MaxLength(500)
+  description: string;
 }
 
 export class UpdateIncidentStatusDto {

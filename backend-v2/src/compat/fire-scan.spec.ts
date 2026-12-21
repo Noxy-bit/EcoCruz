@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-it('does not register the same photo again after a simulated analysis saved it', async () => {
+it.each([false, true])('does not duplicate a simulated scan, with description edit: %s', async (edited) => {
   const html = readFileSync(new URL('../frontend/incendios.html', `file://${process.cwd()}/`), 'utf8');
   const start = html.indexOf('let scanStream');
   const end = html.indexOf("$('#btnSim').onclick", start);
@@ -13,9 +13,16 @@ it('does not register the same photo again after a simulated analysis saved it',
   const api = jest.fn().mockResolvedValue({
     json: async () => ({ ai_analysis: { provenance: 'simulated', is_valid_report: true }, incident: { id: 'saved' } }),
   });
-  const context = { $, api, CFG: { MAP_CENTER: [-17.8, -63.2] }, DEMO: false, toast() {}, load: async () => {} };
+  const context = { $, api, edited, CFG: { MAP_CENTER: [-17.8, -63.2] }, DEMO: false, toast() {}, load: async () => {} };
   await runInNewContext(`${html.slice(start, end)}
     scanPhoto = 'photo';
-    analyzeScanPhoto().then(() => $('#btnScanSend').onclick());`, context);
-  expect(api.mock.calls.map(([path]) => path)).toEqual(['/api/vision/analyze']);
+    const result = analyzeScanPhoto();
+    if (edited) $('#scanDesc').value = 'Nueva descripción';
+    result.then(() => $('#btnScanSend').onclick());`, context);
+  expect(api.mock.calls.map(([path]) => path)).toEqual(
+    edited ? ['/api/vision/analyze', '/api/incidents/saved/description'] : ['/api/vision/analyze'],
+  );
+  if (edited) expect(api).toHaveBeenLastCalledWith('/api/incidents/saved/description', {
+    method: 'PATCH', body: JSON.stringify({ description: 'Nueva descripción' }),
+  });
 });

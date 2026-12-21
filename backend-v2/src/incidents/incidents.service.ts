@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { IncidentStatus, Prisma } from '@prisma/client';
+import { AuthUserContext } from '../auth/auth.decorators';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
@@ -94,6 +95,21 @@ export class IncidentsService {
       throw new NotFoundException(`Incident '${id}' not found`);
     }
     return this.enrichIncident(incident);
+  }
+
+  async updateScanDescription(id: string, description: string, user: AuthUserContext) {
+    if (!user.userId) throw new ForbiddenException();
+    const { count } = await this.prisma.incident.updateMany({
+      where: {
+        id,
+        reporterId: user.userId,
+        source: 'panel_incendios',
+        ...(user.organizationId ? { organizationId: user.organizationId } : {}),
+      },
+      data: { description: description.trim() },
+    });
+    if (count === 0) throw new NotFoundException('Scan not found');
+    return { id };
   }
 
   async updateStatus(id: string, dto: UpdateIncidentStatusDto) {
