@@ -27,12 +27,12 @@ describe('account deletion requests', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
-  it('upserts only the authenticated account and retains the first request time', async () => {
+  it('relinks the authenticated account by original ID without changing the first request time', async () => {
     await expect(service.requestAccountDeletion(citizen)).resolves.toEqual({ status: 'pending', requestedAt });
     expect(upsert).toHaveBeenCalledWith({
       where: { originalUserId: citizen.userId },
       create: { originalUserId: citizen.userId, userId: citizen.userId },
-      update: {},
+      update: { userId: citizen.userId },
       select: { requestedAt: true },
     });
   });
