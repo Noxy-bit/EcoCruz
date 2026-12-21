@@ -63,6 +63,19 @@
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0"
   },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.3",
+      "effect": "3.22.6"
+    },
+    "archiver-utils": {
+      "glob": "14.0.9"
+    },
+    "exceljs": {
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1"
+    }
+  },
   "jest": {
     "moduleFileExtensions": [
       "js",
