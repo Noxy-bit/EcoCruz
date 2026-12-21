@@ -363,12 +363,12 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
     expect(supabase.hasServiceRoleKey).not.toHaveBeenCalled();
   });
 
-  it('provisions a platform administrator account in the configured intake municipality when no organization is assigned', async () => {
+  it('provisions in the configured intake municipality even without an active zone', async () => {
     const prisma = makePrismaMock();
     jest.replaceProperty(process, 'env', { ...process.env, DEFAULT_INTAKE_ORG_CODE: 'INST-GAMSCS' });
     prisma.organization.findFirst.mockImplementationOnce(async ({ where }) =>
-      where.externalCode === 'INST-GAMSCS' && where.type === 'municipality' && where.isActive
-        ? { id: 'renamed-municipality' } : null,
+      where.externalCode === 'INST-GAMSCS' && where.type === 'municipality' && where.isActive && !where.zones
+        ? { id: 'renamed-municipality', zones: [] } : null,
     );
     prisma.user.create.mockResolvedValue({ institutionProfile: 'BOMBEROS' });
     const controller = new InstitutionsCompatController(prisma as any, { hasServiceRoleKey: () => false } as any);

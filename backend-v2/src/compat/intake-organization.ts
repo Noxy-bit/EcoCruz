@@ -1,11 +1,11 @@
 import { OrganizationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-export async function resolveIntakeOrganization(prisma: PrismaService) {
+export async function resolveIntakeOrganization(prisma: PrismaService, { requireActiveZone = true } = {}) {
   const where = {
     type: OrganizationType.municipality,
     isActive: true,
-    zones: { some: { isActive: true } },
+    ...(requireActiveZone ? { zones: { some: { isActive: true } } } : {}),
   };
   const include = { zones: { where: { isActive: true }, orderBy: { externalCode: 'asc' as const } } };
   const configured = await prisma.organization.findFirst({
@@ -13,7 +13,9 @@ export async function resolveIntakeOrganization(prisma: PrismaService) {
     include,
   });
   if (configured) return configured;
-  const candidates = await prisma.organization.findMany({ where, include, take: 2 });
+  const candidates = await prisma.organization.findMany({
+    where: { ...where, zones: { some: { isActive: true } } }, include, take: 2,
+  });
   return candidates.length === 1 ? candidates[0] : undefined;
 }
 

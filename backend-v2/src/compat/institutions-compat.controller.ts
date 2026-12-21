@@ -89,7 +89,7 @@ export class InstitutionsCompatController {
     const actor = requireAdministrator(user);
     let organizationId = actor.role === UserRole.super_admin ? actor.organizationId : organizationScope(actor);
     if (!organizationId) {
-      const municipality = await resolveIntakeOrganization(this.prisma);
+      const municipality = await resolveIntakeOrganization(this.prisma, { requireActiveZone: false });
       if (!municipality) throw new NotFoundException('No se encontró la organización municipal');
       organizationId = municipality.id;
     }
