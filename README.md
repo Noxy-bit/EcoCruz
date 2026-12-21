@@ -25,6 +25,11 @@ Ver el modo demo: `frontend/index.html?demo=1` (perfil libre) o `?demo=1&rol=bom
 - `frontend/` web móvil (HTML + Leaflet/OpenStreetMap + supabase-js).
 
 ## Puesta en marcha
+
+Para actualizar una base con solicitudes de eliminación existentes, aplica
+`backend-v2/supabase/account-deletion-requests.sql` antes de ejecutar
+`prisma db push` o desplegar la API. La cola conserva el identificador
+original aun cuando se elimina la cuenta.
 1. Crear un proyecto en Supabase y un bucket público llamado `reportes` (Storage).
 2. `cd backend && cp .env.example .env` y completar las claves (Supabase y `GEMINI_API_KEY`, gratis en Google AI Studio).
 3. `npx prisma migrate deploy` (crea las tablas) y `npm run start:dev`.

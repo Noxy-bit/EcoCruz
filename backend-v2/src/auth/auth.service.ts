@@ -108,6 +108,20 @@ export class AuthService {
     };
   }
 
+  async requestAccountDeletion(authUser?: AuthUserContext) {
+    if (!authUser?.userId || authUser.isDemo) {
+      throw new UnauthorizedException('Inicia sesión con una cuenta real de EcoCruz');
+    }
+
+    const { requestedAt } = await this.prisma.accountDeletionRequest.upsert({
+      where: { originalUserId: authUser.userId },
+      create: { originalUserId: authUser.userId, userId: authUser.userId },
+      update: { userId: authUser.userId },
+      select: { requestedAt: true },
+    });
+    return { status: 'pending', requestedAt };
+  }
+
   resolvePermissions(role: UserRole, institutionProfile?: string | null) {
     const profile = (institutionProfile ?? '').toUpperCase();
 

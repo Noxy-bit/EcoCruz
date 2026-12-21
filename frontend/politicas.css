@@ -1,0 +1,6 @@
+body { background: var(--bg); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; }
+a { color: inherit; text-decoration: underline; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+button { background: var(--ink); color: white; border: 0; border-radius: .5rem; padding: .75rem 1rem; font: inherit; }
+button:disabled { opacity: .6; }

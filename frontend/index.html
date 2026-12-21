@@ -70,7 +70,9 @@
   #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--forest); color:#FCF8EE; padding:11px 18px; border-radius:14px; font-size:13px; z-index:9999; }
 
   /* ===== EcoCruz · refinamiento visual y adaptación PC / tablet / móvil ===== */
-  .hero, .foot, .inst-link { display:none; }
+  .hero, .inst-link { display:none; }
+  .foot { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 12px; padding:6px 12px; text-align:center; font-size:12px; color:var(--muted); }
+  .foot a { color:inherit; display:inline-block; padding:6px 2px; }
   nav button { min-height:44px; }
   header button, .inst-link { min-height:40px; }
   .tile { min-height:92px; }
@@ -166,7 +168,7 @@
     <button data-tab="mapa">Mapa</button>
     <button data-tab="reportes">Mis reportes</button>
   </nav>
-  <footer class="foot"><span>EcoCruz · Santa Cruz de la Sierra</span><span>Reporta incendios, desagües y basura. Cada aviso llega a quien puede atenderlo.</span></footer>
+  <footer class="foot"><span>EcoCruz · Santa Cruz de la Sierra</span><span><a href="privacidad.html">Privacidad</a> · <a href="eliminar-cuenta.html">Eliminar cuenta</a> · <a href="terminos.html">Términos</a></span></footer>
 </div>
 <div class="modal hidden" id="mapModal"><div class="sheet">
   <h3>¿Qué sección del mapa quieres ver?</h3><p>Elige el tipo de reportes que se mostrarán.</p>

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Header, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsEmail, IsString, MinLength } from 'class-validator';
 import { AuthUserContext, CurrentUser, Public } from './auth.decorators';
@@ -32,5 +32,12 @@ export class AuthController {
   @ApiOperation({ summary: 'Get authenticated user profile, organization, and role permissions' })
   getMe(@CurrentUser() user?: AuthUserContext) {
     return this.authService.getMe(user);
+  }
+
+  @ApiBearerAuth()
+  @Header('Cache-Control', 'no-store')
+  @Post('account-deletion')
+  requestAccountDeletion(@CurrentUser() user?: AuthUserContext) {
+    return this.authService.requestAccountDeletion(user);
   }
 }
