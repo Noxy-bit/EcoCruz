@@ -13,6 +13,7 @@ describe('Incident access', () => {
   const incident = {
     id: 'incident-1', organizationId: 'org-1', assignedToId: 'operator-1',
     module: EcoCruzModule.eco_incendios, status: IncidentStatus.detected,
+    detectedAt: new Date(),
     reporterId: 'citizen-1', reportedByLabel: 'reporter@example.test', closureNotes: 'Private',
     reporter: { email: 'reporter@example.test', fullName: 'Private Reporter' },
     assignedTo: { email: 'assignee@example.test', fullName: 'Private Assignee' },

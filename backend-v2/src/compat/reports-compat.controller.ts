@@ -11,7 +11,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
+import { EcoCruzModule, IncidentStatus, Prisma, UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
 import type { Response } from 'express';
@@ -225,7 +225,9 @@ export class ReportsCompatController {
   async list(@Param('section') section: string) {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
-    return this.listByScope(mod);
+    return (await this.findReports(mod)).map((inc) =>
+      this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
+    );
   }
 
   @Roles(...INCIDENT_STAFF)
@@ -242,28 +244,23 @@ export class ReportsCompatController {
           select: { externalCode: true },
         })
       : null;
-    return (await this.findReports(mod, organizationId, organization?.externalCode)).map((inc) => ({
+    const code = organization?.externalCode;
+    const [owned, incoming] = await Promise.all([
+      this.findReports(mod, { organizationId }),
+      organizationId && code ? this.findReports(mod, {
+        organizationId: { not: organizationId },
+        dispatches: { some: { dispatchStatus: 'dispatched', institution: { code, isActive: true } } },
+      }) : [],
+    ]);
+    return [...owned, ...incoming].sort((a, b) => b.detectedAt.getTime() - a.detectedAt.getTime()).map((inc) => ({
       ...this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
       canUpdateStatus: canUpdateIncidentStatus(actor, inc),
     }));
   }
 
-  private async listByScope(mod: EcoCruzModule, organizationId?: string, institutionCode?: string | null) {
-    const incidents = await this.findReports(mod, organizationId, institutionCode);
-    return incidents.map((inc) => this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment));
-  }
-
-  private findReports(mod: EcoCruzModule, organizationId?: string, institutionCode?: string | null) {
+  private findReports(mod: EcoCruzModule, scope: Prisma.IncidentWhereInput = {}) {
     return this.prisma.incident.findMany({
-      where: {
-        module: mod,
-        ...(organizationId && institutionCode
-          ? { OR: [
-              { organizationId },
-              { dispatches: { some: { dispatchStatus: 'dispatched', institution: { code: institutionCode, isActive: true } } } },
-            ] }
-          : organizationId ? { organizationId } : {}),
-      },
+      where: { ...scope, module: mod },
       include: {
         aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
         fireAssessment: true,
@@ -271,7 +268,6 @@ export class ReportsCompatController {
       orderBy: { detectedAt: 'desc' },
       take: 100,
     });
-
   }
 
   @ApiBearerAuth()
