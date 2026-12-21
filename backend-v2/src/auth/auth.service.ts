@@ -114,8 +114,8 @@ export class AuthService {
     }
 
     const { requestedAt } = await this.prisma.accountDeletionRequest.upsert({
-      where: { userId: authUser.userId },
-      create: { userId: authUser.userId },
+      where: { originalUserId: authUser.userId },
+      create: { originalUserId: authUser.userId, userId: authUser.userId },
       update: {},
       select: { requestedAt: true },
     });
