@@ -238,7 +238,7 @@ async function load(first = false) {
   try { rows = await (await api('/reports/incendio')).json(); } catch { if (first) toast('No se pudo conectar con el servidor'); return; }
   const fresh = rows.filter((r) => !known.has(r.id));
   rows.forEach((r) => known.add(r.id));
-  if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
+  if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { if (DEMO) raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
   paint();
 }
 
@@ -257,6 +257,7 @@ function paint() {
     <div class="card${selected === r.id ? ' sel' : ''}${r._new ? ' new' : ''}" data-id="${esc(r.id)}">
       <img src="${safeUrl(r.imageUrl)}" alt="">
       <div class="info"><b>${esc(r.description || 'Incendio')}</b>
+        <div>${DEMO || r.analysisProvenance === 'simulated' ? 'Análisis simulado' : r.analysisProvenance === 'fallback' ? 'Respaldo simulado' : r.analysisProvenance === 'model_unverified' ? 'Análisis IA sin verificar' : 'Sin verificación registrada'}</div>
         <div style="margin:4px 0 2px">${nfpaBadgeHtml(r)}</div>
         ${nfpaExtHtml(r)}
         <div style="margin-top:3px">${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
@@ -453,12 +454,12 @@ function showLogin() {
   };
 }
 $('#btnOut').onclick = async () => { clearInterval(timer); stopSiren(); $('#alarm').classList.remove('show'); localStorage.removeItem('ecocruz_token'); await sb?.auth.signOut(); session = null; me = null; showLogin(); };
-let scanStream = null, scanPhoto = '', scanRegistered = false, scanAutoDesc = '';
+let scanStream = null, scanPhoto = '', savedScan = null, scanBusy = false;
 function stopScanCam() { scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; $('#scanVideo').classList.add('hidden'); }
 function setScanPhoto(dataUrl) {
+  if (scanBusy) return toast('Espera a que finalice el registro actual');
   scanPhoto = dataUrl;
-  scanRegistered = false;
-  scanAutoDesc = '';
+  savedScan = null;
   $('#scanPreview').src = dataUrl;
   $('#scanPreview').classList.remove('hidden');
   stopScanCam();
@@ -472,6 +473,9 @@ async function analyzeScanPhoto() {
     return;
   }
   msg.textContent = '⏳ Analizando foto con IA… (puedes editar la descripción mientras tanto)';
+  const button = $('#btnScanSend');
+  const description = $('#scanDesc').value.trim();
+  scanBusy = button.disabled = true;
   try {
     const res = await (await api('/api/vision/analyze', {
       method: 'POST',
@@ -479,7 +483,7 @@ async function analyzeScanPhoto() {
         organization_id: CFG.DEMO_ORG_CODE || 'ORG-AGRO-01',
         zone_id: CFG.DEMO_ZONE_CODE || 'Z-AGRO-01',
         module: 'eco_incendios',
-        description: $('#scanDesc').value.trim() || undefined,
+        description: description || undefined,
         latitude: CFG.MAP_CENTER[0],
         longitude: CFG.MAP_CENTER[1],
         source: 'panel_incendios',
@@ -487,18 +491,17 @@ async function analyzeScanPhoto() {
       }),
     })).json();
     const ai = res.ai_analysis || {};
-    scanRegistered = true;
-    if (!ai.is_valid_report || ai.provider === 'mock-fallback') {
-      msg.textContent = `⚠️ IA con análisis de respaldo (${ai.recommended_action || 'sin detalle exacto'}). Puedes editar la descripción y registrar manualmente.`;
+    savedScan = { id: res.incident.id, description };
+    if (!ai.is_valid_report || ai.provenance === 'fallback' || ai.provenance === 'simulated') {
+      msg.textContent = `Incidente registrado con análisis no verificado (${ai.recommended_action || 'sin detalle exacto'}).`;
     } else {
-      msg.textContent = `✅ IA detectó: ${ai.fire_class && ai.fire_class !== 'none' ? 'Clase ' + ai.fire_class + ' · ' : ''}${ai.recommended_action || res.incident?.title || 'Incidente registrado'}`;
-      if (!$('#scanDesc').value.trim() && res.incident?.title) $('#scanDesc').value = res.incident.title;
+      msg.textContent = `Análisis IA sin verificar: ${ai.fire_class && ai.fire_class !== 'none' ? 'Clase ' + ai.fire_class + ' · ' : ''}${ai.recommended_action || res.incident?.title || 'Incidente registrado'}`;
     }
-    scanAutoDesc = $('#scanDesc').value.trim();
     await load(true);
   } catch (err) {
-    scanRegistered = false;
-    msg.textContent = `⚠️ La IA no pudo analizar la imagen (${err.message || 'error'}). Puedes editar la descripción y pulsar "Enviar / Registrar" manualmente.`;
+    if (!savedScan) msg.textContent = `⚠️ La IA no pudo analizar la imagen (${err.message || 'error'}). Puedes editar la descripción y pulsar "Enviar / Registrar" manualmente.`;
+  } finally {
+    scanBusy = button.disabled = false;
   }
 }
 $('#btnScan').onclick = () => { $('#scanModal').classList.remove('hidden'); };
@@ -527,28 +530,30 @@ $('#scanFile').onchange = (ev) => {
   r.readAsDataURL(f);
 };
 $('#btnScanSend').onclick = async () => {
+  if (scanBusy) return;
   if (!scanPhoto) return toast('Primero toma o sube una foto');
-  const desc = $('#scanDesc').value.trim() || 'Incidente reportado desde panel de incendios';
-  if (scanRegistered && desc === scanAutoDesc) {
-    toast('✅ Incidente ya registrado por la IA');
-    scanPhoto = ''; scanRegistered = false; scanAutoDesc = '';
-    $('#scanPreview').classList.add('hidden'); $('#scanDesc').value = '';
-    $('#btnCloseScan').click();
-    return;
-  }
-  const btn = $('#btnScanSend'); btn.disabled = true;
+  const desc = $('#scanDesc').value.trim();
+  const btn = $('#btnScanSend'); scanBusy = btn.disabled = true;
   try {
-    await api('/reports/incendio', {
-      method: 'POST',
-      body: JSON.stringify({ image: scanPhoto, description: desc, latitude: CFG.MAP_CENTER[0], longitude: CFG.MAP_CENTER[1] }),
-    });
+    if (savedScan) {
+      if (desc !== savedScan.description) {
+        await api(`/api/incidents/${encodeURIComponent(savedScan.id)}/description`, {
+          method: 'PATCH', body: JSON.stringify({ description: desc }),
+        });
+      }
+    } else {
+      await api('/reports/incendio', {
+        method: 'POST',
+        body: JSON.stringify({ image: scanPhoto, description: desc || 'Incidente reportado desde panel de incendios', latitude: CFG.MAP_CENTER[0], longitude: CFG.MAP_CENTER[1] }),
+      });
+    }
     toast('✅ Incidente registrado en el panel');
-    scanPhoto = ''; scanRegistered = false; scanAutoDesc = '';
+    scanPhoto = ''; savedScan = null;
     $('#scanPreview').classList.add('hidden'); $('#scanDesc').value = '';
     $('#btnCloseScan').click();
     await load(true);
   } catch (err) { toast(`❌ ${err.message}`); }
-  finally { btn.disabled = false; }
+  finally { scanBusy = btn.disabled = false; }
 };
 $('#btnSim').onclick = () => {
   const [la, ln] = CFG.MAP_CENTER, n = DB.length;

@@ -5,6 +5,7 @@ import { EcoCruzModule, IncidentStatus } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import { PrismaService } from '../prisma/prisma.service';
+import { recyclingMetrics } from '../vision/recycling-metrics';
 
 export type LegacySection = 'basura' | 'incendio' | 'desague';
 export type ExportPeriod = 'daily' | 'weekly' | 'monthly' | 'yearly';
@@ -86,7 +87,6 @@ export class ReportsExportService {
 
     const mapped = incidents.map((inc) => {
       const ai = inc.aiAnalyses[0];
-      const items = Array.isArray(ai?.detectedItems) ? ai.detectedItems : [];
       return {
         type: MODULE_TO_SECTION[inc.module],
         created_at: inc.detectedAt,
@@ -95,9 +95,7 @@ export class ReportsExportService {
         description: inc.description ?? inc.title,
         status: STATUS_TO_LEGACY[inc.status] ?? 'PENDING',
         severity: inc.severity,
-        recyclableCount: inc.module === EcoCruzModule.eco_basura ? items.length : 0,
-        nonRecyclableCount: 0,
-        level: inc.severity === 'critical' || inc.severity === 'high' ? 'HIGH' : 'MEDIUM',
+        ...recyclingMetrics(inc.module, ai),
       };
     });
 
@@ -107,7 +105,8 @@ export class ReportsExportService {
 
     const stats = {
       basura: basura.length,
-      reciclables: basura.reduce((sum, r) => sum + r.recyclableCount, 0),
+      reciclables: basura.reduce((sum, r) => sum + (r.recyclableCount ?? 0), 0),
+      residuosSinClasificar: basura.filter((r) => r.level === 'UNCLASSIFIED').length,
       incendios: incendio.length,
       incendiosResueltos: incendio.filter((r) => r.status === 'RESOLVED').length,
       desagues: desague.length,
@@ -124,6 +123,7 @@ export class ReportsExportService {
     stats: {
       basura: number;
       reciclables: number;
+      residuosSinClasificar: number;
       incendios: number;
       incendiosResueltos: number;
       desagues: number;
@@ -131,7 +131,7 @@ export class ReportsExportService {
     },
     label: string,
   ): Promise<string> {
-    const fallback = `Periodo ${label}: ${stats.basura} reportes de residuos (${stats.reciclables} elementos reciclables), ${stats.incendios} incidentes de incendio (${stats.incendiosResueltos} resueltos) y ${stats.desagues} alertas de desagüe/hidrantes (${stats.desaguesResueltos} resueltas).`;
+    const fallback = `Periodo ${label}: ${stats.basura} reportes de residuos (${stats.reciclables} elementos reciclables en reportes clasificados; ${stats.residuosSinClasificar} reportes sin clasificar), ${stats.incendios} incidentes de incendio (${stats.incendiosResueltos} resueltos) y ${stats.desagues} alertas de desagüe/hidrantes (${stats.desaguesResueltos} resueltas).`;
 
     const apiKey = this.configService.get<string>('GEMINI_API_KEY');
     const provider = this.configService.get<string>('VISION_PROVIDER');
@@ -158,7 +158,11 @@ export class ReportsExportService {
     const ws = wb.addWorksheet('Resumen');
     ws.addRows([['Reporte ambiental EcoCruz', d.label], ['Generado', new Date().toLocaleString('es')], []]);
     if (d.sections.includes('basura')) {
-      ws.addRows([['Basura (reportes)', d.stats.basura], ['Elementos reciclables', d.stats.reciclables]]);
+      ws.addRows([
+        ['Basura (reportes)', d.stats.basura],
+        ['Reciclables en reportes clasificados', d.stats.reciclables],
+        ['Reportes sin clasificar', d.stats.residuosSinClasificar],
+      ]);
     }
     if (d.sections.includes('incendio')) {
       ws.addRows([['Incendios', d.stats.incendios], ['Incendios resueltos', d.stats.incendiosResueltos]]);
@@ -182,9 +186,12 @@ export class ReportsExportService {
       sheet.columns = baseCols([
         { header: 'Reciclables', key: 'recyclableCount', width: 12 },
         { header: 'No reciclables', key: 'nonRecyclableCount', width: 14 },
-        { header: 'Nivel', key: 'level', width: 10 },
+        { header: 'Nivel', key: 'level', width: 18 },
       ]);
-      sheet.addRows(d.basura);
+      sheet.addRows(d.basura.map((r) => ({
+        ...r,
+        level: r.level === 'UNCLASSIFIED' ? 'Sin clasificar' : r.level,
+      })));
     }
 
     const statusSheets: Array<[LegacySection, string, typeof d.incendio]> = [
@@ -214,7 +221,7 @@ export class ReportsExportService {
     doc.fontSize(13).text('Cifras', { underline: true }).moveDown(0.3);
     doc.fontSize(11);
     if (d.sections.includes('basura')) {
-      doc.text(`Basura: ${d.stats.basura} reportes (${d.stats.reciclables} elementos reciclables)`);
+      doc.text(`Basura: ${d.stats.basura} reportes (${d.stats.reciclables} elementos reciclables en reportes clasificados; ${d.stats.residuosSinClasificar} reportes sin clasificar)`);
     }
     if (d.sections.includes('incendio')) {
       doc.text(`Incendios: ${d.stats.incendios} (resueltos: ${d.stats.incendiosResueltos})`);
@@ -235,7 +242,9 @@ export class ReportsExportService {
       `${new Date(r.created_at).toLocaleString('es')} | ${Number(r.latitude).toFixed(5)}, ${Number(r.longitude).toFixed(5)}`;
 
     if (d.sections.includes('basura')) {
-      addSection('Basura', d.basura, (r) => `${coords(r)} | reciclables: ${r.recyclableCount}, nivel: ${r.level}`);
+      addSection('Basura', d.basura, (r) => r.level === 'UNCLASSIFIED'
+        ? `${coords(r)} | Sin clasificar`
+        : `${coords(r)} | reciclables: ${r.recyclableCount}, no reciclables: ${r.nonRecyclableCount}, nivel: ${r.level}`);
     }
     if (d.sections.includes('incendio')) {
       addSection('Incendios', d.incendio, (r) => `${coords(r)} | ${r.status}`);

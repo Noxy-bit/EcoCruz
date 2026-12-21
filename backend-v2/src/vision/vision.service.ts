@@ -12,6 +12,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RoutingService } from '../routing/routing.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { WindService } from '../wind/wind.service';
+import { analysisProvenance } from './analysis-provenance';
+import { recyclingMetrics } from './recycling-metrics';
 import { GeminiVisionProvider } from './providers/gemini-vision.provider';
 import { MockVisionProvider } from './providers/mock-vision.provider';
 import {
@@ -134,7 +136,7 @@ export class VisionService {
       `${analysis.title} ${dto.description ?? ''} ${zone.name}`,
     );
 
-    const incident = await this.prisma.incident.create({
+    const { aiAnalyses: [aiRecord], ...incident } = await this.prisma.incident.create({
       data: {
         organizationId: organization.id,
         zoneId: zone.id,
@@ -154,34 +156,33 @@ export class VisionService {
         source: dto.source || (file ? 'upload' : 'webcam'),
         reportedByLabel: dto.reported_by_label || user?.email || 'EcoCruz Live Vision',
         isValidReport: analysis.is_valid_report,
+        aiAnalyses: {
+          create: {
+            organizationId: organization.id,
+            module: analysis.ecocruz_module,
+            provider: analysis.provider,
+            modelName: analysis.modelName,
+            detectedItems: analysis.detected_items,
+            category: analysis.category,
+            severity: analysis.severity,
+            confidence: analysis.confidence,
+            isValidReport: analysis.is_valid_report,
+            matchedRegulation: matchedRegulationText,
+            recommendedAction: analysis.recommended_action,
+            estimatedRiskImpact: analysis.estimated_risk_impact,
+            fireClass: finalFireClass,
+            recommendedExtinguishingAgent: finalRecommendedAgent,
+            prohibitedAgents: finalProhibitedAgents,
+            smokeColorIndicator: analysis.smoke_color_indicator,
+            hazardScenarios: analysis.hazard_scenarios,
+            decisionTreeRationale: analysis.decision_tree_rationale,
+            estimatedFireLoadLevel: analysis.estimated_fire_load_level,
+            rawResponse: analysis.raw_response ?? undefined,
+            latencyMs: analysis.latency_ms,
+          },
+        },
       },
-    });
-
-    const aiRecord = await this.prisma.aiAnalysis.create({
-      data: {
-        incidentId: incident.id,
-        organizationId: organization.id,
-        module: analysis.ecocruz_module,
-        provider: analysis.provider,
-        modelName: analysis.modelName,
-        detectedItems: analysis.detected_items,
-        category: analysis.category,
-        severity: analysis.severity,
-        confidence: analysis.confidence,
-        isValidReport: analysis.is_valid_report,
-        matchedRegulation: matchedRegulationText,
-        recommendedAction: analysis.recommended_action,
-        estimatedRiskImpact: analysis.estimated_risk_impact,
-        fireClass: finalFireClass,
-        recommendedExtinguishingAgent: finalRecommendedAgent,
-        prohibitedAgents: finalProhibitedAgents,
-        smokeColorIndicator: analysis.smoke_color_indicator,
-        hazardScenarios: analysis.hazard_scenarios,
-        decisionTreeRationale: analysis.decision_tree_rationale,
-        estimatedFireLoadLevel: analysis.estimated_fire_load_level,
-        rawResponse: analysis.raw_response ?? undefined,
-        latencyMs: analysis.latency_ms,
-      },
+      include: { aiAnalyses: true },
     });
 
     let fireAssessment: any = null;
@@ -205,20 +206,30 @@ export class VisionService {
       });
     }
 
+    const provenance = analysisProvenance(analysis.provider);
+    const simulateAutomation = this.configService.get<string>('NODE_ENV') !== 'production'
+      && this.configService.get<string>('VISION_DEMO_MODE') === 'true'
+      && analysis.is_valid_report;
     const nearestWaterUtility = nearbyHydrants.top_operational_hydrants[0]?.waterUtility;
-    const [institutionalRouting, alertsDispatched, incentiveCredited] = await Promise.all([
+    const [institutionalRouting, alertsDispatched, incentiveCredited] = simulateAutomation ? await Promise.all([
       this.routingService.routeIncident(incident, {
         nearestWaterUtility,
         zoneName: zone.name,
+        simulated: true,
       }),
       this.alertsService.triggerIfNeeded(
         incident,
         organization,
         matchedRegulationText,
         analysis.recommended_action,
+        'simulation',
       ),
       this.incentivesService.creditForValidIncident(incident, organization, user?.userId),
-    ]);
+    ]) : [
+      { module: incident.module, escalation_level: null, escalation_label: 'Pendiente de verificación', dispatches: [] },
+      [],
+      null,
+    ] as const;
 
     return {
       incident,
@@ -226,6 +237,8 @@ export class VisionService {
         id: aiRecord.id,
         ecocruz_module: analysis.ecocruz_module,
         provider: aiRecord.provider,
+        provenance,
+        recycling_metrics: recyclingMetrics(incident.module, aiRecord),
         model_name: aiRecord.modelName,
         detected_items: analysis.detected_items,
         category: analysis.category,
@@ -264,6 +277,7 @@ export class VisionService {
         stored_in_supabase: evidence.storedInSupabase,
       },
       automation: {
+        mode: simulateAutomation ? 'simulation' : 'pending_verification',
         alert_triggered: alertsDispatched.length > 0,
         alerts_count: alertsDispatched.length,
         alerts: alertsDispatched.map((a) => ({

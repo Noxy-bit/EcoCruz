@@ -75,6 +75,7 @@ export class GeminiVisionProvider implements VisionProvider {
       '- decision_tree_rationale: step-by-step technical rationale (Caso -> Árbol de decisión -> Matriz de selección -> Decisión técnica normativa SIPPCI/NFPA).',
       '- estimated_fire_load_level: bajo | medio | alto (SIPPCI Art. 19 DS 2995).',
       '- is_valid_report: false ONLY if image is black/blank, blurry beyond recognition, meme, or irrelevant spam; true otherwise.',
+      '- For eco_basura only, recycling_items lists distinct visible waste objects as {label, recyclable}. Set recyclable to true or false only when the material and condition are identifiable, otherwise null. Use an empty list if no individual objects can be classified. Do not count risk labels or other observations as objects.',
       '- Write textual explanations in clear technical Spanish.',
     ]
       .filter(Boolean)
@@ -105,6 +106,14 @@ export class GeminiVisionProvider implements VisionProvider {
             ecocruz_module: { type: Type.STRING },
             title: { type: Type.STRING },
             detected_items: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recycling_items: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: { label: { type: Type.STRING }, recyclable: { type: Type.BOOLEAN, nullable: true } },
+                required: ['label', 'recyclable'],
+              },
+            },
             category: { type: Type.STRING },
             severity: { type: Type.STRING },
             confidence: { type: Type.NUMBER },
@@ -180,7 +189,7 @@ export class GeminiVisionProvider implements VisionProvider {
       category,
       severity,
       confidence: Math.min(Math.max(Number(parsed.confidence ?? 0.88), 0), 1),
-      is_valid_report: Boolean(parsed.is_valid_report),
+      is_valid_report: parsed.is_valid_report === true,
       matched_regulation: String(parsed.matched_regulation || 'LEY-449-DS2995'),
       recommended_action: String(
         parsed.recommended_action || 'Inspeccionar zona y activar protocolo SIPPCI / HSE.',

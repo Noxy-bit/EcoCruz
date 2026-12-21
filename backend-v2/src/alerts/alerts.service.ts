@@ -33,16 +33,18 @@ export class AlertsService {
     organization: Organization,
     matchedRegulation: string,
     recommendedAction: string,
+    mode: 'simulation' | 'verified',
   ): Promise<AlertsLog[]> {
     const thresholds = (organization.alertThresholds ?? {}) as Record<string, any>;
     const minSeverity = (thresholds.min_severity_for_alert as IncidentSeverity) || IncidentSeverity.high;
 
-    if (SEVERITY_RANK[incident.severity] < SEVERITY_RANK[minSeverity]) {
+    if (!incident.isValidReport || SEVERITY_RANK[incident.severity] < SEVERITY_RANK[minSeverity]) {
       return [];
     }
 
     const payload = {
       event: 'ecocruz.incident.alert',
+      simulated: mode === 'simulation',
       organizationId: organization.id,
       organizationName: organization.name,
       incidentId: incident.id,
@@ -69,10 +71,11 @@ export class AlertsService {
         channel: AlertChannel.realtime,
         target: `org:${organization.id}:alerts`,
         payload,
-        deliveryStatus: 'sent',
+        deliveryStatus: mode === 'simulation' ? 'simulated' : 'sent',
       },
     });
     logs.push(realtimeLog);
+    if (mode === 'simulation') return logs;
 
     // 2. Optional configurable webhooks (Generic / WhatsApp / Telegram)
     const orgWebhooks = (organization.webhookConfig ?? {}) as Record<string, any>;

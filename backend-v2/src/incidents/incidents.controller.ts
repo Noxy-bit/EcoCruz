@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagg
 import { UserRole } from '@prisma/client';
 import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
 import { IncidentsExportService } from './incidents-export.service';
-import { ExportGeoJsonQueryDto, ListIncidentsQueryDto, UpdateIncidentStatusDto } from './incidents.dto';
+import { ExportGeoJsonQueryDto, ListIncidentsQueryDto, UpdateIncidentDescriptionDto, UpdateIncidentStatusDto } from './incidents.dto';
 import { IncidentsService } from './incidents.service';
 
 @ApiTags('incidents')
@@ -58,6 +58,12 @@ export class IncidentsController {
   @ApiOperation({ summary: 'Get full incident details including AI analysis, fire assessment, wind, dispatches, and alerts' })
   findOne(@Param('id') id: string) {
     return this.incidentsService.findOne(id);
+  }
+
+  @Roles(UserRole.super_admin, UserRole.org_admin, UserRole.hse_supervisor, UserRole.operator)
+  @Patch(':id/description')
+  updateDescription(@Param('id') id: string, @Body() dto: UpdateIncidentDescriptionDto, @CurrentUser() user: AuthUserContext) {
+    return this.incidentsService.updateScanDescription(id, dto.description, user);
   }
 
   @Roles(UserRole.super_admin, UserRole.org_admin, UserRole.hse_supervisor, UserRole.operator)
