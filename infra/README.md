@@ -74,6 +74,8 @@ través del túnel y no por `http://192.168.x.x`.
 
 ## Notas
 
+- En una base vacía, configure `RUN_DB_PUSH_ON_BOOT=true` y `RUN_DB_SEED_BASE_ON_BOOT=true` para crear el esquema y cargar la municipalidad receptora, sus zonas y el inventario de hidrantes sin verificar. El seed es idempotente: no crea usuarios, incidentes ni permisos de demostración y no sobrescribe los hidrantes operativos. El código predeterminado es `ORG-MUNI-04`; cambie `DEFAULT_INTAKE_ORG_CODE` solo si la API desplegada admite el mismo ajuste.
+
 - Los scripts resuelven la raíz del proyecto desde su propia ubicación. Podés
   sobreescribirla con `ECO_ROOT=/ruta/al/repo`.
 - Nada de esto escribe en `backend-v2/` salvo `setup-env.sh` (crea `.env`) y

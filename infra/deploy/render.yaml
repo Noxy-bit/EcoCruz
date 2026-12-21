@@ -54,6 +54,8 @@ services:
       # successful deploy to shave a few seconds off cold starts.
       - key: RUN_DB_PUSH_ON_BOOT
         value: "true"
+      - key: RUN_DB_SEED_BASE_ON_BOOT
+        value: "true"
 
       # --- secrets: filled in the Render dashboard, never committed -----------
       - key: AUTH_JWT_SECRET

@@ -47,6 +47,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production \
     PORT=3001 \
+    ECOCRUZ_DATA_DIR=/app/data-v2 \
     PRISMA_HIDE_UPDATE_MESSAGE=1
 
 RUN apk add --no-cache openssl libc6-compat \
@@ -70,4 +71,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
 
 # RUN_DB_PUSH_ON_BOOT=true pushes schema.prisma on every boot (idempotent,
 # refuses destructive changes). Leave it false once the database is in sync.
-CMD ["sh", "-ec", "if [ \"${RUN_DB_PUSH_ON_BOOT:-false}\" = \"true\" ]; then echo '[entrypoint] prisma db push'; npx prisma db push --skip-generate; fi; exec node dist/main.js"]
+CMD ["sh", "-ec", "if [ \"${RUN_DB_PUSH_ON_BOOT:-false}\" = \"true\" ]; then echo '[entrypoint] prisma db push'; DATABASE_URL=\"${DIRECT_URL:-$DATABASE_URL}\" npx prisma db push --skip-generate; fi; if [ \"${RUN_DB_SEED_BASE_ON_BOOT:-false}\" = \"true\" ]; then ./node_modules/.bin/tsx prisma/seed-base.ts; fi; exec node dist/main.js"]
