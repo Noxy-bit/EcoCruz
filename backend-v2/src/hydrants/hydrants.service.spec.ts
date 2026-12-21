@@ -45,7 +45,7 @@ describe('HydrantsService', () => {
     const prisma = {
       hydrant: { findMany: jest.fn().mockResolvedValue(sampleHydrants) },
     } as any;
-    const service = new HydrantsService(prisma, {} as any);
+    const service = new HydrantsService(prisma);
 
     const all = await service.findAll();
 
@@ -58,7 +58,7 @@ describe('HydrantsService', () => {
     const prisma = {
       hydrant: { findMany: jest.fn().mockResolvedValue(sampleHydrants) },
     } as any;
-    const service = new HydrantsService(prisma, {} as any);
+    const service = new HydrantsService(prisma);
 
     const nearby = await service.findNearby(-17.783, -63.182, 1500);
 

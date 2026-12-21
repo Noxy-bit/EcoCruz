@@ -31,6 +31,10 @@ Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with N
 
 ## Core Endpoints
 
+Visión y mantenimiento de hidrantes ya no emiten créditos automáticos.
+El registro histórico se conserva; no debe usarse como un saldo de canje
+porque puede contener créditos anteriores a la revisión humana.
+
 - `GET /api/health` — Readiness check (DB, Supabase Storage, Vision provider)
 - `GET /api/organizations` — Multi-tenant organizations & zones
 - `POST /api/organizations` / `POST /api/organizations/:id/zones` — Provision orgs & zones

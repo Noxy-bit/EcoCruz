@@ -8,7 +8,6 @@ import {
   IncidentCategory,
   IncidentSeverity,
 } from '@prisma/client';
-import { IncentivesService } from '../incentives/incentives.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateHydrantStatusDto } from './hydrants.dto';
 
@@ -30,7 +29,6 @@ const FAIL_STATUSES = new Set<HydrantOperationalStatus>([
 export class HydrantsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly incentivesService: IncentivesService,
   ) {}
 
   async findAll() {
@@ -128,7 +126,6 @@ export class HydrantsService {
     });
 
     let maintenanceIncident: any = null;
-    let incentiveCredited: any = null;
 
     if (isFailure) {
       // Attach to provided org or fallback to municipal/first org for traceable ticketing & alerts
@@ -198,13 +195,6 @@ export class HydrantsService {
           },
         });
 
-        if (dto.photo_url) {
-          incentiveCredited = await this.incentivesService.creditForValidIncident(
-            maintenanceIncident,
-            org,
-            userId,
-          );
-        }
       }
     }
 
@@ -223,8 +213,8 @@ export class HydrantsService {
                 : 'SIPPCI / Ley 449 — Disponibilidad operativa de red hídrica contra incendios',
           }
         : null,
-      incentive_credited: Boolean(incentiveCredited),
-      points_awarded: incentiveCredited?.points ?? 0,
+      incentive_credited: false,
+      points_awarded: 0,
     };
   }
 
