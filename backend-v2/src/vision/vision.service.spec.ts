@@ -39,7 +39,7 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
     longitude: -63.2015,
   };
 
-  function createVisionHarness(providerMode = 'mock') {
+  function createVisionHarness(providerMode = 'mock', demo = false, environment = 'development') {
     const prisma = {
       incident: {
         create: jest.fn().mockImplementation(async ({ data }) => ({
@@ -66,6 +66,8 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
       get: jest.fn((key: string) => {
         if (key === 'VISION_PROVIDER') return providerMode;
         if (key === 'VISION_FALLBACK_ON_ERROR') return 'true';
+        if (key === 'VISION_DEMO_MODE') return String(demo);
+        if (key === 'NODE_ENV') return environment;
         return undefined;
       }),
     } as unknown as ConfigService;
@@ -208,7 +210,7 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
 
   it('analyzes fire_industrial_oil with fire matrix, wind plume, nearby hydrants, gradual routing & China Cruz lessons', async () => {
     const { service, prisma, alertsService, incentivesService, routingService } =
-      createVisionHarness('mock');
+      createVisionHarness('mock', true);
 
     const result = await service.analyzeAndPersist({
       organization_id: 'ORG-AGRO-01',
@@ -231,14 +233,18 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
     expect(result.institutional_routing.escalation_level).toBe(3);
     expect(result.fire_case_lessons[0].code).toBe('CASE-CHINA-CRUZ-2026');
     expect(result.automation.alert_triggered).toBe(true);
+    expect(result.automation.mode).toBe('simulation');
+    expect(result.ai_analysis.provenance).toBe('simulated');
     expect(result.automation.points_awarded).toBe(100);
     expect(routingService.routeIncident).toHaveBeenCalledTimes(1);
+    expect(routingService.routeIncident).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ simulated: true }));
     expect(alertsService.triggerIfNeeded).toHaveBeenCalledTimes(1);
+    expect(alertsService.triggerIfNeeded).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.anything(), expect.anything(), 'simulation');
     expect(incentivesService.creditForValidIncident).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to mock provider when Gemini fails and VISION_FALLBACK_ON_ERROR is enabled', async () => {
-    const { service, geminiProvider } = createVisionHarness('gemini');
+    const { service, geminiProvider, alertsService, routingService, incentivesService } = createVisionHarness('gemini');
 
     const result = await service.analyzeAndPersist({
       organization_id: 'ORG-AGRO-01',
@@ -249,9 +255,31 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
 
     expect(geminiProvider.analyze).toHaveBeenCalledTimes(1);
     expect(result.ai_analysis.provider).toBe('mock-fallback');
+    expect(result.ai_analysis.provenance).toBe('fallback');
+    expect(result.automation).toMatchObject({ mode: 'pending_verification', alert_triggered: false, dispatches_count: 0, points_awarded: 0 });
+    expect(alertsService.triggerIfNeeded).not.toHaveBeenCalled();
+    expect(routingService.routeIncident).not.toHaveBeenCalled();
+    expect(incentivesService.creditForValidIncident).not.toHaveBeenCalled();
     expect(result.ai_analysis.fire_class).toBe(FireClass.B);
     expect(result.ai_analysis.recommended_extinguishing_agent).toBe(ExtinguishingAgent.afff_foam);
     expect(result.ai_analysis.severity).toBe(IncidentSeverity.critical);
+  });
+
+  it('ignores the demo switch in production and does not treat model analysis as human verification', async () => {
+    const { service, geminiProvider, alertsService, routingService } = createVisionHarness('gemini', true, 'production');
+    geminiProvider.analyze.mockImplementationOnce(async (input) => ({
+      ...(await new MockVisionProvider().analyze(input)), provider: 'gemini',
+    }));
+    const result = await service.analyzeAndPersist({
+      organization_id: 'ORG-AGRO-01',
+      zone_id: 'Z-AGRO-01',
+      demo_scenario: 'fire_industrial_oil',
+      image_base64: SAMPLE_PNG_BASE64,
+    });
+    expect(result.ai_analysis).toMatchObject({ provenance: 'model_unverified', is_valid_report: true });
+    expect(result.automation.mode).toBe('pending_verification');
+    expect(alertsService.triggerIfNeeded).not.toHaveBeenCalled();
+    expect(routingService.routeIncident).not.toHaveBeenCalled();
   });
 
   it('computes wind smoke plume bearing and Santa Cruz fallback when Open-Meteo is offline', async () => {

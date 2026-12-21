@@ -124,7 +124,7 @@ async function load(first = false) {
   try { rows = await (await api('/reports/desague')).json(); } catch { if (first) toast('No se pudo conectar con el servidor'); return; }
   const fresh = rows.filter((r) => !known.has(r.id));
   rows.forEach((r) => known.add(r.id));
-  if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
+  if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { if (DEMO) raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
   paint();
 }
 

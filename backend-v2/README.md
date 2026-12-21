@@ -12,6 +12,7 @@ Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with N
    Fill in `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `GEMINI_API_KEY`.
    - Keep `DEMO_BYPASS_AUTH=true` for frictionless live hackathon demos.
    - Set `VISION_PROVIDER=mock` (or keep `VISION_FALLBACK_ON_ERROR=true`) if internet drops during the pitch.
+   - Set `VISION_DEMO_MODE=true` only for a local database. Demo alert logs are marked as simulated and never sent to webhooks. Production ignores this switch; model results remain pending human verification and do not dispatch alerts or credit points automatically.
 3. **Sync Prisma & Seed Santa Cruz + Bolivian Legal Frameworks**:
    ```bash
    npx prisma generate

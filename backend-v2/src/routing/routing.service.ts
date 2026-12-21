@@ -15,7 +15,7 @@ export class RoutingService {
 
   async routeIncident(
     incident: Incident,
-    options?: { nearestWaterUtility?: WaterUtility; zoneName?: string },
+    options?: { nearestWaterUtility?: WaterUtility; zoneName?: string; simulated?: boolean },
   ) {
     const targetEscalationLevel = SEVERITY_LEVEL_MAP[incident.severity] ?? 1;
 
@@ -58,7 +58,7 @@ export class RoutingService {
           incidentId: incident.id,
           institutionId: rule.institutionId,
           escalationLevel: rule.escalationLevel,
-          dispatchStatus: 'dispatched',
+          dispatchStatus: options?.simulated ? 'simulated' : 'dispatched',
           rationale: `${rule.autoDispatchMessage} (Nivel ${rule.escalationLevel} — ${incident.severity.toUpperCase()})`,
         },
         include: { institution: true },

@@ -124,7 +124,7 @@ async function load(first = false) {
   try { rows = await (await api('/reports/basura')).json(); } catch { if (first) toast('No se pudo conectar con el servidor'); return; }
   const fresh = rows.filter((r) => !known.has(r.id));
   rows.forEach((r) => known.add(r.id));
-  if (!first) { const nuevos = fresh; if (nuevos.length) { raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
+  if (!first && fresh.length) { if (DEMO) raiseAlarm(fresh[0]); fresh.forEach((r) => (r._new = true)); }
   paint();
 }
 
@@ -138,6 +138,7 @@ function paint() {
     <div class="card${selected === r.id ? ' sel' : ''}${r._new ? ' new' : ''}" data-id="${esc(r.id)}">
       <img src="${safeUrl(r.imageUrl)}" alt="">
       <div class="info"><b>${esc(r.description || 'Basura')}</b>
+        <div>${Number.isInteger(r.recyclableCount) && Number.isInteger(r.nonRecyclableCount) ? `Estimación IA: ${r.recyclableCount} reciclables · ${r.nonRecyclableCount} no reciclables` : 'Sin clasificar'}</div>
         <div>${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
         <div>${esc(new Date(r.created_at).toLocaleString('es'))}</div>
       </div>

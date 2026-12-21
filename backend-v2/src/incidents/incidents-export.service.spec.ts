@@ -44,8 +44,19 @@ describe('IncidentsExportService (CAP XML & GeoJSON)', () => {
     expect(xml).toContain('<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">');
     expect(xml).toContain('<severity>Extreme</severity>');
     expect(xml).toContain('<category>Fire</category>');
+    expect(xml).toContain('<status>Draft</status>');
+    expect(xml).toContain('<certainty>Unknown</certainty>');
     expect(xml).toContain('ECOCRUZ-inc-export-1');
     expect(xml).toContain('Bomberos Policía');
+  });
+
+  it('marks mock and fallback CAP exports as exercises rather than actual alerts', async () => {
+    const findUnique = jest.fn().mockResolvedValue({
+      ...sampleIncident,
+      aiAnalyses: [{ ...sampleIncident.aiAnalyses[0], provider: 'mock-fallback' }],
+    });
+    const service = new IncidentsExportService({ incident: { findUnique } } as any, {} as any);
+    expect(await service.exportCapXml('inc-export-1')).toContain('<status>Exercise</status>');
   });
 
   it('exports GeoJSON FeatureCollection with incident, smoke plume LineString, and hydrants (NFPA 950 / ISO 22320)', async () => {

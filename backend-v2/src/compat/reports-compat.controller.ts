@@ -20,6 +20,8 @@ import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decora
 import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
+import { analysisProvenance } from '../vision/analysis-provenance';
+import { recyclingMetrics } from '../vision/recycling-metrics';
 import { VisionService } from '../vision/vision.service';
 import { ExportFormat, ExportPeriod, LegacySection, ReportsExportService } from './reports-export.service';
 
@@ -146,7 +148,9 @@ export class ReportsCompatController {
       user,
     );
 
-    return this.toLegacyReport(result.incident, result.ai_analysis, result.fire_assessment);
+    return this.toLegacyReport(
+      result.incident, result.ai_analysis, result.fire_assessment, result.ai_analysis.recycling_metrics,
+    );
   }
 
   @ApiBearerAuth()
@@ -320,7 +324,7 @@ export class ReportsCompatController {
     return { legacyRole, sections };
   }
 
-  private toLegacyReport(inc: any, ai?: any, fireAssessment?: any) {
+  private toLegacyReport(inc: any, ai?: any, fireAssessment?: any, metrics = recyclingMetrics(inc.module, ai)) {
     const detectedItems = Array.isArray(ai?.detectedItems ?? ai?.detected_items)
       ? (ai?.detectedItems ?? ai?.detected_items)
       : [];
@@ -352,9 +356,8 @@ export class ReportsCompatController {
       fire_class: resolved.fireClass,
       aiSummary: ai?.recommendedAction ?? ai?.recommended_action ?? inc.title,
       items: detectedItems,
-      recyclableCount: inc.module === EcoCruzModule.eco_basura ? detectedItems.length : 0,
-      nonRecyclableCount: 0,
-      level: inc.severity === 'critical' || inc.severity === 'high' ? 'HIGH' : 'MEDIUM',
+      ...metrics,
+      analysisProvenance: analysisProvenance(ai?.provider),
       reporterId: inc.reporterId ?? null,
       reportedBy: inc.reportedByLabel ?? null,
     };

@@ -238,7 +238,7 @@ async function load(first = false) {
   try { rows = await (await api('/reports/incendio')).json(); } catch { if (first) toast('No se pudo conectar con el servidor'); return; }
   const fresh = rows.filter((r) => !known.has(r.id));
   rows.forEach((r) => known.add(r.id));
-  if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
+  if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { if (DEMO) raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
   paint();
 }
 
@@ -257,6 +257,7 @@ function paint() {
     <div class="card${selected === r.id ? ' sel' : ''}${r._new ? ' new' : ''}" data-id="${esc(r.id)}">
       <img src="${safeUrl(r.imageUrl)}" alt="">
       <div class="info"><b>${esc(r.description || 'Incendio')}</b>
+        <div>${DEMO || r.analysisProvenance === 'simulated' ? 'Análisis simulado' : r.analysisProvenance === 'fallback' ? 'Respaldo simulado' : r.analysisProvenance === 'model_unverified' ? 'Análisis IA sin verificar' : 'Sin verificación registrada'}</div>
         <div style="margin:4px 0 2px">${nfpaBadgeHtml(r)}</div>
         ${nfpaExtHtml(r)}
         <div style="margin-top:3px">${esc(ago(r.created_at))} · ${IC.pin} ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</div>
@@ -488,10 +489,10 @@ async function analyzeScanPhoto() {
     })).json();
     const ai = res.ai_analysis || {};
     scanRegistered = true;
-    if (!ai.is_valid_report || ai.provider === 'mock-fallback') {
+    if (!ai.is_valid_report || ai.provenance === 'fallback' || ai.provenance === 'simulated') {
       msg.textContent = `⚠️ IA con análisis de respaldo (${ai.recommended_action || 'sin detalle exacto'}). Puedes editar la descripción y registrar manualmente.`;
     } else {
-      msg.textContent = `✅ IA detectó: ${ai.fire_class && ai.fire_class !== 'none' ? 'Clase ' + ai.fire_class + ' · ' : ''}${ai.recommended_action || res.incident?.title || 'Incidente registrado'}`;
+      msg.textContent = `Análisis IA sin verificar: ${ai.fire_class && ai.fire_class !== 'none' ? 'Clase ' + ai.fire_class + ' · ' : ''}${ai.recommended_action || res.incident?.title || 'Incidente registrado'}`;
       if (!$('#scanDesc').value.trim() && res.incident?.title) $('#scanDesc').value = res.incident.title;
     }
     scanAutoDesc = $('#scanDesc').value.trim();
