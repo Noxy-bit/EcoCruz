@@ -18,6 +18,7 @@ import { AuthUserContext, CurrentUser, Roles } from '../auth/auth.decorators';
 import { hashPassword } from '../auth/password.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { intakeOrganizationFilter } from './intake-organization';
 
 export type LegacyInstitutionRole = 'BOMBEROS' | 'COOPERATIVA_AGUA' | 'COOPERATIVA_RESIDUOS';
 
@@ -88,7 +89,7 @@ export class InstitutionsCompatController {
     const actor = requireAdministrator(user);
     let organizationId = actor.role === UserRole.super_admin ? actor.organizationId : organizationScope(actor);
     if (!organizationId) {
-      const municipality = await this.prisma.organization.findFirst({ where: { externalCode: 'ORG-MUNI-04', isActive: true } });
+      const municipality = await this.prisma.organization.findFirst({ where: intakeOrganizationFilter() });
       if (!municipality) throw new NotFoundException('No se encontró la organización municipal');
       organizationId = municipality.id;
     }

@@ -352,6 +352,23 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
     expect(supabase.hasServiceRoleKey).not.toHaveBeenCalled();
   });
 
+  it('provisions a platform administrator account in the configured intake municipality when no organization is assigned', async () => {
+    const prisma = makePrismaMock();
+    jest.replaceProperty(process, 'env', { ...process.env, DEFAULT_INTAKE_ORG_CODE: 'INST-GAMSCS' });
+    prisma.organization.findFirst.mockImplementationOnce(async ({ where }) =>
+      where.externalCode === 'INST-GAMSCS' && where.type === 'municipality' && where.isActive
+        ? { id: 'renamed-municipality' } : null,
+    );
+    prisma.user.create.mockResolvedValue({ institutionProfile: 'BOMBEROS' });
+    const controller = new InstitutionsCompatController(prisma as any, { hasServiceRoleKey: () => false } as any);
+    await controller.create({
+      name: 'Bomberos', email: 'equipo@example.test', role: 'BOMBEROS',
+    }, { ...orgAdmin, role: UserRole.super_admin, organizationId: null });
+    expect(prisma.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ organizationId: 'renamed-municipality' }),
+    }));
+  });
+
   it('scopes management lists and exports to the supervisor organization and section', async () => {
     const prisma = makePrismaMock();
     const exportService = { generate: jest.fn().mockResolvedValue(Buffer.from('pdf')) };
