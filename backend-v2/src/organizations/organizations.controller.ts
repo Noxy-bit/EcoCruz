@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import { Public, Roles } from '../auth/auth.decorators';
+import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
 import { CreateOrganizationDto, CreateZoneDto } from './organizations.dto';
 import { OrganizationsService } from './organizations.service';
 
@@ -25,7 +25,7 @@ export class OrganizationsController {
     return this.organizationsService.resolveOrganization(id);
   }
 
-  @Roles(UserRole.super_admin, UserRole.org_admin)
+  @Roles(UserRole.super_admin)
   @Post()
   @ApiOperation({ summary: 'Create a new organization (industry, municipality, university, school, private_company)' })
   create(@Body() dto: CreateOrganizationDto) {
@@ -39,10 +39,10 @@ export class OrganizationsController {
     return this.organizationsService.listZones(id);
   }
 
-  @Roles(UserRole.super_admin, UserRole.org_admin, UserRole.hse_supervisor)
+  @Roles(UserRole.super_admin, UserRole.org_admin)
   @Post(':id/zones')
   @ApiOperation({ summary: 'Add a monitored zone to an organization' })
-  createZone(@Param('id') id: string, @Body() dto: CreateZoneDto) {
-    return this.organizationsService.createZone(id, dto);
+  createZone(@Param('id') id: string, @Body() dto: CreateZoneDto, @CurrentUser() user?: AuthUserContext) {
+    return this.organizationsService.createZone(id, dto, user);
   }
 }

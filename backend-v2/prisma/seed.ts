@@ -858,6 +858,9 @@ async function seedFireCaseLessons() {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('The EcoCruz demo seed must not be run in production');
+  }
   console.log('Seeding EcoCruz v2 database...');
 
   const regulationByCode = await seedLegalFrameworks();

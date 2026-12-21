@@ -31,9 +31,11 @@ To ensure zero-friction connection without rewriting the existing HTML panels im
 
 | Frontend Call | Request Payload / Query | Expected Response Fields | EcoCruz v2 Mapping |
 | :--- | :--- | :--- | :--- |
-| `POST /reports/:section` (`basura` \| `incendio` \| `desague`) | `{ description?: string, image: string (data URL), latitude: number, longitude: number }` | `{ id, description, imageUrl, latitude, longitude, status, created_at, ... }` | Routes to `VisionService` with `module` = `eco_basura` \| `eco_incendios` \| `eco_alcantarillado` using default SCZ demo org & zone |
+| `POST /reports/:section` (`basura` \| `incendio` \| `desague`) | `{ description?: string, image: string (data URL), latitude: number, longitude: number }` | `{ id, description, imageUrl, latitude, longitude, status, created_at, ... }` | Routes to the authenticated staff member's organization, or to the seeded municipal organization for citizen reports |
 | `GET /reports/:section` | — | Array sorted by `created_at` desc: `id`, `description`, `imageUrl`, `latitude`, `longitude`, `status` (`PENDING`\|`IN_PROGRESS`\|`RESOLVED`), `created_at` | Maps `detected -> PENDING`, `assigned \| in_progress -> IN_PROGRESS`, `verified_closed -> RESOLVED` |
 | `GET /reports/map` | — | Array with `type: 'basura'\|'incendio'\|'desague'`, `color: 'verde'\|'rojo'\|'celeste'`, `latitude`, `longitude`, `imageUrl`, `status` | Queries unified `incidents` across the 3 `ecocruz_module` verticals |
+| `GET /reports/managed/:section` | Institutional bearer token | Same shape as `GET /reports/:section` | Enforces the account's organization and module |
+| `GET /reports/mine` | Bearer token | Reports associated with the authenticated account | Matches by reporter ID, not by client-supplied labels |
 | `PATCH /reports/:section/:id/status` | `{ status: 'PENDING' \| 'IN_PROGRESS' \| 'RESOLVED' }` | Updated report object | Maps to `IncidentsService` status transition |
 | `GET /reports/me` | `Authorization: Bearer <supabase_jwt>` (or `DEMO_BYPASS_AUTH=true`) | `{ email, role, sections: ('basura'\|'incendio'\|'desague')[] }` | Maps `UserRole` (`hse_supervisor`, `operator`, `org_admin`, `super_admin`) to allowed sections |
 
@@ -46,8 +48,8 @@ To ensure zero-friction connection without rewriting the existing HTML panels im
   - `fire_case_lessons` (historical Santa Cruz lessons matched to the finding)
 - `GET /api/hydrants/nearby?lat=...&lon=...&radius_m=1500` & `PATCH /api/hydrants/:id/status`
 - `GET /api/fire-intelligence/lessons`
-- `GET /api/incidents/:id/export/cap` (CAP XML `ITU-T X.1303`)
-- `GET /api/incidents/export/geojson?organizationId=...` (GeoJSON `FeatureCollection` per NFPA 950 / ISO 22320)
+- `GET /api/incidents/:id/export/cap` (CAP XML `ITU-T X.1303`), with an institutional bearer token
+- `GET /api/incidents/export/geojson?organizationId=...` (GeoJSON `FeatureCollection` per NFPA 950 / ISO 22320), with an institutional bearer token
 - `GET /api/metrics/:organizationId`, `GET /api/incentives/:organizationId`, `GET /api/alerts/:organizationId`, `GET /api/legal-frameworks`
 
 ---

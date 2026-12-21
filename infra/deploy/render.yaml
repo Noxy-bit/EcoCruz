@@ -40,9 +40,7 @@ services:
       - key: CORS_ORIGIN
         value: "*"
       - key: DEMO_BYPASS_AUTH
-        value: "true"
-      - key: DEMO_DEFAULT_ROLE
-        value: org_admin
+        value: "false"
       - key: VISION_PROVIDER
         value: gemini
       - key: VISION_FALLBACK_ON_ERROR
@@ -58,6 +56,8 @@ services:
         value: "true"
 
       # --- secrets: filled in the Render dashboard, never committed -----------
+      - key: AUTH_JWT_SECRET
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL

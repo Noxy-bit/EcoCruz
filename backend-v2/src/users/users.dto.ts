@@ -12,7 +12,7 @@ export class CreateUserDto {
   @MinLength(2)
   fullName: string;
 
-  @ApiPropertyOptional({ example: 'EcoCruz2026!', description: 'Defaults to EcoCruz2026! if omitted' })
+  @ApiPropertyOptional({ description: 'A random temporary password is generated if omitted' })
   @IsOptional()
   @IsString()
   @MinLength(6)

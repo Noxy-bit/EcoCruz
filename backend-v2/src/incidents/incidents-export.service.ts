@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { EcoCruzModule, IncidentSeverity } from '@prisma/client';
+import { moduleScope, organizationScope } from '../auth/access-scope';
+import { AuthUserContext } from '../auth/auth.decorators';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -24,7 +26,7 @@ export class IncidentsExportService {
     private readonly organizationsService: OrganizationsService,
   ) {}
 
-  async exportCapXml(incidentId: string): Promise<string> {
+  async exportCapXml(incidentId: string, actor: AuthUserContext): Promise<string> {
     const incident = await this.prisma.incident.findUnique({
       where: { id: incidentId },
       include: {
@@ -40,6 +42,8 @@ export class IncidentsExportService {
     if (!incident) {
       throw new NotFoundException(`Incident '${incidentId}' not found`);
     }
+    organizationScope(actor, incident.organizationId);
+    moduleScope(actor, incident.module);
 
     const analysis = incident.aiAnalyses[0];
     const wind = (incident.windTelemetry ?? {}) as Record<string, any>;
@@ -106,18 +110,18 @@ export class IncidentsExportService {
       .join('\n');
   }
 
-  async exportGeoJson(organizationIdOrCode?: string, module?: EcoCruzModule) {
-    let resolvedOrgId: string | undefined;
-    if (organizationIdOrCode) {
-      const org = await this.organizationsService.resolveOrganization(organizationIdOrCode);
-      resolvedOrgId = org.id;
-    }
+  async exportGeoJson(organizationIdOrCode: string | undefined, module: EcoCruzModule | undefined, actor: AuthUserContext) {
+    const organization = organizationIdOrCode
+      ? await this.organizationsService.resolveOrganization(organizationIdOrCode)
+      : undefined;
+    const resolvedOrgId = organizationScope(actor, organization?.id);
+    const scopedModule = moduleScope(actor, module);
 
     const [incidents, hydrants] = await Promise.all([
       this.prisma.incident.findMany({
         where: {
           ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
-          ...(module ? { module } : {}),
+          ...(scopedModule ? { module: scopedModule } : {}),
         },
         include: {
           organization: { select: { id: true, name: true, externalCode: true } },

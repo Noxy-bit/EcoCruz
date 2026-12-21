@@ -56,7 +56,7 @@ export class ReportsExportService {
     private readonly configService: ConfigService,
   ) {}
 
-  async generate(period: ExportPeriod, format: ExportFormat, sections: LegacySection[]): Promise<Buffer> {
+  async generate(period: ExportPeriod, format: ExportFormat, sections: LegacySection[], organizationId?: string): Promise<Buffer> {
     if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
       throw new BadRequestException('period debe ser daily, weekly, monthly o yearly');
     }
@@ -64,11 +64,11 @@ export class ReportsExportService {
       throw new BadRequestException('format debe ser xlsx o pdf');
     }
 
-    const data = await this.collect(period, sections);
+    const data = await this.collect(period, sections, organizationId);
     return format === 'xlsx' ? this.buildXlsx(data) : this.buildPdf(data);
   }
 
-  private async collect(period: ExportPeriod, sections: LegacySection[]) {
+  private async collect(period: ExportPeriod, sections: LegacySection[], organizationId?: string) {
     const { from, to } = resolvePeriodRange(period);
     const allowedModules = sections.map((s) => SECTION_TO_MODULE[s]);
 
@@ -76,6 +76,7 @@ export class ReportsExportService {
       ? await this.prisma.incident.findMany({
           where: {
             module: { in: allowedModules },
+            ...(organizationId ? { organizationId } : {}),
             detectedAt: { gte: from, lte: to },
           },
           include: { aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 } },

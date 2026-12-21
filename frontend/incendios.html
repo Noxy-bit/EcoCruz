@@ -235,7 +235,7 @@ $('#btnMute').onclick = () => { stopSiren(); $('#alarm').classList.remove('show'
 
 /* ---------- Carga y alertas ---------- */
 async function load(first = false) {
-  try { rows = await (await api('/reports/incendio')).json(); } catch { if (first) toast('No se pudo conectar con el servidor'); return; }
+  try { rows = await (await api(DEMO ? '/reports/incendio' : '/reports/managed/incendio')).json(); } catch { if (first) toast('No se pudieron cargar los reportes'); return; }
   const fresh = rows.filter((r) => !known.has(r.id));
   rows.forEach((r) => known.add(r.id));
   if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }
@@ -473,11 +473,14 @@ async function analyzeScanPhoto() {
   }
   msg.textContent = '⏳ Analizando foto con IA… (puedes editar la descripción mientras tanto)';
   try {
+    const organizationId = me?.organizationId || CFG.DEMO_ORG_CODE;
+    const zones = await (await api(`/api/organizations/${encodeURIComponent(organizationId)}/zones`)).json();
+    if (!zones[0]) throw new Error('No hay una zona activa para esta organización');
     const res = await (await api('/api/vision/analyze', {
       method: 'POST',
       body: JSON.stringify({
-        organization_id: CFG.DEMO_ORG_CODE || 'ORG-AGRO-01',
-        zone_id: CFG.DEMO_ZONE_CODE || 'Z-AGRO-01',
+        organization_id: organizationId,
+        zone_id: zones[0].id,
         module: 'eco_incendios',
         description: $('#scanDesc').value.trim() || undefined,
         latitude: CFG.MAP_CENTER[0],

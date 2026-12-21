@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   NotFoundException,
   Param,
   Patch,
@@ -16,6 +15,7 @@ import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
 import type { Response } from 'express';
+import { INCIDENT_STAFF, moduleScope, organizationScope, requireActor } from '../auth/access-scope';
 import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
 import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,13 +24,6 @@ import { VisionService } from '../vision/vision.service';
 import { ExportFormat, ExportPeriod, LegacySection, ReportsExportService } from './reports-export.service';
 
 type LegacyStatus = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
-
-const INSTITUTION_ROLES: UserRole[] = [
-  UserRole.super_admin,
-  UserRole.org_admin,
-  UserRole.hse_supervisor,
-  UserRole.operator,
-];
 
 const SECTION_TO_MODULE: Record<LegacySection, EcoCruzModule> = {
   basura: EcoCruzModule.eco_basura,
@@ -75,14 +68,6 @@ class LegacyCreateReportDto {
 
   @IsOptional()
   @IsString()
-  reported_by_label?: string;
-
-  @IsOptional()
-  @IsString()
-  reportedBy?: string;
-
-  @IsOptional()
-  @IsString()
   fireClass?: string;
 
   @IsOptional()
@@ -112,22 +97,18 @@ export class ReportsCompatController {
     @Param('section') section: string,
     @Body() dto: LegacyCreateReportDto,
     @CurrentUser() user?: AuthUserContext,
-    @Headers('x-reporter-email') reporterHeader?: string,
   ) {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
 
+    const staffOrg = user && user.role !== UserRole.reporter ? user.organizationId : undefined;
     const defaultOrg = await this.prisma.organization.findFirst({
-      where: { isActive: true },
+      where: { isActive: true, ...(staffOrg ? { id: staffOrg } : { externalCode: 'ORG-MUNI-04' }) },
       include: { zones: { where: { isActive: true }, take: 1 } },
-      orderBy: { externalCode: 'asc' },
     });
     if (!defaultOrg || !defaultOrg.zones[0]) {
       throw new NotFoundException('No default organization/zone seeded yet');
     }
-
-    const reportedByLabel =
-      dto.reported_by_label || dto.reportedBy || reporterHeader?.trim() || user?.email;
 
     const result = await this.visionService.analyzeAndPersist(
       {
@@ -139,7 +120,6 @@ export class ReportsCompatController {
         latitude: dto.latitude,
         longitude: dto.longitude,
         source: 'volumedweb_frontend',
-        reported_by_label: reportedByLabel,
         fireClass: dto.fireClass ?? dto.fire_class,
       },
       undefined,
@@ -152,26 +132,13 @@ export class ReportsCompatController {
   @ApiBearerAuth()
   @Get('mine')
   @ApiOperation({ summary: 'Return authenticated user reports ordered newest first (volumedweb/EcoCruz Mis reportes)' })
-  async mine(
-    @CurrentUser() user?: AuthUserContext,
-    @Headers('x-reporter-email') reporterHeader?: string,
-  ) {
-    if (!user) {
+  async mine(@CurrentUser() user?: AuthUserContext) {
+    if (!user?.userId) {
       throw new UnauthorizedException('Debes iniciar sesión para ver tus reportes');
     }
 
-    const demoEmail = reporterHeader?.trim() || user.email;
-    const where = user.userId
-      ? {
-          OR: [
-            { reporterId: user.userId },
-            ...(user.email ? [{ reportedByLabel: user.email }] : []),
-          ],
-        }
-      : { reportedByLabel: demoEmail };
-
     const incidents = await this.prisma.incident.findMany({
-      where,
+      where: { reporterId: user.userId },
       include: {
         aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
         fireAssessment: true,
@@ -205,7 +172,7 @@ export class ReportsCompatController {
   }
 
   @ApiBearerAuth()
-  @Roles(...INSTITUTION_ROLES)
+  @Roles(...INCIDENT_STAFF)
   @Get('me')
   @ApiOperation({ summary: 'Compatibility institutional profile endpoint for volumedweb/EcoCruz' })
   me(@CurrentUser() user?: AuthUserContext) {
@@ -217,12 +184,13 @@ export class ReportsCompatController {
       role: legacyRole,
       dbRole: user?.role ?? 'super_admin',
       institutionProfile: user?.institutionProfile ?? null,
+      organizationId: user?.organizationId ?? null,
       sections,
     };
   }
 
   @ApiBearerAuth()
-  @Roles(...INSTITUTION_ROLES)
+  @Roles(...INCIDENT_STAFF)
   @Get('export')
   @ApiOperation({ summary: 'Export environmental reports as XLSX or PDF filtered by institutional permissions' })
   async exportReports(
@@ -231,8 +199,9 @@ export class ReportsCompatController {
     @Res() res: Response,
     @CurrentUser() user?: AuthUserContext,
   ) {
-    const { sections } = this.resolveInstitutionalProfile(user);
-    const buffer = await this.exportService.generate(period, format, sections);
+    const actor = requireActor(user);
+    const { sections } = this.resolveInstitutionalProfile(actor);
+    const buffer = await this.exportService.generate(period, format, sections, organizationScope(actor));
     const stamp = new Date().toISOString().slice(0, 10);
 
     res.set({
@@ -251,9 +220,22 @@ export class ReportsCompatController {
   async list(@Param('section') section: string) {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
+    return this.listByScope(mod);
+  }
 
+  @Roles(...INCIDENT_STAFF)
+  @Get('managed/:section')
+  async listManaged(@Param('section') section: string, @CurrentUser() user?: AuthUserContext) {
+    const actor = requireActor(user);
+    const mod = SECTION_TO_MODULE[section as LegacySection];
+    if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
+    moduleScope(actor, mod);
+    return this.listByScope(mod, organizationScope(actor));
+  }
+
+  private async listByScope(mod: EcoCruzModule, organizationId?: string) {
     const incidents = await this.prisma.incident.findMany({
-      where: { module: mod },
+      where: { module: mod, ...(organizationId ? { organizationId } : {}) },
       include: {
         aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
         fireAssessment: true,
@@ -268,20 +250,22 @@ export class ReportsCompatController {
   }
 
   @ApiBearerAuth()
-  @Roles(...INSTITUTION_ROLES)
+  @Roles(...INCIDENT_STAFF)
   @Patch(':section/:id/status')
   @ApiOperation({ summary: 'Compatibility status update endpoint for volumedweb/EcoCruz' })
   async updateStatus(
     @Param('section') section: string,
     @Param('id') id: string,
     @Body() dto: LegacyUpdateStatusDto,
+    @CurrentUser() user?: AuthUserContext,
   ) {
-    if (!SECTION_TO_MODULE[section as LegacySection]) {
+    const mod = SECTION_TO_MODULE[section as LegacySection];
+    if (!mod) {
       throw new NotFoundException(`Unknown section '${section}'`);
     }
     const updated = await this.incidentsService.updateStatus(id, {
       status: LEGACY_TO_STATUS[dto.status],
-    });
+    }, user, mod);
     return this.toLegacyReport(updated, updated.aiAnalyses?.[0], updated.fireAssessment);
   }
 
@@ -306,16 +290,12 @@ export class ReportsCompatController {
     };
 
     const legacyRole = user ? roleMap[user.role] ?? 'ADMIN' : 'ADMIN';
-    const sections: LegacySection[] =
-      legacyRole === 'BOMBEROS'
-        ? ['incendio']
-        : legacyRole === 'COOPERATIVA_AGUA'
-          ? ['desague']
-          : legacyRole === 'COOPERATIVA_RESIDUOS'
-            ? ['basura']
-            : legacyRole === 'USER'
-              ? []
-              : ['basura', 'incendio', 'desague'];
+    const scopedModule = user && moduleScope(user);
+    const sections: LegacySection[] = legacyRole === 'USER'
+      ? []
+      : scopedModule
+        ? [MODULE_TO_COLOR[scopedModule].type]
+        : ['basura', 'incendio', 'desague'];
 
     return { legacyRole, sections };
   }
@@ -355,8 +335,6 @@ export class ReportsCompatController {
       recyclableCount: inc.module === EcoCruzModule.eco_basura ? detectedItems.length : 0,
       nonRecyclableCount: 0,
       level: inc.severity === 'critical' || inc.severity === 'high' ? 'HIGH' : 'MEDIUM',
-      reporterId: inc.reporterId ?? null,
-      reportedBy: inc.reportedByLabel ?? null,
     };
   }
 }

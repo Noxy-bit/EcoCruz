@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { IncidentStatus, Prisma } from '@prisma/client';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { EcoCruzModule, IncidentStatus, Prisma, UserRole } from '@prisma/client';
+import { moduleScope, organizationScope, requireActor } from '../auth/access-scope';
+import { AuthUserContext } from '../auth/auth.decorators';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
@@ -41,13 +43,9 @@ export class IncidentsService {
       include: {
         organization: { select: { id: true, name: true, type: true, externalCode: true } },
         zone: { select: { id: true, name: true, externalCode: true, riskLevel: true } },
-        assignedTo: { select: { id: true, email: true, fullName: true, role: true } },
         legalFramework: { select: { id: true, code: true, lawName: true, articleRef: true } },
         aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
         fireAssessment: true,
-        dispatches: { include: { institution: true } },
-        incentive: true,
-        alerts: { orderBy: { sentAt: 'desc' } },
       },
       orderBy: { detectedAt: 'desc' },
       take: limit,
@@ -78,16 +76,8 @@ export class IncidentsService {
     const incident = await this.prisma.incident.findUnique({
       where: { id },
       include: {
-        organization: true,
-        zone: true,
-        legalFramework: true,
-        reporter: { select: { id: true, email: true, fullName: true } },
-        assignedTo: { select: { id: true, email: true, fullName: true } },
-        aiAnalyses: { orderBy: { createdAt: 'desc' } },
+        aiAnalyses: { orderBy: { createdAt: 'desc' }, take: 1 },
         fireAssessment: true,
-        dispatches: { include: { institution: true }, orderBy: { escalationLevel: 'asc' } },
-        incentive: true,
-        alerts: { orderBy: { sentAt: 'desc' } },
       },
     });
     if (!incident) {
@@ -96,18 +86,40 @@ export class IncidentsService {
     return this.enrichIncident(incident);
   }
 
-  async updateStatus(id: string, dto: UpdateIncidentStatusDto) {
+  async updateStatus(
+    id: string,
+    dto: UpdateIncidentStatusDto,
+    actor?: AuthUserContext,
+    expectedModule?: EcoCruzModule,
+  ) {
+    const user = requireActor(actor);
     const existing = await this.prisma.incident.findUnique({ where: { id } });
     if (!existing) {
       throw new NotFoundException(`Incident '${id}' not found`);
     }
 
-    if (existing.status === dto.status) {
+    organizationScope(user, existing.organizationId);
+    moduleScope(user, existing.module);
+    if (expectedModule && expectedModule !== existing.module) {
+      throw new NotFoundException(`Incident '${id}' not found in this section`);
+    }
+    if (user.role === UserRole.operator && (existing.assignedToId !== user.userId || dto.assignedToId)) {
+      throw new ForbiddenException('Operators can only update incidents assigned to them');
+    }
+    if (dto.assignedToId) {
+      const assignee = await this.prisma.user.findUnique({ where: { id: dto.assignedToId } });
+      if (!assignee?.isActive || assignee.role !== UserRole.operator || assignee.organizationId !== existing.organizationId) {
+        throw new ForbiddenException('The assignee must be an active operator in the incident organization');
+      }
+      moduleScope(assignee, existing.module);
+    }
+
+    if (existing.status === dto.status && !dto.assignedToId) {
       return this.findOne(id);
     }
 
     const allowed = ALLOWED_TRANSITIONS[existing.status] ?? [];
-    if (!allowed.includes(dto.status)) {
+    if (existing.status !== dto.status && !allowed.includes(dto.status)) {
       throw new BadRequestException(
         `Invalid status transition from '${existing.status}' to '${dto.status}'`,
       );
@@ -134,7 +146,12 @@ export class IncidentsService {
     }
 
     await this.prisma.incident.update({
-      where: { id },
+      where: {
+        id,
+        organizationId: existing.organizationId,
+        module: existing.module,
+        ...(user.role === UserRole.operator ? { assignedToId: user.userId } : {}),
+      },
       data,
     });
 

@@ -474,7 +474,8 @@ function mineCard(r) {
 async function loadList(key) {
   const el = $('#list'); if (!el) return;
   try {
-    const rows = await (await api(`/reports/${key}`)).json();
+    const path = !DEMO && canManage(key) ? `/reports/managed/${key}` : `/reports/${key}`;
+    const rows = await (await api(path)).json();
     if (tab !== 'reportes' || cat !== key) return;
     el.innerHTML = (rows.length ? rows.map((r) => cardHtml(key, r)).join('') : '<p class="gps">Aún no hay reportes.</p>');
     el.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', async () => {

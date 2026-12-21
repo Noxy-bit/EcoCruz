@@ -121,7 +121,7 @@ function raiseAlarm(r) { toast(`Nuevo reporte: ${r.description || 'nuevo desagü
 
 /* ---------- Carga y alertas ---------- */
 async function load(first = false) {
-  try { rows = await (await api('/reports/desague')).json(); } catch { if (first) toast('No se pudo conectar con el servidor'); return; }
+  try { rows = await (await api(DEMO ? '/reports/desague' : '/reports/managed/desague')).json(); } catch { if (first) toast('No se pudieron cargar los reportes'); return; }
   const fresh = rows.filter((r) => !known.has(r.id));
   rows.forEach((r) => known.add(r.id));
   if (!first) { const nuevos = fresh.filter((r) => r.status === 'PENDING'); if (nuevos.length) { raiseAlarm(nuevos[0]); nuevos.forEach((r) => (r._new = true)); } }

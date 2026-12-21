@@ -10,7 +10,7 @@ Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with N
    cp .env.example .env
    ```
    Fill in `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `GEMINI_API_KEY`.
-   - Keep `DEMO_BYPASS_AUTH=true` for frictionless live hackathon demos.
+   - Use `DEMO_BYPASS_AUTH=true` only for isolated local demos, never on a shared host.
    - Set `VISION_PROVIDER=mock` (or keep `VISION_FALLBACK_ON_ERROR=true`) if internet drops during the pitch.
 3. **Sync Prisma & Seed Santa Cruz + Bolivian Legal Frameworks**:
    ```bash
@@ -28,6 +28,14 @@ Multi-tenant Industrial Safety (HSE) & Environmental Vision backend built with N
    ```bash
    npm run test:smoke
    ```
+
+## Production authentication and data access
+
+- Startup with `NODE_ENV=production` requires `DEMO_BYPASS_AUTH=false` and a dedicated, randomly generated `AUTH_JWT_SECRET` (at least 32 bytes; for example, generate one with `openssl rand -hex 32`). Do not reuse Supabase keys. Replacing the previous signing key invalidates existing local sessions; users must sign in again.
+- Never run the demo seed on a production database. It contains known demo credentials. For an existing deployment, disable or rotate those accounts before exposing the API. Use individually provisioned accounts.
+- Give institutional accounts their actual `organizationId` before rollout, especially accounts created by the old `/institutions` endpoint. Unscoped accounts cannot administer or manage institutional incidents. An organization administrator acts only within their organization; known institutional profiles are further restricted to their module. Only platform administrators can manage across organizations. New municipal compatibility accounts default to the seeded organization `ORG-MUNI-04` when created by a platform administrator without an organization.
+- The public report/incident responses omit account identity. `/reports/mine` matches the authenticated account ID only. Historical reports stored only with a free-text label are not automatically linked. CAP, GeoJSON, document exports and managed report lists require institutional credentials.
+- These checks apply to the NestJS API. They do not privatize previously public evidence, sanitize free-text descriptions, or restrict direct PostgREST/Realtime access. Review Supabase roles, RLS and evidence storage separately before using real personal data.
 
 ## Core Endpoints
 
