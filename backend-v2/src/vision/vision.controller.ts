@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthUserContext, CurrentUser } from '../auth/auth.decorators';
@@ -14,12 +14,19 @@ export class VisionController {
   @Post('analyze')
   @UseInterceptors(
     AnyFilesInterceptor({
-      limits: { fileSize: 10 * 1024 * 1024 },
+      limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 16, fieldSize: 1024 },
+      fileFilter: (_request, file, done) => {
+        if (!['image', 'file'].includes(file.fieldname) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+          done(new BadRequestException('Use un archivo JPEG, PNG o WebP en el campo image o file'), false);
+          return;
+        }
+        done(null, true);
+      },
     }),
   )
   @ApiConsumes('multipart/form-data', 'application/json')
   @ApiOperation({
-    summary: 'Analyze webcam frame (base64) or uploaded image with AI Vision, match Bolivian regulations, trigger alerts & incentives',
+    summary: 'Analyze webcam frame (base64) or uploaded image with AI Vision, match Bolivian regulations and trigger alerts',
   })
   @ApiBody({ type: AnalyzeVisionDto })
   analyze(

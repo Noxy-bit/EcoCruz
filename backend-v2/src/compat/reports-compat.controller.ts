@@ -5,6 +5,8 @@ import {
   Headers,
   NotFoundException,
   Param,
+  ParseEnumPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -13,17 +15,16 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
-import { Type } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AuthUserContext, CurrentUser, Public, Roles } from '../auth/auth.decorators';
 import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
 import { VisionService } from '../vision/vision.service';
-import { ExportFormat, ExportPeriod, LegacySection, ReportsExportService } from './reports-export.service';
-
-type LegacyStatus = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
+import { resolveCompatibilityOrganization } from './intake-organization';
+import { LegacyCreateReportDto, LegacyExportQueryDto, LegacyStatus, LegacyUpdateStatusDto, REPORT_SECTIONS } from './reports-compat.dto';
+import { LegacySection, ReportsExportService } from './reports-export.service';
 
 const INSTITUTION_ROLES: UserRole[] = [
   UserRole.super_admin,
@@ -57,44 +58,6 @@ const LEGACY_TO_STATUS: Record<LegacyStatus, IncidentStatus> = {
   RESOLVED: IncidentStatus.verified_closed,
 };
 
-class LegacyCreateReportDto {
-  @IsOptional()
-  @IsString()
-  description?: string;
-
-  @IsString()
-  image: string;
-
-  @Type(() => Number)
-  @IsNumber()
-  latitude: number;
-
-  @Type(() => Number)
-  @IsNumber()
-  longitude: number;
-
-  @IsOptional()
-  @IsString()
-  reported_by_label?: string;
-
-  @IsOptional()
-  @IsString()
-  reportedBy?: string;
-
-  @IsOptional()
-  @IsString()
-  fireClass?: string;
-
-  @IsOptional()
-  @IsString()
-  fire_class?: string;
-}
-
-class LegacyUpdateStatusDto {
-  @IsEnum(['PENDING', 'IN_PROGRESS', 'RESOLVED'])
-  status: LegacyStatus;
-}
-
 @ApiTags('compat-volumedweb')
 @Controller('reports')
 export class ReportsCompatController {
@@ -106,10 +69,11 @@ export class ReportsCompatController {
   ) {}
 
   @Public()
+  @Throttle({ default: { limit: 6, ttl: 60_000, blockDuration: 0 } })
   @Post(':section')
   @ApiOperation({ summary: 'Compatibility endpoint for volumedweb/EcoCruz frontend (basura | incendio | desague)' })
   async create(
-    @Param('section') section: string,
+    @Param('section', new ParseEnumPipe(REPORT_SECTIONS)) section: string,
     @Body() dto: LegacyCreateReportDto,
     @CurrentUser() user?: AuthUserContext,
     @Headers('x-reporter-email') reporterHeader?: string,
@@ -117,11 +81,7 @@ export class ReportsCompatController {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
 
-    const defaultOrg = await this.prisma.organization.findFirst({
-      where: { isActive: true },
-      include: { zones: { where: { isActive: true }, take: 1 } },
-      orderBy: { externalCode: 'asc' },
-    });
+    const defaultOrg = await resolveCompatibilityOrganization(this.prisma);
     if (!defaultOrg || !defaultOrg.zones[0]) {
       throw new NotFoundException('No default organization/zone seeded yet');
     }
@@ -161,14 +121,7 @@ export class ReportsCompatController {
     }
 
     const demoEmail = reporterHeader?.trim() || user.email;
-    const where = user.userId
-      ? {
-          OR: [
-            { reporterId: user.userId },
-            ...(user.email ? [{ reportedByLabel: user.email }] : []),
-          ],
-        }
-      : { reportedByLabel: demoEmail };
+    const where = user.userId ? { reporterId: user.userId } : { reportedByLabel: demoEmail };
 
     const incidents = await this.prisma.incident.findMany({
       where,
@@ -199,7 +152,7 @@ export class ReportsCompatController {
     });
 
     return incidents.map((inc) => ({
-      ...this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
+      ...this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment, false),
       ...MODULE_TO_COLOR[inc.module],
     }));
   }
@@ -226,8 +179,7 @@ export class ReportsCompatController {
   @Get('export')
   @ApiOperation({ summary: 'Export environmental reports as XLSX or PDF filtered by institutional permissions' })
   async exportReports(
-    @Query('period') period: ExportPeriod,
-    @Query('format') format: ExportFormat,
+    @Query() { period, format }: LegacyExportQueryDto,
     @Res() res: Response,
     @CurrentUser() user?: AuthUserContext,
   ) {
@@ -248,7 +200,7 @@ export class ReportsCompatController {
   @Public()
   @Get(':section')
   @ApiOperation({ summary: 'Compatibility list endpoint by section (basura | incendio | desague)' })
-  async list(@Param('section') section: string) {
+  async list(@Param('section', new ParseEnumPipe(REPORT_SECTIONS)) section: string) {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
 
@@ -263,7 +215,7 @@ export class ReportsCompatController {
     });
 
     return incidents.map((inc) =>
-      this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment),
+      this.toLegacyReport(inc, inc.aiAnalyses[0], inc.fireAssessment, false),
     );
   }
 
@@ -272,16 +224,18 @@ export class ReportsCompatController {
   @Patch(':section/:id/status')
   @ApiOperation({ summary: 'Compatibility status update endpoint for volumedweb/EcoCruz' })
   async updateStatus(
-    @Param('section') section: string,
-    @Param('id') id: string,
+    @Param('section', new ParseEnumPipe(REPORT_SECTIONS)) section: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LegacyUpdateStatusDto,
+    @CurrentUser() user?: AuthUserContext,
   ) {
-    if (!SECTION_TO_MODULE[section as LegacySection]) {
+    const mod = SECTION_TO_MODULE[section as LegacySection];
+    if (!mod) {
       throw new NotFoundException(`Unknown section '${section}'`);
     }
     const updated = await this.incidentsService.updateStatus(id, {
       status: LEGACY_TO_STATUS[dto.status],
-    });
+    }, user, mod);
     return this.toLegacyReport(updated, updated.aiAnalyses?.[0], updated.fireAssessment);
   }
 
@@ -320,7 +274,7 @@ export class ReportsCompatController {
     return { legacyRole, sections };
   }
 
-  private toLegacyReport(inc: any, ai?: any, fireAssessment?: any) {
+  private toLegacyReport(inc: any, ai?: any, fireAssessment?: any, includeReporter = true) {
     const detectedItems = Array.isArray(ai?.detectedItems ?? ai?.detected_items)
       ? (ai?.detectedItems ?? ai?.detected_items)
       : [];
@@ -355,8 +309,8 @@ export class ReportsCompatController {
       recyclableCount: inc.module === EcoCruzModule.eco_basura ? detectedItems.length : 0,
       nonRecyclableCount: 0,
       level: inc.severity === 'critical' || inc.severity === 'high' ? 'HIGH' : 'MEDIUM',
-      reporterId: inc.reporterId ?? null,
-      reportedBy: inc.reportedByLabel ?? null,
+      reporterId: includeReporter ? inc.reporterId ?? null : null,
+      reportedBy: includeReporter ? inc.reportedByLabel ?? null : null,
     };
   }
 }

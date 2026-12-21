@@ -5,7 +5,6 @@ import { AlertsService } from '../alerts/alerts.service';
 import { AuthUserContext } from '../auth/auth.decorators';
 import { FireIntelligenceService } from '../fire-intelligence/fire-intelligence.service';
 import { HydrantsService } from '../hydrants/hydrants.service';
-import { IncentivesService } from '../incentives/incentives.service';
 import { LegalService } from '../legal/legal.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,7 +33,6 @@ export class VisionService {
     private readonly legalService: LegalService,
     private readonly supabaseService: SupabaseService,
     private readonly alertsService: AlertsService,
-    private readonly incentivesService: IncentivesService,
     private readonly windService: WindService,
     private readonly hydrantsService: HydrantsService,
     private readonly routingService: RoutingService,
@@ -206,7 +204,7 @@ export class VisionService {
     }
 
     const nearestWaterUtility = nearbyHydrants.top_operational_hydrants[0]?.waterUtility;
-    const [institutionalRouting, alertsDispatched, incentiveCredited] = await Promise.all([
+    const [institutionalRouting, alertsDispatched] = await Promise.all([
       this.routingService.routeIncident(incident, {
         nearestWaterUtility,
         zoneName: zone.name,
@@ -217,7 +215,6 @@ export class VisionService {
         matchedRegulationText,
         analysis.recommended_action,
       ),
-      this.incentivesService.creditForValidIncident(incident, organization, user?.userId),
     ]);
 
     return {
@@ -272,8 +269,8 @@ export class VisionService {
           status: a.deliveryStatus,
         })),
         dispatches_count: institutionalRouting.dispatches.length,
-        incentive_credited: Boolean(incentiveCredited),
-        points_awarded: incentiveCredited?.points ?? 0,
+        incentive_credited: false,
+        points_awarded: 0,
       },
     };
   }

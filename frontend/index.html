@@ -72,6 +72,7 @@
   /* ===== EcoCruz · refinamiento visual y adaptación PC / tablet / móvil ===== */
   .hero, .foot, .inst-link { display:none; }
   nav button { min-height:44px; }
+  .mobile-rewards { display:flex; align-items:center; justify-content:center; min-height:44px; color:var(--ink); }
   header button, .inst-link { min-height:40px; }
   .tile { min-height:92px; }
   .tile:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
@@ -96,6 +97,7 @@
   }
   @media (min-width:521px) and (max-width:1023px) { .app { max-width:640px; } .sheet { max-width:640px; } }
   @media (min-width:1024px) {
+    .mobile-rewards { display:none; }
     body { display:block; padding:0; background:var(--bg); }
     .app { max-width:none; width:100%; height:auto; min-height:100vh; max-height:none; border-radius:0; box-shadow:none; overflow:visible; }
     header { position:sticky; top:0; z-index:50; min-height:72px; padding:14px max(32px, calc((100vw - 1180px) / 2)); background:rgba(246,240,227,.94); backdrop-filter:blur(10px); box-shadow:0 2px 14px rgba(18,59,36,.05); }
@@ -161,12 +163,13 @@
     </div>
   </section>
   <main id="main"></main>
+  <a class="mobile-rewards" href="recompensas.html">Recompensas</a>
   <nav aria-label="Secciones">
     <button data-tab="reportar" class="on">Reportar</button>
     <button data-tab="mapa">Mapa</button>
     <button data-tab="reportes">Mis reportes</button>
   </nav>
-  <footer class="foot"><span>EcoCruz · Santa Cruz de la Sierra</span><span>Reporta incendios, desagües y basura. Cada aviso llega a quien puede atenderlo.</span></footer>
+  <footer class="foot"><span>EcoCruz · Santa Cruz de la Sierra · <a href="recompensas.html">Recompensas</a></span><span>Reporta incendios, desagües y basura. Cada aviso llega a quien puede atenderlo.</span></footer>
 </div>
 <div class="modal hidden" id="mapModal"><div class="sheet">
   <h3>¿Qué sección del mapa quieres ver?</h3><p>Elige el tipo de reportes que se mostrarán.</p>

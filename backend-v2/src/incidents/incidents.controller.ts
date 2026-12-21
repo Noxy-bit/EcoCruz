@@ -63,7 +63,7 @@ export class IncidentsController {
   @Roles(UserRole.super_admin, UserRole.org_admin, UserRole.hse_supervisor, UserRole.operator)
   @Patch(':id/status')
   @ApiOperation({ summary: 'Advance corrective ticket workflow (detected -> assigned -> in_progress -> verified_closed) or assign operator' })
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateIncidentStatusDto) {
-    return this.incidentsService.updateStatus(id, dto);
+  updateStatus(@Param('id') id: string, @Body() dto: UpdateIncidentStatusDto, @CurrentUser() user?: AuthUserContext) {
+    return this.incidentsService.updateStatus(id, dto, user);
   }
 }

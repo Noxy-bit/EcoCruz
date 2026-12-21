@@ -32,6 +32,14 @@ Ver el modo demo: `frontend/index.html?demo=1` (perfil libre) o `?demo=1&rol=bom
 5. Servir `frontend/` con cualquier servidor estático (la cámara y el GPS exigen https o localhost).
 
 ## API
+
+### Recompensas
+
+Para una cuenta institucional preexistente sin organización, un administrador de base de datos debe confirmar su institución y el UUID de la organización que contiene sus reportes antes de asignarla. No se otorga acceso automáticamente. Tras verificar ambos UUID, ejecuta `UPDATE public.users SET organization_id = '<uuid-organización>' WHERE id = '<uuid-cuenta>' AND organization_id IS NULL AND role = 'hse_supervisor' RETURNING id, organization_id;` y comprueba que se actualizó solo la cuenta esperada.
+
+Ejecuta `npx prisma db push` y `npx prisma generate` desde `backend-v2/` y aplica `supabase/rewards.sql` antes del despliegue. `REWARDS_POINTS_PER_REPORT` (20) y `REWARDS_DAILY_CAP` (100) configuran los premios y el tope diario en hora boliviana. El ledger histórico de incentivos no se convierte a saldo de canje. Los canjes requieren una cuenta real y un UUID `requestId` estable por intento, incluso al reintentar. Un administrador de plataforma gestiona el catálogo y los canjes en `/api/rewards`; la página pública es `frontend/recompensas.html`.
+
+Para probar los invariantes reales, crea una base PostgreSQL desechable, aplica el esquema y ejecuta `ECOCRUZ_REWARDS_TEST_DB=1 npm test -- --runInBand` con esa base en `DATABASE_URL` y `DIRECT_URL`.
 | Método | Ruta | Acceso |
 |---|---|---|
 | POST | `/reports/basura` · `/incendio` · `/desague` | público |

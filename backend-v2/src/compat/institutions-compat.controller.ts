@@ -2,21 +2,24 @@ import {
   Body,
   ConflictException,
   Controller,
+  ForbiddenException,
   Get,
   Logger,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { randomBytes } from 'crypto';
-import { Roles } from '../auth/auth.decorators';
+import { AuthUserContext, CurrentUser, Roles } from '../auth/auth.decorators';
 import { hashPassword } from '../auth/password.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { resolveCompatibilityOrganization } from './intake-organization';
 
 export type LegacyInstitutionRole = 'BOMBEROS' | 'COOPERATIVA_AGUA' | 'COOPERATIVA_RESIDUOS';
 
@@ -37,9 +40,11 @@ const PROFILE_TO_LEGACY_ROLE: Record<string, LegacyInstitutionRole> = {
 class CreateInstitutionCompatDto {
   @IsString()
   @MinLength(2)
+  @MaxLength(100)
   name: string;
 
   @IsEmail()
+  @MaxLength(254)
   email: string;
 
   @IsIn(['BOMBEROS', 'COOPERATIVA_AGUA', 'COOPERATIVA_RESIDUOS'])
@@ -48,6 +53,7 @@ class CreateInstitutionCompatDto {
   @IsOptional()
   @IsString()
   @MinLength(8)
+  @MaxLength(128)
   password?: string;
 }
 
@@ -81,12 +87,19 @@ export class InstitutionsCompatController {
 
   @Post()
   @ApiOperation({ summary: 'Compatibility endpoint to provision institutional accounts (Bomberos, SAGUAPAC, EMACRUZ)' })
-  async create(@Body() dto: CreateInstitutionCompatDto) {
+  async create(@Body() dto: CreateInstitutionCompatDto, @CurrentUser() actor?: AuthUserContext) {
+    if (!actor?.userId || actor.isDemo || ![UserRole.super_admin, UserRole.org_admin].some(role => role === actor.role)) {
+      throw new ForbiddenException('Se requiere un administrador real');
+    }
     const email = dto.email.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       throw new ConflictException(`Ya existe una cuenta institucional con el correo '${email}'`);
     }
+    const organization = actor.organizationId
+      ? await this.prisma.organization.findFirst({ where: { id: actor.organizationId, isActive: true } })
+      : actor.role === UserRole.super_admin ? await resolveCompatibilityOrganization(this.prisma) : null;
+    if (!organization) throw new ForbiddenException('La cuenta necesita una organización activa');
 
     const tempPassword = dto.password || randomBytes(6).toString('base64url');
     const institutionProfile = LEGACY_ROLE_TO_PROFILE[dto.role];
@@ -121,6 +134,7 @@ export class InstitutionsCompatController {
         fullName: dto.name.trim(),
         passwordHash: hashPassword(tempPassword),
         role: UserRole.hse_supervisor,
+        organizationId: organization.id,
         institutionProfile,
         isActive: true,
       },
@@ -134,13 +148,13 @@ export class InstitutionsCompatController {
 
   @Patch(':id/deactivate')
   @ApiOperation({ summary: 'Deactivate an institutional account' })
-  async deactivate(@Param('id') id: string) {
+  async deactivate(@Param('id', ParseUUIDPipe) id: string) {
     return this.setActive(id, false);
   }
 
   @Patch(':id/activate')
   @ApiOperation({ summary: 'Reactivate an institutional account' })
-  async activate(@Param('id') id: string) {
+  async activate(@Param('id', ParseUUIDPipe) id: string) {
     return this.setActive(id, true);
   }
 

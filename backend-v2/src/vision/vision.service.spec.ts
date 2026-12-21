@@ -107,10 +107,6 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
         .mockResolvedValue([{ id: 'alert-1', channel: 'realtime', deliveryStatus: 'sent' }]),
     } as any;
 
-    const incentivesService = {
-      creditForValidIncident: jest.fn().mockResolvedValue({ id: 'inc-led-1', points: 100 }),
-    } as any;
-
     const windService = {
       getTelemetry: jest.fn().mockResolvedValue({
         source: 'scz-fallback',
@@ -194,7 +190,6 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
       legalService,
       supabaseService,
       alertsService,
-      incentivesService,
       windService,
       hydrantsService,
       routingService,
@@ -203,11 +198,11 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
       mockProvider,
     );
 
-    return { service, prisma, alertsService, incentivesService, geminiProvider, routingService };
+    return { service, prisma, alertsService, geminiProvider, routingService };
   }
 
   it('analyzes fire_industrial_oil with fire matrix, wind plume, nearby hydrants, gradual routing & China Cruz lessons', async () => {
-    const { service, prisma, alertsService, incentivesService, routingService } =
+    const { service, prisma, alertsService, routingService } =
       createVisionHarness('mock');
 
     const result = await service.analyzeAndPersist({
@@ -231,10 +226,10 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
     expect(result.institutional_routing.escalation_level).toBe(3);
     expect(result.fire_case_lessons[0].code).toBe('CASE-CHINA-CRUZ-2026');
     expect(result.automation.alert_triggered).toBe(true);
-    expect(result.automation.points_awarded).toBe(100);
+    expect(result.automation.incentive_credited).toBe(false);
+    expect(result.automation.points_awarded).toBe(0);
     expect(routingService.routeIncident).toHaveBeenCalledTimes(1);
     expect(alertsService.triggerIfNeeded).toHaveBeenCalledTimes(1);
-    expect(incentivesService.creditForValidIncident).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to mock provider when Gemini fails and VISION_FALLBACK_ON_ERROR is enabled', async () => {
@@ -322,11 +317,7 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
       alertsLog: { create: jest.fn().mockResolvedValue({ id: 'alert-hyd-1' }) },
     } as any;
 
-    const incentivesService = {
-      creditForValidIncident: jest.fn().mockResolvedValue({ id: 'led-1', points: 60 }),
-    } as any;
-
-    const hydrantsService = new HydrantsService(prisma, incentivesService);
+    const hydrantsService = new HydrantsService(prisma);
     const nearby = await hydrantsService.findNearby(-17.7861, -63.2015, 2500);
 
     expect(nearby.all_nearby[0].code).toBe('HID-NEAR-BROKEN');
@@ -341,8 +332,8 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
     });
 
     expect(updated.maintenance_ticket_dispatched?.routed_utility).toBe(WaterUtility.SAGUAPAC);
-    expect(updated.incentive_credited).toBe(true);
-    expect(updated.points_awarded).toBe(60);
+    expect(updated.incentive_credited).toBe(false);
+    expect(updated.points_awarded).toBe(0);
   });
 
   it('routes incidents gradually according to EcoCruz module and severity level', async () => {
