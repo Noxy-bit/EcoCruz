@@ -1,4 +1,5 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { EcoCruzModule, IncidentStatus, UserRole } from '@prisma/client';
@@ -8,6 +9,8 @@ import { ReportsCompatController } from './reports-compat.controller';
 import { ReportsExportService } from './reports-export.service';
 
 describe('ReportsCompatController & InstitutionsCompatController', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   const citizenUser: AuthUserContext = {
     userId: 'user-citizen-1',
     organizationId: null,
@@ -17,9 +20,22 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
     institutionProfile: 'CIUDADANO',
     isDemo: false,
   };
+  const orgAdmin: AuthUserContext = {
+    ...citizenUser,
+    userId: 'administrator-1',
+    organizationId: 'org-1',
+    role: UserRole.org_admin,
+    institutionProfile: null,
+  };
+  const fireSupervisor: AuthUserContext = {
+    ...orgAdmin,
+    role: UserRole.hse_supervisor,
+    institutionProfile: 'BOMBEROS',
+  };
 
   const makePrismaMock = () => ({
     organization: {
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue({
         id: 'org-1',
         zones: [{ id: 'zone-1' }],
@@ -36,8 +52,19 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
     },
   });
 
-  it('persists authenticated reporterId and email when creating POST /reports/:section', async () => {
+  it('forwards the authenticated reporter and strips identity from the public submission response', async () => {
     const prisma = makePrismaMock();
+    jest.replaceProperty(process, 'env', { ...process.env, DEFAULT_INTAKE_ORG_CODE: 'INST-GAMSCS' });
+    prisma.organization.findFirst.mockImplementationOnce(async ({ where }) => {
+      if (where.type !== 'municipality' || !where.zones?.some?.isActive) return null;
+      if (where.externalCode !== 'INST-GAMSCS') {
+        return { id: 'earlier-municipality', zones: [{ id: 'other-zone' }] };
+      }
+      return { id: 'municipality-production', zones: [
+        { id: 'far-zone', latitude: -17.2, longitude: -63.2 },
+        { id: 'active-zone', latitude: -17.781, longitude: -63.181 },
+      ] };
+    });
     const visionService = {
       analyzeAndPersist: jest.fn().mockResolvedValue({
         incident: {
@@ -77,6 +104,7 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
         image: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
         latitude: -17.78,
         longitude: -63.18,
+        locationSource: 'gps',
         description: 'Fuego en maleza',
       },
       citizenUser,
@@ -84,12 +112,22 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
 
     expect(visionService.analyzeAndPersist).toHaveBeenCalledWith(
       expect.objectContaining({
+        organization_id: 'municipality-production',
+        zone_id: 'active-zone',
         module: EcoCruzModule.eco_incendios,
-        reported_by_label: 'maria@gmail.com',
         source: 'volumedweb_frontend',
       }),
       undefined,
       citizenUser,
+    );
+    await controller.create('incendio', {
+      image: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      latitude: -17.78,
+      longitude: -63.18,
+      locationSource: 'fallback',
+    }, citizenUser);
+    expect(visionService.analyzeAndPersist).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zone_id: 'zone-1' }), undefined, citizenUser,
     );
     expect(created).toMatchObject({
       id: 'inc-1',
@@ -100,9 +138,10 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
         code: 'A',
         normRef: 'NFPA 10 · SIPPCI',
       }),
-      reporterId: 'user-citizen-1',
-      reportedBy: 'maria@gmail.com',
     });
+    expect(created).not.toHaveProperty('reporterId');
+    expect(created).not.toHaveProperty('reportedBy');
+    expect(visionService.analyzeAndPersist.mock.calls[0][0]).not.toHaveProperty('reported_by_label');
   });
 
   it('forwards explicit fireClass on POST /reports/incendio and returns null fireClass for basura/desague', async () => {
@@ -209,13 +248,12 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
     );
 
     await expect(controller.mine(undefined)).rejects.toThrow(UnauthorizedException);
+    await expect(controller.mine({ ...citizenUser, userId: null, isDemo: true })).rejects.toThrow(UnauthorizedException);
 
     const rows = await controller.mine(citizenUser);
     expect(prisma.incident.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          OR: [{ reporterId: 'user-citizen-1' }, { reportedByLabel: 'maria@gmail.com' }],
-        },
+        where: { reporterId: 'user-citizen-1' },
         orderBy: { detectedAt: 'desc' },
       }),
     );
@@ -224,7 +262,6 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
       id: 'inc-2',
       type: 'basura',
       status: 'PENDING',
-      reporterId: 'user-citizen-1',
     });
   });
 
@@ -281,25 +318,26 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
       name: 'Bomberos Voluntarios SCZ',
       email: 'bomberos@ecocruz.bo',
       role: 'BOMBEROS',
-    });
+    }, orgAdmin);
     expect(created.role).toBe('BOMBEROS');
     expect(created.active).toBe(true);
     expect(created.temporaryPassword).toBeTruthy();
 
     prisma.user.findUnique.mockResolvedValueOnce({ id: 'inst-1' });
     await expect(
-      controller.create({ name: 'Dup', email: 'bomberos@ecocruz.bo', role: 'BOMBEROS' }),
+      controller.create({ name: 'Dup', email: 'bomberos@ecocruz.bo', role: 'BOMBEROS' }, orgAdmin),
     ).rejects.toThrow(ConflictException);
 
-    const list = await controller.list();
+    const list = await controller.list(orgAdmin);
     expect(list).toHaveLength(1);
     expect(list[0].role).toBe('BOMBEROS');
 
-    prisma.user.findUnique.mockResolvedValueOnce({ id: 'inst-1', isActive: true });
-    const deactivated = await controller.deactivate('inst-1');
+    const existing = { id: 'inst-1', role: UserRole.hse_supervisor, institutionProfile: 'BOMBEROS', organizationId: 'org-1' };
+    prisma.user.findUnique.mockResolvedValueOnce({ ...existing, isActive: true });
+    const deactivated = await controller.deactivate('inst-1', orgAdmin);
     expect(deactivated.active).toBe(false);
 
-    prisma.user.findUnique.mockResolvedValueOnce({ id: 'inst-1', isActive: false });
+    prisma.user.findUnique.mockResolvedValueOnce({ ...existing, isActive: false });
     prisma.user.update.mockResolvedValueOnce({
       id: 'inst-1',
       fullName: 'Bomberos Voluntarios SCZ',
@@ -308,8 +346,92 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
       isActive: true,
       createdAt: new Date('2026-12-06T03:00:00Z'),
     });
-    const activated = await controller.activate('inst-1');
+    const activated = await controller.activate('inst-1', orgAdmin);
     expect(activated.active).toBe(true);
+  });
+
+  it('rejects institution activation or deactivation across organizations', async () => {
+    const prisma = makePrismaMock();
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'inst-2', role: UserRole.hse_supervisor, institutionProfile: 'BOMBEROS', organizationId: 'org-2',
+    });
+    const supabase = { hasServiceRoleKey: jest.fn() };
+    const controller = new InstitutionsCompatController(prisma as any, supabase as any);
+    await expect(controller.activate('inst-2', orgAdmin)).rejects.toThrow(ForbiddenException);
+    await expect(controller.deactivate('inst-2', orgAdmin)).rejects.toThrow(ForbiddenException);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(supabase.hasServiceRoleKey).not.toHaveBeenCalled();
+  });
+
+  it('provisions in the configured intake municipality even without an active zone', async () => {
+    const prisma = makePrismaMock();
+    jest.replaceProperty(process, 'env', { ...process.env, DEFAULT_INTAKE_ORG_CODE: 'INST-GAMSCS' });
+    prisma.organization.findFirst.mockImplementationOnce(async ({ where }) =>
+      where.externalCode === 'INST-GAMSCS' && where.type === 'municipality' && where.isActive && !where.zones
+        ? { id: 'renamed-municipality', zones: [] } : null,
+    );
+    prisma.user.create.mockResolvedValue({ institutionProfile: 'BOMBEROS' });
+    const controller = new InstitutionsCompatController(prisma as any, { hasServiceRoleKey: () => false } as any);
+    await controller.create({
+      name: 'Bomberos', email: 'equipo@example.test', role: 'BOMBEROS',
+    }, { ...orgAdmin, role: UserRole.super_admin, organizationId: null });
+    expect(prisma.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ organizationId: 'renamed-municipality' }),
+    }));
+  });
+
+  it('scopes management lists and exports to the supervisor organization and section', async () => {
+    const prisma = makePrismaMock();
+    const exportService = { generate: jest.fn().mockResolvedValue(Buffer.from('pdf')) };
+    const controller = new ReportsCompatController(prisma as any, {} as any, {} as any, exportService as any);
+    await expect(controller.listManaged('desague', fireSupervisor)).rejects.toThrow(ForbiddenException);
+    prisma.organization.findFirst.mockResolvedValueOnce({ externalCode: 'INST-BOMBEROS-POL' });
+    prisma.incident.findMany.mockImplementation(async ({ where }) => {
+      const dispatchedTo = 'INST-BOMBEROS-POL';
+      const filters = where.OR ?? [where];
+      const matches = filters.some((filter: any) =>
+        filter.organizationId === 'industrial-org'
+        || (filter.dispatches?.some?.institution?.code === dispatchedTo
+          && filter.dispatches.some.dispatchStatus === 'dispatched'),
+      );
+      return matches ? [{ id: 'industrial-fire', module: EcoCruzModule.eco_incendios, aiAnalyses: [], detectedAt: new Date() }] : [];
+    });
+    await expect(controller.listManaged('incendio', fireSupervisor)).resolves.toEqual([
+      expect.objectContaining({ id: 'industrial-fire' }),
+    ]);
+    expect(prisma.incident.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        module: EcoCruzModule.eco_incendios,
+        organizationId: { not: 'org-1' },
+        dispatches: { some: { dispatchStatus: 'dispatched', institution: { code: 'INST-BOMBEROS-POL', isActive: true } } },
+      },
+    }));
+    const response = { set: jest.fn(), send: jest.fn() } as unknown as Response;
+    await controller.exportReports('daily', 'pdf', response, fireSupervisor);
+    expect(exportService.generate).toHaveBeenCalledWith('daily', 'pdf', ['incendio'], 'org-1');
+    await expect(controller.exportReports('daily', 'pdf', response, { ...fireSupervisor, organizationId: null }))
+      .rejects.toThrow(ForbiddenException);
+    expect(exportService.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps owned reports editable when 100 newer dispatches fill the incoming list', async () => {
+    const prisma = makePrismaMock();
+    prisma.organization.findFirst.mockResolvedValueOnce({ externalCode: 'INST-BOMBEROS-POL' });
+    const report = { module: EcoCruzModule.eco_incendios, aiAnalyses: [] };
+    const owned = { ...report, id: 'owned', organizationId: 'org-1', detectedAt: new Date(0) };
+    const incoming = Array.from({ length: 100 }, (_, i) => ({
+      ...report, id: `incoming-${i}`, organizationId: 'industrial-org', detectedAt: new Date(1000 + i),
+    }));
+    prisma.incident.findMany.mockImplementation(async ({ where, take }) =>
+      [...incoming, owned].filter((row) => (where.OR ?? [where]).some((filter: any) =>
+        filter.organizationId === row.organizationId ||
+        (filter.dispatches && row.organizationId === 'industrial-org'),
+      )).slice(0, take),
+    );
+    const controller = new ReportsCompatController(prisma as any, {} as any, {} as any, {} as any);
+    const rows = await controller.listManaged('incendio', fireSupervisor);
+    expect(rows).toContainEqual(expect.objectContaining({ id: 'owned', canUpdateStatus: true }));
+    expect(rows.filter((row) => !row.canUpdateStatus)).toHaveLength(100);
   });
 
   it('exports valid XLSX and PDF buffers via ReportsExportService', async () => {

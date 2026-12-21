@@ -8,7 +8,7 @@ import { UsersService } from './users.service';
 @ApiTags('users')
 @ApiBearerAuth()
 @Controller('api/users')
-@Roles(UserRole.super_admin, UserRole.org_admin, UserRole.hse_supervisor)
+@Roles(UserRole.super_admin, UserRole.org_admin)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 

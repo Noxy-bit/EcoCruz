@@ -1,5 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
+import { organizationScope, requireAdministrator } from '../auth/access-scope';
 import { AuthUserContext } from '../auth/auth.decorators';
 import { hashPassword } from '../auth/password.util';
 import { OrganizationsService } from '../organizations/organizations.service';
@@ -29,30 +31,23 @@ export class UsersService {
   ) {}
 
   async list(actor?: AuthUserContext, organizationFilter?: string) {
-    let resolvedOrgId: string | undefined;
-
-    if (organizationFilter) {
-      const org = await this.organizationsService.resolveOrganization(organizationFilter);
-      resolvedOrgId = org.id;
-    } else if (actor && actor.role !== UserRole.super_admin && actor.organizationId) {
-      resolvedOrgId = actor.organizationId;
-    }
+    const user = requireAdministrator(actor);
+    const resolvedOrgId = await this.resolveOrganizationScope(user, organizationFilter);
 
     return this.prisma.user.findMany({
-      where: resolvedOrgId ? { organizationId: resolvedOrgId } : undefined,
+      where: {
+        ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
+        ...(user.role !== UserRole.super_admin ? { role: { not: UserRole.super_admin } } : {}),
+      },
       select: SAFE_USER_SELECT,
       orderBy: [{ createdAt: 'desc' }],
     });
   }
 
   async create(dto: CreateUserDto, actor?: AuthUserContext) {
-    if (
-      dto.role === UserRole.super_admin &&
-      actor &&
-      actor.role !== UserRole.super_admin
-    ) {
-      throw new ForbiddenException('Only super_admin can create another super_admin');
-    }
+    const user = requireAdministrator(actor);
+    this.assertRoleAllowed(user, dto.role);
+    const orgId = await this.resolveOrganizationScope(user, dto.organizationId);
 
     const email = dto.email.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
@@ -60,15 +55,7 @@ export class UsersService {
       throw new ConflictException(`Ya existe un usuario con el correo '${email}'`);
     }
 
-    let orgId: string | null = null;
-    if (dto.organizationId) {
-      const org = await this.organizationsService.resolveOrganization(dto.organizationId);
-      orgId = org.id;
-    } else if (actor?.organizationId && actor.role !== UserRole.super_admin) {
-      orgId = actor.organizationId;
-    }
-
-    const plainPassword = dto.password || 'EcoCruz2026!';
+    const plainPassword = dto.password || randomBytes(18).toString('base64url');
     const created = await this.prisma.user.create({
       data: {
         email,
@@ -89,35 +76,12 @@ export class UsersService {
   }
 
   async update(id: string, dto: UpdateUserDto, actor?: AuthUserContext) {
-    const existing = await this.prisma.user.findUnique({ where: { id } });
-    if (!existing) {
-      throw new NotFoundException(`User '${id}' not found`);
-    }
-
-    if (
-      actor &&
-      actor.role !== UserRole.super_admin &&
-      actor.organizationId &&
-      existing.organizationId !== actor.organizationId
-    ) {
-      throw new ForbiddenException('Cannot modify users outside your organization');
-    }
-
-    if (
-      dto.role === UserRole.super_admin &&
-      actor &&
-      actor.role !== UserRole.super_admin
-    ) {
-      throw new ForbiddenException('Only super_admin can assign super_admin role');
-    }
-
-    let resolvedOrgId: string | null | undefined = undefined;
-    if (dto.organizationId === null || dto.organizationId === '') {
-      resolvedOrgId = null;
-    } else if (dto.organizationId) {
-      const org = await this.organizationsService.resolveOrganization(dto.organizationId);
-      resolvedOrgId = org.id;
-    }
+    const user = requireAdministrator(actor);
+    await this.assertUserScope(user, id);
+    if (dto.role) this.assertRoleAllowed(user, dto.role);
+    const resolvedOrgId = dto.organizationId === undefined
+      ? undefined
+      : (await this.resolveOrganizationScope(user, dto.organizationId || null)) ?? null;
 
     return this.prisma.user.update({
       where: { id },
@@ -136,25 +100,34 @@ export class UsersService {
   }
 
   async remove(id: string, actor?: AuthUserContext) {
-    const existing = await this.prisma.user.findUnique({ where: { id } });
-    if (!existing) {
-      throw new NotFoundException(`User '${id}' not found`);
-    }
+    const user = requireAdministrator(actor);
+    await this.assertUserScope(user, id);
 
-    if (
-      actor &&
-      actor.role !== UserRole.super_admin &&
-      actor.organizationId &&
-      existing.organizationId !== actor.organizationId
-    ) {
-      throw new ForbiddenException('Cannot delete users outside your organization');
-    }
-
-    if (actor?.userId && actor.userId === id) {
+    if (user.userId === id) {
       throw new ForbiddenException('Cannot delete your own active session user');
     }
 
     await this.prisma.user.delete({ where: { id } });
     return { id, deleted: true };
+  }
+
+  private async assertUserScope(actor: AuthUserContext, id: string) {
+    const existing = await this.prisma.user.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`User '${id}' not found`);
+    }
+
+    organizationScope(actor, existing.organizationId);
+    this.assertRoleAllowed(actor, existing.role);
+  }
+
+  private assertRoleAllowed(actor: AuthUserContext, role: UserRole) {
+    if (actor.role !== UserRole.super_admin && role === UserRole.super_admin) {
+      throw new ForbiddenException('Only super_admin can administer the super_admin role');
+    }
+  }
+
+  private async resolveOrganizationScope(actor: AuthUserContext, reference?: string | null) {
+    return organizationScope(actor, reference ? (await this.organizationsService.resolveOrganization(reference)).id : reference);
   }
 }

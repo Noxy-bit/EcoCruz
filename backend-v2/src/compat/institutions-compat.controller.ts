@@ -13,10 +13,12 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
 import { randomBytes } from 'crypto';
-import { Roles } from '../auth/auth.decorators';
+import { organizationScope, requireAdministrator } from '../auth/access-scope';
+import { AuthUserContext, CurrentUser, Roles } from '../auth/auth.decorators';
 import { hashPassword } from '../auth/password.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { resolveIntakeOrganization } from './intake-organization';
 
 export type LegacyInstitutionRole = 'BOMBEROS' | 'COOPERATIVA_AGUA' | 'COOPERATIVA_RESIDUOS';
 
@@ -65,9 +67,11 @@ export class InstitutionsCompatController {
 
   @Get()
   @ApiOperation({ summary: 'Compatibility list of institutional accounts for admin panel' })
-  async list() {
+  async list(@CurrentUser() user?: AuthUserContext) {
+    const organizationId = organizationScope(requireAdministrator(user));
     const users = await this.prisma.user.findMany({
       where: {
+        ...(organizationId ? { organizationId } : {}),
         role: UserRole.hse_supervisor,
         institutionProfile: {
           in: ['BOMBEROS', 'SAGUAPAC', 'EMACRUZ', 'COOPERATIVA_AGUA', 'COOPERATIVA_RESIDUOS'],
@@ -81,7 +85,14 @@ export class InstitutionsCompatController {
 
   @Post()
   @ApiOperation({ summary: 'Compatibility endpoint to provision institutional accounts (Bomberos, SAGUAPAC, EMACRUZ)' })
-  async create(@Body() dto: CreateInstitutionCompatDto) {
+  async create(@Body() dto: CreateInstitutionCompatDto, @CurrentUser() user?: AuthUserContext) {
+    const actor = requireAdministrator(user);
+    let organizationId = actor.role === UserRole.super_admin ? actor.organizationId : organizationScope(actor);
+    if (!organizationId) {
+      const municipality = await resolveIntakeOrganization(this.prisma, { requireActiveZone: false });
+      if (!municipality) throw new NotFoundException('No se encontró la organización municipal');
+      organizationId = municipality.id;
+    }
     const email = dto.email.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -121,6 +132,7 @@ export class InstitutionsCompatController {
         fullName: dto.name.trim(),
         passwordHash: hashPassword(tempPassword),
         role: UserRole.hse_supervisor,
+        organizationId,
         institutionProfile,
         isActive: true,
       },
@@ -134,21 +146,25 @@ export class InstitutionsCompatController {
 
   @Patch(':id/deactivate')
   @ApiOperation({ summary: 'Deactivate an institutional account' })
-  async deactivate(@Param('id') id: string) {
-    return this.setActive(id, false);
+  async deactivate(@Param('id') id: string, @CurrentUser() user?: AuthUserContext) {
+    return this.setActive(id, false, requireAdministrator(user));
   }
 
   @Patch(':id/activate')
   @ApiOperation({ summary: 'Reactivate an institutional account' })
-  async activate(@Param('id') id: string) {
-    return this.setActive(id, true);
+  async activate(@Param('id') id: string, @CurrentUser() user?: AuthUserContext) {
+    return this.setActive(id, true, requireAdministrator(user));
   }
 
-  private async setActive(id: string, active: boolean) {
+  private async setActive(id: string, active: boolean, actor: AuthUserContext) {
     const existing = await this.prisma.user.findUnique({ where: { id } });
-    if (!existing) {
+    if (
+      !existing || existing.role !== UserRole.hse_supervisor ||
+      !Object.hasOwn(PROFILE_TO_LEGACY_ROLE, existing.institutionProfile ?? '')
+    ) {
       throw new NotFoundException(`Cuenta institucional '${id}' no encontrada`);
     }
+    organizationScope(actor, existing.organizationId);
 
     if (this.supabaseService.hasServiceRoleKey()) {
       const client = this.supabaseService.getClient();

@@ -152,7 +152,7 @@ export class VisionService {
         longitude: lon,
         windTelemetry: windTelemetry as any,
         source: dto.source || (file ? 'upload' : 'webcam'),
-        reportedByLabel: dto.reported_by_label || user?.email || 'EcoCruz Live Vision',
+        reportedByLabel: user?.userId ? 'Usuario autenticado' : 'Reporte anónimo',
         isValidReport: analysis.is_valid_report,
       },
     });

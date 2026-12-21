@@ -145,8 +145,9 @@ async function loadRecentReports() {
   if (!box) return;
   if (DEMO) { box.innerHTML = '<tr><td colspan="4" class="empty">Modo demo activo.</td></tr>'; return; }
   try {
-    const rows = await (await api('/reports/map')).json();
-    adminReports = Array.isArray(rows) ? rows : [];
+    const sections = await Promise.all(me.sections.map(async (section) =>
+      (await api(`/reports/managed/${section}`)).json()));
+    adminReports = sections.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 200);
     $('#repCount').textContent = `${adminReports.length || 0} en base de datos`;
     paintAdminReports();
   } catch (e) {
@@ -185,7 +186,7 @@ function paintAdminReports() {
   box.innerHTML = list.length ? list.map((r) => `
     <tr>
       <td><b>${esc((r.type || '').toUpperCase())}</b>${fireBadgeForRow(r)}<div class="hint">${esc(new Date(r.created_at).toLocaleString('es'))}</div></td>
-      <td>${esc(r.description || 'Sin descripción')}<div class="hint">${esc(r.reportedBy || 'Anónimo')}</div></td>
+      <td>${esc(r.description || 'Sin descripción')}</td>
       <td><span class="state ${r.status === 'RESOLVED' ? 'ok' : 'no'}">${esc(r.status || 'PENDING')}</span></td>
       <td class="hint">${Number.isFinite(Number(r.latitude)) ? `${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}` : '—'}</td>
     </tr>`).join('') : '<tr><td colspan="4" class="empty">No hay reportes registrados con este filtro.</td></tr>';

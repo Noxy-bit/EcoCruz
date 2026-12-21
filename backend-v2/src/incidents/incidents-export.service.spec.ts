@@ -1,9 +1,16 @@
-import { EcoCruzModule, ExtinguishingAgent, FireClass, IncidentCategory, IncidentSeverity, IncidentStatus } from '@prisma/client';
+import { ForbiddenException } from '@nestjs/common';
+import { EcoCruzModule, ExtinguishingAgent, FireClass, IncidentCategory, IncidentSeverity, IncidentStatus, UserRole } from '@prisma/client';
+import { AuthUserContext } from '../auth/auth.decorators';
 import { IncidentsExportService } from './incidents-export.service';
 
 describe('IncidentsExportService (CAP XML & GeoJSON)', () => {
+  const actor: AuthUserContext = {
+    userId: 'user-1', organizationId: 'org-1', role: UserRole.hse_supervisor,
+    institutionProfile: 'BOMBEROS', email: 'fire@example.test', isDemo: false,
+  };
   const sampleIncident = {
     id: 'inc-export-1',
+    organizationId: 'org-1',
     module: EcoCruzModule.eco_incendios,
     title: 'Incendio mixto aceite vegetal / tablero eléctrico',
     description: 'Foco en sector cocina e importadora',
@@ -39,7 +46,7 @@ describe('IncidentsExportService (CAP XML & GeoJSON)', () => {
     const organizationsService = {} as any;
     const service = new IncidentsExportService(prisma, organizationsService);
 
-    const xml = await service.exportCapXml('inc-export-1');
+    const xml = await service.exportCapXml('inc-export-1', actor);
 
     expect(xml).toContain('<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">');
     expect(xml).toContain('<severity>Extreme</severity>');
@@ -72,12 +79,28 @@ describe('IncidentsExportService (CAP XML & GeoJSON)', () => {
     } as any;
     const service = new IncidentsExportService(prisma, organizationsService);
 
-    const geojson = await service.exportGeoJson('ORG-AGRO-01');
+    const geojson = await service.exportGeoJson('ORG-AGRO-01', undefined, actor);
 
     expect(geojson.type).toBe('FeatureCollection');
     expect(geojson.metadata.standards).toEqual(['NFPA 950', 'ISO 22320']);
     expect(geojson.features).toHaveLength(3); // incident point + smoke plume vector + hydrant point
     expect(geojson.features[1].geometry.type).toBe('LineString');
     expect(geojson.features[2].properties.feature_type).toBe('hydrant');
+    expect(prisma.incident.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { organizationId: 'org-1', module: EcoCruzModule.eco_incendios },
+    }));
+  });
+
+  it('refuses exports for another organization or another institutional module', async () => {
+    const prisma = { incident: { findUnique: jest.fn().mockResolvedValue(sampleIncident), findMany: jest.fn() } };
+    const organizations = { resolveOrganization: jest.fn().mockResolvedValue({ id: 'org-2' }) };
+    const service = new IncidentsExportService(prisma as any, organizations as any);
+    await expect(service.exportCapXml(sampleIncident.id, { ...actor, organizationId: 'org-2' }))
+      .rejects.toThrow(ForbiddenException);
+    await expect(service.exportCapXml(sampleIncident.id, { ...actor, institutionProfile: 'SAGUAPAC' }))
+      .rejects.toThrow(ForbiddenException);
+    await expect(service.exportGeoJson('ORG-OTHER', undefined, actor)).rejects.toThrow(ForbiddenException);
+    await expect(service.exportGeoJson(undefined, EcoCruzModule.eco_basura, actor)).rejects.toThrow(ForbiddenException);
+    expect(prisma.incident.findMany).not.toHaveBeenCalled();
   });
 });

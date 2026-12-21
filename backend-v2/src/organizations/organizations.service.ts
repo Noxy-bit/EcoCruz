@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { organizationScope, requireAdministrator } from '../auth/access-scope';
+import { AuthUserContext } from '../auth/auth.decorators';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrganizationDto, CreateZoneDto } from './organizations.dto';
 
@@ -76,8 +78,10 @@ export class OrganizationsService {
     return org.zones;
   }
 
-  async createZone(orgIdOrCode: string, dto: CreateZoneDto) {
+  async createZone(orgIdOrCode: string, dto: CreateZoneDto, actor?: AuthUserContext) {
+    const user = requireAdministrator(actor);
     const org = await this.resolveOrganization(orgIdOrCode);
+    organizationScope(user, org.id);
     return this.prisma.zone.create({
       data: {
         organizationId: org.id,

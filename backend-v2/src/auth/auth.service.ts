@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserRole } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUserContext } from './auth.decorators';
 import { verifyPassword } from './password.util';
@@ -8,6 +9,7 @@ import { signJwt } from './token.util';
 
 @Injectable()
 export class AuthService {
+  private readonly devJwtSecret = randomBytes(32).toString('base64url');
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
@@ -15,9 +17,7 @@ export class AuthService {
 
   getJwtSecret(): string {
     return (
-      this.configService.get<string>('AUTH_JWT_SECRET') ||
-      this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY') ||
-      'ecocruz-local-dev-jwt-secret-change-in-prod'
+      this.configService.get<string>('AUTH_JWT_SECRET')?.trim() || this.devJwtSecret
     );
   }
 

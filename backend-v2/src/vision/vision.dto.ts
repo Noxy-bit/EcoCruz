@@ -75,11 +75,6 @@ export class AnalyzeVisionDto {
   @IsString()
   source?: string;
 
-  @ApiPropertyOptional({ example: 'Cámara Web Laptop - Demo Live' })
-  @IsOptional()
-  @IsString()
-  reported_by_label?: string;
-
   @ApiPropertyOptional({ enum: ['A', 'B', 'C', 'D', 'K'], description: 'Optional NFPA 10 / SIPPCI fire class override' })
   @IsOptional()
   @IsString()

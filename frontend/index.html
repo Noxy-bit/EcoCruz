@@ -404,18 +404,22 @@ async function send(key) {
   btn.textContent = 'Enviando...';
   try {
     let pos = gps;
+    let locationSource = 'gps';
     if (!pos || !Number.isFinite(Number(pos.latitude)) || !Number.isFinite(Number(pos.longitude))) {
       pos = await getPosition().catch(() => {
+        locationSource = 'fallback';
         const [la, ln] = CFG.MAP_CENTER;
         return { latitude: la, longitude: ln };
       });
     }
     const lat = Number(pos.latitude), lng = Number(pos.longitude);
-    gps = { latitude: lat, longitude: lng }; gpsChip();
+    if (locationSource === 'gps') gps = { latitude: lat, longitude: lng };
+    gpsChip();
     const payload = {
       image: d.photo,
       latitude: lat,
       longitude: lng,
+      locationSource,
       ...(manualDesc ? { description: manualDesc } : {}),
       ...(key === 'incendio' && d.fireClass ? { fireClass: d.fireClass } : {}),
     };
@@ -474,7 +478,8 @@ function mineCard(r) {
 async function loadList(key) {
   const el = $('#list'); if (!el) return;
   try {
-    const rows = await (await api(`/reports/${key}`)).json();
+    const path = !DEMO && canManage(key) ? `/reports/managed/${key}` : `/reports/${key}`;
+    const rows = await (await api(path)).json();
     if (tab !== 'reportes' || cat !== key) return;
     el.innerHTML = (rows.length ? rows.map((r) => cardHtml(key, r)).join('') : '<p class="gps">Aún no hay reportes.</p>');
     el.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', async () => {

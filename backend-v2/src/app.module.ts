@@ -6,6 +6,7 @@ import { AlertsModule } from './alerts/alerts.module';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
 import { AuthGuard } from './auth/auth.guard';
+import { validateAuthConfig } from './auth/auth-config';
 import { CompatModule } from './compat/compat.module';
 import { FireIntelligenceModule } from './fire-intelligence/fire-intelligence.module';
 import { GisModule } from './gis/gis.module';
@@ -24,7 +25,7 @@ import { WindModule } from './wind/wind.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateAuthConfig }),
     ThrottlerModule.forRoot([
       {
         name: 'default',
