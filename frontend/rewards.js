@@ -1,13 +1,15 @@
 const el = id => document.getElementById(id);
 const cfg = window.ECO_CONFIG;
-const requests = new Map();
 const client = window.supabase?.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 let busy = false;
 let loadedPreferences;
 
-async function api(path, options = {}) {
+async function getToken() {
   const session = (await client?.auth.getSession())?.data.session;
-  const token = session?.access_token || localStorage.getItem('ecocruz_token');
+  return session?.access_token || localStorage.getItem('ecocruz_token');
+}
+
+async function api(path, options = {}, token = null) {
   const response = await fetch(cfg.API_URL + '/api/rewards' + path, {
     ...options,
     cache: 'no-store',
@@ -32,8 +34,9 @@ function list(id, rows, render) {
 }
 
 async function refresh() {
+  const token = await getToken();
   const [catalog, ranking, account] = await Promise.all([
-    api('/catalog'), api('/leaderboard'), api('/me').catch(error => {
+    api('/catalog'), api('/leaderboard'), api('/me', {}, token).catch(error => {
       if (error.status !== 401 && error.status !== 403) throw error;
       return null;
     }),
@@ -68,14 +71,14 @@ async function refresh() {
       item.append(link);
     }
     if (account) {
+      const key = `ecocruz:reward-request:${account.accountId}:${row.id}`;
+      const pending = localStorage.getItem(key);
       const button = document.createElement('button');
-      button.textContent = 'Solicitar canje';
-      button.disabled = row.stock < 1 || account.balance < row.pointsCost;
+      button.textContent = pending ? 'Confirmar solicitud anterior' : 'Solicitar canje';
+      button.disabled = !pending && (row.stock < 1 || account.balance < row.pointsCost);
       button.onclick = () => {
         if (busy) return;
-        const requestId = requests.get(row.id) ?? crypto.randomUUID();
-        requests.set(row.id, requestId);
-        void send('/redemptions', 'POST', { rewardId: row.id, requestId }, row.id);
+        void send('/redemptions', 'POST', { rewardId: row.id }, { key, token });
       };
       item.append(button);
     }
@@ -83,16 +86,22 @@ async function refresh() {
   }));
 }
 
-async function send(path, method, body, rewardId) {
+async function send(path, method, body, pending) {
   if (busy) return;
   busy = true;
   try {
-    await api(path, { method, body: JSON.stringify(body) });
-    requests.delete(rewardId);
-    el('status').textContent = rewardId ? 'Canje solicitado.' : 'Preferencias guardadas.';
+    const token = await getToken();
+    if (pending) {
+      if (token !== pending.token) throw new Error('Tu sesión cambió. Recarga el catálogo antes de continuar.');
+      body.requestId = localStorage.getItem(pending.key) ?? crypto.randomUUID();
+      localStorage.setItem(pending.key, body.requestId);
+    }
+    await api(path, { method, body: JSON.stringify(body) }, token);
+    if (pending && localStorage.getItem(pending.key) === body.requestId) localStorage.removeItem(pending.key);
+    el('status').textContent = pending ? 'Canje solicitado.' : 'Preferencias guardadas.';
     await refresh();
   } catch (error) {
-    if (error.status === 409) requests.delete(rewardId);
+    if (pending && error.status === 409 && localStorage.getItem(pending.key) === body.requestId) localStorage.removeItem(pending.key);
     el('status').textContent = error.message;
   } finally { busy = false; }
 }

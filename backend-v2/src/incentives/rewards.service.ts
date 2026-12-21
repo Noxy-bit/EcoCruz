@@ -86,7 +86,7 @@ export class RewardsService {
       this.prisma.rewardPointEntry.findMany({ where: { userId }, select: { points: true, createdAt: true, eventKey: true }, orderBy: { createdAt: 'desc' }, take: 50 }),
       this.prisma.rewardRedemption.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 50 }),
     ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
-    return { balance: balance._sum.points ?? 0, profile, history, redemptions };
+    return { accountId: userId, balance: balance._sum.points ?? 0, profile, history, redemptions };
   }
 
   leaderboard() {
