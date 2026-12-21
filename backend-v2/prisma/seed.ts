@@ -957,7 +957,8 @@ async function main() {
 
   const agroOrgUuid = orgIdMap.get('ORG-AGRO-01')!;
   const muniOrgUuid = orgIdMap.get('ORG-MUNI-04')!;
-  const demoPasswordHash = hashPassword(process.env.DEMO_SEED_PASSWORD || randomBytes(24).toString('base64url'));
+  const demoPassword = process.env.DEMO_SEED_PASSWORD;
+  const demoPasswordHash = hashPassword(demoPassword || randomBytes(24).toString('base64url'));
 
   const seedUsers = [
     {
@@ -1011,7 +1012,7 @@ async function main() {
         role: u.role,
         institutionProfile: u.institutionProfile,
         organizationId: u.organizationId,
-        passwordHash: demoPasswordHash,
+        ...(demoPassword ? { passwordHash: demoPasswordHash } : {}),
         isActive: true,
       },
       create: {

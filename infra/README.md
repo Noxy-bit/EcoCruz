@@ -60,7 +60,7 @@ Opcionales: `ALERT_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 TUNNEL_PROTOCOL=http2 ./start-live-demo.sh   # si la red bloquea QUIC/UDP 7844
 ```
 
-El modo predeterminado solo carga y verifica el seed base. Para iniciar sesión con las cuentas de demostración, establezca una contraseña temporal propia mediante la variable de entorno `DEMO_SEED_PASSWORD` antes de ejecutar `--demo`. Si no se configura, el seed genera una contraseña aleatoria y no la registra.
+El modo predeterminado solo carga y verifica el seed base. Para iniciar sesión con las cuentas de demostración, establezca una contraseña temporal propia mediante la variable de entorno `DEMO_SEED_PASSWORD` antes de ejecutar `--demo`. Si no se configura, el seed genera una contraseña aleatoria para las cuentas nuevas y conserva las contraseñas de las cuentas existentes. No imprime las contraseñas.
 
 ## Cómo funciona el túnel
 
