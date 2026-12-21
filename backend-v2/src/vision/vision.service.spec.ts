@@ -42,16 +42,11 @@ describe('EcoCruz v2 Vision & Tactical Subsystems', () => {
   function createVisionHarness(providerMode = 'mock', demo = false, environment = 'development') {
     const prisma = {
       incident: {
-        create: jest.fn().mockImplementation(async ({ data }) => ({
+        create: jest.fn().mockImplementation(async ({ data: { aiAnalyses, ...data } }) => ({
           id: 'inc-uuid-1',
           ...data,
           detectedAt: new Date(),
-        })),
-      },
-      aiAnalysis: {
-        create: jest.fn().mockImplementation(async ({ data }) => ({
-          id: 'ai-uuid-1',
-          ...data,
+          aiAnalyses: [{ id: 'ai-uuid-1', ...aiAnalyses.create }],
         })),
       },
       fireAssessment: {

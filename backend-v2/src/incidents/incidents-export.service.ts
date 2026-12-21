@@ -43,6 +43,8 @@ export class IncidentsExportService {
     }
 
     const analysis = incident.aiAnalyses[0];
+    const unverifiedVision = Boolean(analysis) ||
+      ['webcam', 'upload', 'panel_incendios', 'volumedweb_frontend'].includes(incident.source ?? '');
     const provenance = analysisProvenance(analysis?.provider);
     const simulated = provenance === 'simulated' || provenance === 'fallback';
     const wind = (incident.windTelemetry ?? {}) as Record<string, any>;
@@ -71,18 +73,18 @@ export class IncidentsExportService {
       `  <identifier>ECOCRUZ-${this.escapeXml(incident.id)}</identifier>`,
       `  <sender>alertas@ecocruz.bo</sender>`,
       `  <sent>${this.escapeXml(sentIso)}</sent>`,
-      `  <status>${simulated ? 'Exercise' : analysis ? 'Draft' : 'Actual'}</status>`,
+      `  <status>${simulated ? 'Exercise' : unverifiedVision ? 'Draft' : 'Actual'}</status>`,
       `  <msgType>Alert</msgType>`,
-      `  <scope>${analysis ? 'Private' : 'Public'}</scope>`,
-      analysis ? `  <addresses>Ecocruz</addresses>` : '',
-      analysis ? `  <note>Incidente sin verificación operativa (procedencia: ${provenance}).</note>` : '',
+      `  <scope>${unverifiedVision ? 'Private' : 'Public'}</scope>`,
+      unverifiedVision ? `  <addresses>Ecocruz</addresses>` : '',
+      unverifiedVision ? `  <note>Incidente sin verificación operativa (procedencia: ${provenance}).</note>` : '',
       `  <info>`,
       `    <language>es-BO</language>`,
       `    <category>${categoryMap}</category>`,
       `    <event>${this.escapeXml(incident.title)}</event>`,
       `    <urgency>${CAP_URGENCY[incident.severity]}</urgency>`,
       `    <severity>${CAP_SEVERITY[incident.severity]}</severity>`,
-      `    <certainty>${analysis ? 'Unknown' : 'Observed'}</certainty>`,
+      `    <certainty>${unverifiedVision ? 'Unknown' : 'Observed'}</certainty>`,
       `    <expires>${this.escapeXml(expiresIso)}</expires>`,
       `    <senderName>${this.escapeXml(incident.organization.name)}</senderName>`,
       `    <headline>${this.escapeXml(`[${incident.module.toUpperCase()}] ${incident.title}`)}</headline>`,

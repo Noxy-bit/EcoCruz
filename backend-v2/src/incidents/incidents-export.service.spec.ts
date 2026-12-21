@@ -72,6 +72,18 @@ describe('IncidentsExportService (CAP XML & GeoJSON)', () => {
     expect(xml).toContain('<certainty>Observed</certainty>');
   });
 
+  it.each(['webcam', 'upload', 'panel_incendios', 'volumedweb_frontend'])(
+    'keeps legacy vision incidents from %s private even if analysis persistence failed',
+    async (source) => {
+      const findUnique = jest.fn().mockResolvedValue({ ...sampleIncident, source, aiAnalyses: [] });
+      const service = new IncidentsExportService({ incident: { findUnique } } as any, {} as any);
+      const xml = await service.exportCapXml('inc-export-1');
+      expect(xml).toContain('<status>Draft</status>');
+      expect(xml).toContain('<scope>Private</scope>');
+      expect(xml).toContain('<certainty>Unknown</certainty>');
+    },
+  );
+
   it('exports GeoJSON FeatureCollection with incident, smoke plume LineString, and hydrants (NFPA 950 / ISO 22320)', async () => {
     const prisma = {
       incident: { findMany: jest.fn().mockResolvedValue([sampleIncident]) },

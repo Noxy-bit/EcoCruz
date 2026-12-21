@@ -136,7 +136,7 @@ export class VisionService {
       `${analysis.title} ${dto.description ?? ''} ${zone.name}`,
     );
 
-    const incident = await this.prisma.incident.create({
+    const { aiAnalyses: [aiRecord], ...incident } = await this.prisma.incident.create({
       data: {
         organizationId: organization.id,
         zoneId: zone.id,
@@ -156,34 +156,33 @@ export class VisionService {
         source: dto.source || (file ? 'upload' : 'webcam'),
         reportedByLabel: dto.reported_by_label || user?.email || 'EcoCruz Live Vision',
         isValidReport: analysis.is_valid_report,
+        aiAnalyses: {
+          create: {
+            organizationId: organization.id,
+            module: analysis.ecocruz_module,
+            provider: analysis.provider,
+            modelName: analysis.modelName,
+            detectedItems: analysis.detected_items,
+            category: analysis.category,
+            severity: analysis.severity,
+            confidence: analysis.confidence,
+            isValidReport: analysis.is_valid_report,
+            matchedRegulation: matchedRegulationText,
+            recommendedAction: analysis.recommended_action,
+            estimatedRiskImpact: analysis.estimated_risk_impact,
+            fireClass: finalFireClass,
+            recommendedExtinguishingAgent: finalRecommendedAgent,
+            prohibitedAgents: finalProhibitedAgents,
+            smokeColorIndicator: analysis.smoke_color_indicator,
+            hazardScenarios: analysis.hazard_scenarios,
+            decisionTreeRationale: analysis.decision_tree_rationale,
+            estimatedFireLoadLevel: analysis.estimated_fire_load_level,
+            rawResponse: analysis.raw_response ?? undefined,
+            latencyMs: analysis.latency_ms,
+          },
+        },
       },
-    });
-
-    const aiRecord = await this.prisma.aiAnalysis.create({
-      data: {
-        incidentId: incident.id,
-        organizationId: organization.id,
-        module: analysis.ecocruz_module,
-        provider: analysis.provider,
-        modelName: analysis.modelName,
-        detectedItems: analysis.detected_items,
-        category: analysis.category,
-        severity: analysis.severity,
-        confidence: analysis.confidence,
-        isValidReport: analysis.is_valid_report,
-        matchedRegulation: matchedRegulationText,
-        recommendedAction: analysis.recommended_action,
-        estimatedRiskImpact: analysis.estimated_risk_impact,
-        fireClass: finalFireClass,
-        recommendedExtinguishingAgent: finalRecommendedAgent,
-        prohibitedAgents: finalProhibitedAgents,
-        smokeColorIndicator: analysis.smoke_color_indicator,
-        hazardScenarios: analysis.hazard_scenarios,
-        decisionTreeRationale: analysis.decision_tree_rationale,
-        estimatedFireLoadLevel: analysis.estimated_fire_load_level,
-        rawResponse: analysis.raw_response ?? undefined,
-        latencyMs: analysis.latency_ms,
-      },
+      include: { aiAnalyses: true },
     });
 
     let fireAssessment: any = null;
