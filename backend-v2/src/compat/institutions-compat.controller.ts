@@ -2,6 +2,7 @@ import {
   Body,
   ConflictException,
   Controller,
+  ForbiddenException,
   Get,
   Logger,
   NotFoundException,
@@ -14,10 +15,11 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { randomBytes } from 'crypto';
-import { Roles } from '../auth/auth.decorators';
+import { AuthUserContext, CurrentUser, Roles } from '../auth/auth.decorators';
 import { hashPassword } from '../auth/password.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { resolveCompatibilityOrganization } from './intake-organization';
 
 export type LegacyInstitutionRole = 'BOMBEROS' | 'COOPERATIVA_AGUA' | 'COOPERATIVA_RESIDUOS';
 
@@ -85,12 +87,19 @@ export class InstitutionsCompatController {
 
   @Post()
   @ApiOperation({ summary: 'Compatibility endpoint to provision institutional accounts (Bomberos, SAGUAPAC, EMACRUZ)' })
-  async create(@Body() dto: CreateInstitutionCompatDto) {
+  async create(@Body() dto: CreateInstitutionCompatDto, @CurrentUser() actor?: AuthUserContext) {
+    if (!actor?.userId || actor.isDemo || ![UserRole.super_admin, UserRole.org_admin].some(role => role === actor.role)) {
+      throw new ForbiddenException('Se requiere un administrador real');
+    }
     const email = dto.email.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       throw new ConflictException(`Ya existe una cuenta institucional con el correo '${email}'`);
     }
+    const organization = actor.organizationId
+      ? await this.prisma.organization.findFirst({ where: { id: actor.organizationId, isActive: true } })
+      : actor.role === UserRole.super_admin ? await resolveCompatibilityOrganization(this.prisma) : null;
+    if (!organization) throw new ForbiddenException('La cuenta necesita una organización activa');
 
     const tempPassword = dto.password || randomBytes(6).toString('base64url');
     const institutionProfile = LEGACY_ROLE_TO_PROFILE[dto.role];
@@ -125,6 +134,7 @@ export class InstitutionsCompatController {
         fullName: dto.name.trim(),
         passwordHash: hashPassword(tempPassword),
         role: UserRole.hse_supervisor,
+        organizationId: organization.id,
         institutionProfile,
         isActive: true,
       },

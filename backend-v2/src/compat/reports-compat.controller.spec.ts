@@ -274,19 +274,25 @@ describe('ReportsCompatController & InstitutionsCompatController', () => {
 
     const supabaseService = { hasServiceRoleKey: () => false, getClient: () => null };
     const controller = new InstitutionsCompatController(prisma as any, supabaseService as any);
+    const admin = { ...citizenUser, role: UserRole.super_admin };
+    await expect(controller.create({ name: 'Sin alcance', email: 'admin@example.test', role: 'BOMBEROS' },
+      { ...admin, role: UserRole.org_admin })).rejects.toThrow('organización activa');
 
     const created = await controller.create({
       name: 'Bomberos Voluntarios SCZ',
       email: 'bomberos@ecocruz.bo',
       role: 'BOMBEROS',
-    });
+    }, admin);
+    expect(prisma.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ organizationId: 'org-1' }),
+    }));
     expect(created.role).toBe('BOMBEROS');
     expect(created.active).toBe(true);
     expect(created.temporaryPassword).toBeTruthy();
 
     prisma.user.findUnique.mockResolvedValueOnce({ id: 'inst-1' });
     await expect(
-      controller.create({ name: 'Dup', email: 'bomberos@ecocruz.bo', role: 'BOMBEROS' }),
+      controller.create({ name: 'Dup', email: 'bomberos@ecocruz.bo', role: 'BOMBEROS' }, admin),
     ).rejects.toThrow(ConflictException);
 
     const list = await controller.list();

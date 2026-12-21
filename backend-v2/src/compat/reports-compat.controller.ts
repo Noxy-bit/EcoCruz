@@ -22,6 +22,7 @@ import { IncidentsService } from '../incidents/incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveFireClass } from '../vision/fire-class.util';
 import { VisionService } from '../vision/vision.service';
+import { resolveCompatibilityOrganization } from './intake-organization';
 import { LegacyCreateReportDto, LegacyExportQueryDto, LegacyStatus, LegacyUpdateStatusDto, REPORT_SECTIONS } from './reports-compat.dto';
 import { LegacySection, ReportsExportService } from './reports-export.service';
 
@@ -80,11 +81,7 @@ export class ReportsCompatController {
     const mod = SECTION_TO_MODULE[section as LegacySection];
     if (!mod) throw new NotFoundException(`Unknown section '${section}'`);
 
-    const defaultOrg = await this.prisma.organization.findFirst({
-      where: { isActive: true },
-      include: { zones: { where: { isActive: true }, take: 1 } },
-      orderBy: { externalCode: 'asc' },
-    });
+    const defaultOrg = await resolveCompatibilityOrganization(this.prisma);
     if (!defaultOrg || !defaultOrg.zones[0]) {
       throw new NotFoundException('No default organization/zone seeded yet');
     }
